@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
-import { View } from 'react-native';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 // Buyer Screens
 import LoginScreen from './components/buyer/LoginScreen';
@@ -32,51 +32,51 @@ import SellerChatScreen from './components/seller/ChatScreen';
 import SellerProfileScreen from './components/seller/ProfileScreen';
 import SellerSettingsScreen from './components/seller/SettingsScreen';
 
+// สร้างตัวแปร Stack สำหรับจัดการหน้าจอ
+const Stack = createNativeStackNavigator();
+
 export default function App() {
-  const [screen, setScreen] = useState('Login');
-
-  const navigate = (screenName) => setScreen(screenName);
-
-  const renderScreen = () => {
-    switch (screen) {
-      // Buyer
-      case 'Login':            return <LoginScreen navigate={navigate} />;
-      case 'SignUp':           return <SignUpScreen navigate={navigate} />;
-      case 'BuyerHome':        return <BuyerHomeScreen navigate={navigate} />;
-      case 'Social':           return <SocialScreen navigate={navigate} />;
-      case 'LiveView':         return <LiveViewScreen navigate={navigate} />;
-      case 'CreatePost':       return <CreatePostScreen navigate={navigate} />;
-      case 'Marketplace':      return <MarketplaceScreen navigate={navigate} />;
-      case 'Checkout':         return <CheckoutScreen navigate={navigate} />;
-      case 'GroupCheckout':    return <GroupCheckoutScreen navigate={navigate} />;
-      case 'MyOrders':         return <MyOrdersScreen navigate={navigate} />;
-      case 'Discussion':       return <DiscussionScreen navigate={navigate} />;
-      case 'BuyerChat':        return <BuyerChatScreen navigate={navigate} />;
-      case 'ReviewOrder':      return <ReviewOrderScreen navigate={navigate} />;
-      case 'GroupOrderStatus': return <GroupOrderStatusScreen navigate={navigate} />;
-      case 'OrderDetails':     return <OrderDetailsScreen navigate={navigate} />;
-      case 'BuyerProfile':     return <BuyerProfileScreen navigate={navigate} />;
-      case 'BuyerSettings':    return <BuyerSettingsScreen navigate={navigate} />;
-      case 'OrderStatus':      return <OrderStatusScreen navigate={navigate} />;
-
-      // Seller
-      case 'SellerHome':       return <SellerHomeScreen navigate={navigate} />;
-      case 'LiveSetup':        return <LiveSetupScreen navigate={navigate} />;
-      case 'SellProduce':      return <SellProduceScreen navigate={navigate} />;
-      case 'DealManagement':   return <DealManagementScreen navigate={navigate} />;
-      case 'SaleConfirmed':    return <SaleConfirmedScreen navigate={navigate} />;
-      case 'SellerChat':       return <SellerChatScreen navigate={navigate} />;
-      case 'SellerProfile':    return <SellerProfileScreen navigate={navigate} />;
-      case 'SellerSettings':   return <SellerSettingsScreen navigate={navigate} />;
-
-      default: return <LoginScreen navigate={navigate} />;
-    }
-  };
-
   return (
-    <View style={{ flex: 1, paddingTop: 44 }}>
+    <NavigationContainer>
       <StatusBar style="dark" />
-      {renderScreen()}
-    </View>
+      
+      <Stack.Navigator 
+        initialRouteName="Login" // กำหนดหน้าแรกที่เปิดแอปมาเจอ
+        screenOptions={{ headerShown: false }} // ซ่อน Header ของระบบเพื่อให้ UI คุณเหมือนเดิม
+      >
+        {/* Auth */}
+        <Stack.Screen name="Login" component={LoginScreen} />
+        <Stack.Screen name="SignUp" component={SignUpScreen} />
+
+        {/* Buyer Screens */}
+        <Stack.Screen name="BuyerHome" component={BuyerHomeScreen} />
+        <Stack.Screen name="Social" component={SocialScreen} />
+        <Stack.Screen name="LiveView" component={LiveViewScreen} />
+        <Stack.Screen name="CreatePost" component={CreatePostScreen} />
+        <Stack.Screen name="Marketplace" component={MarketplaceScreen} />
+        <Stack.Screen name="Checkout" component={CheckoutScreen} />
+        <Stack.Screen name="GroupCheckout" component={GroupCheckoutScreen} />
+        <Stack.Screen name="MyOrders" component={MyOrdersScreen} />
+        <Stack.Screen name="Discussion" component={DiscussionScreen} />
+        <Stack.Screen name="BuyerChat" component={BuyerChatScreen} />
+        <Stack.Screen name="ReviewOrder" component={ReviewOrderScreen} />
+        <Stack.Screen name="GroupOrderStatus" component={GroupOrderStatusScreen} />
+        <Stack.Screen name="OrderDetails" component={OrderDetailsScreen} />
+        <Stack.Screen name="BuyerProfile" component={BuyerProfileScreen} />
+        <Stack.Screen name="BuyerSettings" component={BuyerSettingsScreen} />
+        <Stack.Screen name="OrderStatus" component={OrderStatusScreen} />
+
+        {/* Seller Screens */}
+        <Stack.Screen name="SellerHome" component={SellerHomeScreen} />
+        <Stack.Screen name="LiveSetup" component={LiveSetupScreen} />
+        <Stack.Screen name="SellProduce" component={SellProduceScreen} />
+        <Stack.Screen name="DealManagement" component={DealManagementScreen} />
+        <Stack.Screen name="SaleConfirmed" component={SaleConfirmedScreen} />
+        <Stack.Screen name="SellerChat" component={SellerChatScreen} />
+        <Stack.Screen name="SellerProfile" component={SellerProfileScreen} />
+        <Stack.Screen name="SellerSettings" component={SellerSettingsScreen} />
+      </Stack.Navigator>
+
+    </NavigationContainer>
   );
 }
