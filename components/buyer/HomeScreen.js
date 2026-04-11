@@ -3,42 +3,42 @@ import {
   View, Text, Image, TouchableOpacity, ScrollView,
   StyleSheet, TextInput,
 } from 'react-native';
+import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+
 import BuyerBottomNav from '../shared/BuyerBottomNav';
+
+import { 
+  VEGETABLE_DATA, 
+  LIVE_FARM_TOURS, 
+  RECOMMENDED_FARMS, 
+  USER_DATA 
+} from '../../data'; 
 
 const GREEN = '#4CAF50';
 const GRAY = '#888';
 const BG = '#F5F5F5';
 
-const deals = [
-  { name: 'Tomatoes', price: '40/kg', farm: 'Green Valley Farm', img: 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=300' },
-  { name: 'Cucumbers', price: '30/kg', farm: 'Sunny Acres', img: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=300' },
-];
+export default function HomeScreen({ navigation }) {
+  const user = USER_DATA[0];
 
-const tours = [
-  'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=300',
-  'https://images.unsplash.com/photo-1516467508483-a7212febe31a?w=300',
-];
+  const getImageSource = (img) => {
+    return typeof img === 'string' ? { uri: img } : img;
+  };
 
-const farms = [
-  { name: 'Emerald Fields', rating: 4.9, desc: 'Specializing in organic leafy greens and herbs.', tag: 'Certified Organic', dist: '2.4km away' },
-  { name: 'Oak Valley Poultry', rating: 4.7, desc: 'Free-range eggs and premium poultry products.', tag: 'Free Range', dist: '5.8km away' },
-];
-
-export default function HomeScreen({ navigate }) {
   return (
     <View style={styles.safe}>
       <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.headerLeft}>
-            <Image source={{ uri: 'https://i.pravatar.cc/150?img=52' }} style={styles.avatar} />
+            <Image source={getImageSource(user.avatar)} style={styles.avatar} />
             <View>
               <Text style={styles.greeting}>Good morning,</Text>
-              <Text style={styles.name}>Hello, John Jidee!</Text>
+              <Text style={styles.name}>Hello, {user.fullName}!</Text>
             </View>
           </View>
           <TouchableOpacity style={styles.bell}>
-            <Text style={{ fontSize: 20 }}>🔔</Text>
+            <Ionicons name="notifications" size={24} color="gray" />
           </TouchableOpacity>
         </View>
 
@@ -47,57 +47,68 @@ export default function HomeScreen({ navigate }) {
           <Text style={styles.searchText}>Search fresh produce or farms...</Text>
         </View>
 
-        {/* Featured Deals */}
+        {/* Featured Deals - ดึงจาก VEGETABLE_DATA */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Featured Deals</Text>
-          <TouchableOpacity><Text style={styles.seeAll}>See All</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => navigation.navigate('Marketplace')}>
+            <Text style={styles.seeAll}>See All</Text>
+          </TouchableOpacity>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.hScroll}>
-          {deals.map((d) => (
-            <TouchableOpacity key={d.name} style={styles.dealCard}>
-              <Image source={{ uri: d.img }} style={styles.dealImg} />
-              <Text style={styles.dealName}>{d.name}</Text>
-              <Text style={styles.dealPrice}>{d.price}</Text>
-              <Text style={styles.dealFarm}>{d.farm}</Text>
+          {VEGETABLE_DATA.slice(0, 5).map((item) => (
+            <TouchableOpacity key={item.id} style={styles.dealCard}>
+              <Image source={getImageSource(item.image)} style={styles.dealImg} />
+              <View style={styles.dealContent}>
+                <Text style={styles.dealName} numberOfLines={1}>{item.name}</Text>
+                <Text style={styles.dealPrice}>{item.price}</Text>
+                <Text style={styles.dealFarm} numberOfLines={1}>{item.farmName}</Text>
+              </View>
             </TouchableOpacity>
           ))}
         </ScrollView>
 
-        {/* Live Farm Tours */}
+        {/* Live Farm Tours - ดึงจาก LIVE_FARM_TOURS */}
         <Text style={[styles.sectionTitle, { marginHorizontal: 16, marginTop: 16 }]}>Live Farm Tours</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.hScroll}>
-          {tours.map((uri, i) => (
-            <TouchableOpacity key={i} onPress={() => navigate('LiveView')}>
-              <Image source={{ uri }} style={styles.tourImg} />
+          {LIVE_FARM_TOURS.map((tour) => (
+            <TouchableOpacity key={tour.id} style={styles.tourWrapper} onPress={() => navigation.navigate('LiveView')}>
+              <Image source={getImageSource(tour.image)} style={styles.tourImg} />
+              <View style={styles.liveBadge}>
+                <Text style={styles.liveText}>{tour.isLive ? '● LIVE' : tour.startTime}</Text>
+              </View>
+              <Text style={styles.tourTitle} numberOfLines={1}>{tour.title}</Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
 
-        {/* Recommended Farms */}
+        {/* Recommended Farms - ดึงจาก RECOMMENDED_FARMS */}
         <Text style={[styles.sectionTitle, { marginHorizontal: 16, marginTop: 16, marginBottom: 8 }]}>
           Recommended Farms
         </Text>
-        {farms.map((f) => (
-          <View key={f.name} style={styles.farmCard}>
-            <View style={styles.farmLogo}>
-              <Text style={{ fontSize: 24 }}>🌿</Text>
-            </View>
+        {RECOMMENDED_FARMS.map((farm) => (
+          <View key={farm.id} style={styles.farmCard}>
+            <Image source={getImageSource(farm.image)} style={styles.farmLogo} />
             <View style={styles.farmInfo}>
               <View style={styles.farmRow}>
-                <Text style={styles.farmName}>{f.name}</Text>
-                <Text style={styles.farmRating}>⭐ {f.rating}</Text>
+                <Text style={styles.farmName}>{farm.name}</Text>
+                <View style={{ flexDirection: 'row' }}>
+                  <Ionicons name="star" size={16} color="gold" />
+                  <Text style={styles.farmRating}>{farm.rating}</Text>
+                </View>
               </View>
-              <Text style={styles.farmDesc}>{f.desc}</Text>
+              <Text style={styles.farmDesc} numberOfLines={2}>{farm.description}</Text>
               <View style={styles.tagRow}>
-                <View style={styles.tag}><Text style={styles.tagText}>{f.tag}</Text></View>
-                <Text style={styles.dist}>{f.dist}</Text>
+                <View style={styles.tag}>
+                  <Text style={styles.tagText}>{farm.tags[0]}</Text>
+                </View>
+                <Text style={styles.dist}>{farm.distance} away</Text>
               </View>
             </View>
           </View>
         ))}
-        <View style={{ height: 16 }} />
+        <View style={{ height: 100 }} />
       </ScrollView>
-      <BuyerBottomNav active="BuyerHome" navigate={navigate} />
+      <BuyerBottomNav navigation={navigation} activeTab="Home" />
     </View>
   );
 }
@@ -105,33 +116,38 @@ export default function HomeScreen({ navigate }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: BG },
   scroll: { flex: 1 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, paddingTop: 44, backgroundColor: '#fff' },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, paddingTop: 50, backgroundColor: BG },
   headerLeft: { flexDirection: 'row', alignItems: 'center' },
-  avatar: { width: 48, height: 48, borderRadius: 24, marginRight: 10 },
-  greeting: { fontSize: 13, color: GRAY },
-  name: { fontSize: 18, fontWeight: 'bold', color: '#1A1A1A' },
-  bell: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#F5F5F5', alignItems: 'center', justifyContent: 'center' },
-  searchBar: { margin: 16, backgroundColor: '#fff', borderRadius: 30, paddingHorizontal: 20, paddingVertical: 14, shadowColor: '#000', shadowOpacity: 0.05, elevation: 2 },
-  searchText: { color: GRAY, fontSize: 15 },
+  avatar: { width: 48, height: 48, borderRadius: 24, marginRight: 10, backgroundColor: '#eee' },
+  greeting: { fontSize: 12, color: GRAY },
+  name: { fontSize: 16, fontWeight: 'bold', color: '#1A1A1A' },
+  bell: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  searchBar: { margin: 16, backgroundColor: '#fff', borderRadius: 30, paddingHorizontal: 20, paddingVertical: 12, shadowColor: '#000', shadowOpacity: 0.05, elevation: 2 },
+  searchText: { color: GRAY, fontSize: 14 },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginHorizontal: 16, marginBottom: 10 },
   sectionTitle: { fontSize: 18, fontWeight: 'bold', color: '#1A1A1A' },
   seeAll: { color: GREEN, fontWeight: '600' },
-  hScroll: { paddingLeft: 16 },
-  dealCard: { width: 180, backgroundColor: '#fff', borderRadius: 16, marginRight: 12, overflow: 'hidden', elevation: 2, shadowColor: '#000', shadowOpacity: 0.05 },
-  dealImg: { width: '100%', height: 130 },
-  dealName: { fontSize: 15, fontWeight: '700', margin: 10, marginBottom: 4 },
-  dealPrice: { fontSize: 16, fontWeight: 'bold', color: GREEN, marginHorizontal: 10 },
-  dealFarm: { fontSize: 12, color: GRAY, margin: 10, marginTop: 2 },
-  tourImg: { width: 180, height: 140, borderRadius: 14, marginRight: 12 },
-  farmCard: { flexDirection: 'row', backgroundColor: '#fff', borderRadius: 16, marginHorizontal: 16, marginBottom: 10, padding: 14, elevation: 2, shadowColor: '#000', shadowOpacity: 0.05 },
-  farmLogo: { width: 72, height: 72, backgroundColor: '#2E4A30', borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  hScroll: { paddingLeft: 16, paddingBottom: 5 },
+  dealCard: { width: 160, backgroundColor: '#fff', borderRadius: 16, marginRight: 12, overflow: 'hidden', elevation: 2, shadowColor: '#000', shadowOpacity: 0.05 },
+  dealImg: { width: '100%', height: 110 },
+  dealContent: { padding: 10 },
+  dealName: { fontSize: 14, fontWeight: '700', color: '#1A1A1A' },
+  dealPrice: { fontSize: 15, fontWeight: 'bold', color: GREEN, marginTop: 2 },
+  dealFarm: { fontSize: 11, color: GRAY, marginTop: 2 },
+  tourWrapper: { marginRight: 12, width: 200 },
+  tourImg: { width: 200, height: 120, borderRadius: 14 },
+  liveBadge: { position: 'absolute', top: 8, left: 8, backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
+  liveText: { color: '#fff', fontSize: 10, fontWeight: 'bold' },
+  tourTitle: { marginTop: 8, fontSize: 14, fontWeight: '600', color: '#1A1A1A' },
+  farmCard: { flexDirection: 'row', backgroundColor: '#fff', borderRadius: 16, marginHorizontal: 16, marginBottom: 10, padding: 12, elevation: 2, shadowColor: '#000', shadowOpacity: 0.05 },
+  farmLogo: { width: 70, height: 70, borderRadius: 12, marginRight: 12, backgroundColor: '#eee' },
   farmInfo: { flex: 1 },
-  farmRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
+  farmRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 },
   farmName: { fontSize: 15, fontWeight: '700', color: '#1A1A1A' },
-  farmRating: { fontSize: 13, color: '#F9A825', fontWeight: '600' },
-  farmDesc: { fontSize: 12, color: GRAY, marginBottom: 8 },
-  tagRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  tag: { backgroundColor: '#E8F5E9', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 3 },
-  tagText: { color: GREEN, fontSize: 11, fontWeight: '600' },
-  dist: { fontSize: 12, color: GRAY },
+  farmRating: { fontSize: 13, color: '#F9A825', fontWeight: '600', paddingLeft: 5 },
+  farmDesc: { fontSize: 12, color: GRAY, marginBottom: 6 },
+  tagRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  tag: { backgroundColor: '#E8F5E9', borderRadius: 20, paddingHorizontal: 8, paddingVertical: 2 },
+  tagText: { color: GREEN, fontSize: 10, fontWeight: '600' },
+  dist: { fontSize: 11, color: GRAY },
 });

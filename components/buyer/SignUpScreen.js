@@ -9,13 +9,13 @@ const GRAY = '#888';
 const RED = '#E53935';
 const BG = '#F5F5F5';
 
-export default function SignUpScreen({ navigate }) {
+export default function SignUpScreen({ navigation }) {
   const [agreed, setAgreed] = useState(false);
 
   return (
     <KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => navigate('Login')}>
+        <TouchableOpacity onPress={() => navigation.navigate('Login')}>
           <Text style={styles.back}>←</Text>
         </TouchableOpacity>
         <Text style={styles.topTitle}>Sign Up</Text>
@@ -60,11 +60,11 @@ export default function SignUpScreen({ navigate }) {
         </TouchableOpacity>
 
         {/* Create Account */}
-        <TouchableOpacity style={styles.createBtn} onPress={() => navigate('BuyerHome')}>
+        <TouchableOpacity style={styles.createBtn} onPress={() => navigation.navigate('BuyerHome')}>
           <Text style={styles.createBtnText}>Create Account  →</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity onPress={() => navigate('Login')}>
+        <TouchableOpacity onPress={() => navigation.navigate('Login')}>
           <Text style={styles.loginLink}>
             Already have an account?<Text style={{ color: GREEN, fontWeight: '700' }}> Log In</Text>
           </Text>
