@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import SellerBottomNav from '../shared/SellerBottomNav';
+import AntDesign from '@expo/vector-icons/AntDesign';
 
 const GREEN = '#4CAF50';
 const GRAY = '#888';
@@ -59,7 +60,7 @@ export default function SellProduceScreen({ navigation }) {
         <View style={styles.dropBox}>
           <View style={styles.dropInner}>
             <View style={styles.dropIconCircle}>
-              <Text style={styles.dropIcon}>⬇</Text>
+              <AntDesign name="download" size={24} color="white" />
             </View>
             <Text style={styles.dropLabel}>Drop Photo</Text>
           </View>
@@ -69,7 +70,7 @@ export default function SellProduceScreen({ navigation }) {
         <TouchableOpacity style={styles.submitBtn} onPress={() => navigation.navigate('SaleConfirmed')}>
           <Text style={styles.submitBtnText}>List Produce for Sale  →</Text>
         </TouchableOpacity>
-        <Text style={styles.secureNote}>🔒  Secure transaction guaranteed</Text>
+        <Text style={styles.secureNote}>  Secure transaction guaranteed</Text>
 
         <View style={{ height: 20 }} />
       </ScrollView>
@@ -86,7 +87,7 @@ const styles = StyleSheet.create({
   scroll: { flex: 1, padding: 16 },
   sectionTitle: { fontSize: 22, fontWeight: '800', color: '#1A1A1A', marginBottom: 20, marginTop: 8 },
   label: { fontSize: 14, fontWeight: '600', color: '#1A1A1A', marginBottom: 8 },
-  inputBox: { backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14, marginBottom: 16, borderWidth: 1, borderColor: '#E0E0E0' },
+  inputBox: { backgroundColor: '#fff', borderRadius: 30, paddingHorizontal: 16, paddingVertical: 14, marginBottom: 16, borderWidth: 1, borderColor: '#E0E0E0' },
   input: { fontSize: 15, color: '#1A1A1A' },
   twoCol: { flexDirection: 'row', gap: 10 },
   halfField: { flex: 1 },

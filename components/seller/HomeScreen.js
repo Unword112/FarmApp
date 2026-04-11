@@ -1,6 +1,9 @@
 import React from 'react';
 import { View, Text, Image, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import SellerBottomNav from '../shared/SellerBottomNav';
+import FontAwesome from '@expo/vector-icons/FontAwesome';
+import Entypo from '@expo/vector-icons/Entypo';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 const GREEN = '#4CAF50';
 const GRAY = '#888';
@@ -29,7 +32,7 @@ export default function SellerHomeScreen({ navigation }) {
             </View>
           </View>
           <TouchableOpacity style={styles.bell}>
-            <Text style={{ fontSize: 20 }}>🔔</Text>
+            <FontAwesome name="bell" size={24} color="black" />
           </TouchableOpacity>
         </View>
 
@@ -57,11 +60,11 @@ export default function SellerHomeScreen({ navigation }) {
         {/* Action Buttons */}
         <View style={styles.actionRow}>
           <TouchableOpacity style={styles.actionPrimary} onPress={() => navigation.navigate('SellProduce')}>
-            <Text style={styles.actionIcon}>➕</Text>
+            <Entypo name="circle-with-plus" size={24} color="white" />
             <Text style={styles.actionPrimaryText}>List New Product</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.actionSecondary}>
-            <Text style={styles.actionIcon}>📊</Text>
+            <MaterialIcons name="monitor" size={24} color="#17cf26" />
             <Text style={styles.actionSecondaryText}>Market Prices</Text>
           </TouchableOpacity>
         </View>
