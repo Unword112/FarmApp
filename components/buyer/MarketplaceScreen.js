@@ -13,7 +13,7 @@ const CATEGORIES = ['All', 'Seeds', 'Fertilizer', 'Top Rated'];
 
 const products = [
   {
-    id: 1, name: 'ออ้อย', subtitle: 'ออ้อยคั้นน้ำสุพรรณบุรี50',
+    id: 1, name: 'อ้อย', subtitle: 'ออ้อยคั้นน้ำสุพรรณบุรี50',
     price: '0.89', unit: 'baht/kg',
     img: 'https://images.unsplash.com/photo-1548345680-f5475ea5df84?w=400',
   },
@@ -29,7 +29,7 @@ const products = [
   },
 ];
 
-export default function MarketplaceScreen({ navigate }) {
+export default function MarketplaceScreen({ navigation }) {
   const [activeCategory, setActiveCategory] = useState('All');
 
   return (
@@ -87,7 +87,7 @@ export default function MarketplaceScreen({ navigate }) {
         <Text style={styles.searchText}>Search seeds, tools, or fertilizers...</Text>
       </View>
 
-      <BuyerBottomNav active="Marketplace" navigate={navigate} />
+      <BuyerBottomNav navigation={navigation} activeTab="BuyerHome" />
     </View>
   );
 }

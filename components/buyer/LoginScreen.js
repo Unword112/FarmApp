@@ -1,16 +1,47 @@
 import React, { useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
-  StyleSheet, ScrollView, KeyboardAvoidingView, Platform,
+  StyleSheet, ScrollView, KeyboardAvoidingView, Platform, Alert
 } from 'react-native';
+
+import { USER_DATA } from '../../data';
 
 const GREEN = '#4CAF50';
 const GRAY = '#888';
 const BG = '#F5F5F5';
 
-export default function LoginScreen({ navigate }) {
+export default function LoginScreen({ navigation }) {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
+
+  const handleLogin = () => {
+    /*if (!email || !code) {
+      Alert.alert('แจ้งเตือน', 'กรุณากรอกข้อมูลให้ครบถ้วน');
+      return;
+    }
+
+    const user = USER_DATA.find(u => 
+      (u.email === email || u.phoneNumber === email) && u.lastLoginCode === code
+    );
+
+    if (user) {
+      navigation.navigate('BuyerHome');
+    } else {
+      // ถ้าข้อมูลผิด
+      Alert.alert('ผิดพลาด', 'อีเมล/เบอร์โทร หรือรหัสไม่ถูกต้อง');
+    }*/
+   
+    navigation.navigate('BuyerHome');
+  };
+
+  const handleSendCode = () => {
+    const userExists = USER_DATA.find(u => u.email === email || u.phoneNumber === email);
+    if (userExists) {
+      Alert.alert('ส่งรหัสแล้ว', `รหัส OTP คือ ${userExists.lastLoginCode} (จำลองเพื่อการทดสอบ)`);
+    } else {
+      Alert.alert('ไม่พบข้อมูล', 'ไม่พบอีเมลหรือเบอร์โทรนี้ในระบบ');
+    }
+  };
 
   return (
     <KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -46,25 +77,25 @@ export default function LoginScreen({ navigate }) {
           <View style={styles.inputWrapper}>
             <TextInput
               style={styles.input}
-              placeholder="Enter Code"
+              placeholder="Enter Code (OTP)"
               placeholderTextColor={GRAY}
               value={code}
               onChangeText={setCode}
               keyboardType="number-pad"
             />
           </View>
-          <TouchableOpacity style={styles.sendCodeBtn}>
+          <TouchableOpacity style={styles.sendCodeBtn} onPress={handleSendCode}>
             <Text style={styles.sendCodeText}>Send Code</Text>
           </TouchableOpacity>
         </View>
 
-        {/* Login Button */}
-        <TouchableOpacity style={styles.loginBtn} onPress={() => navigate('BuyerHome')}>
+        {/* Login Button - เปลี่ยนมาเรียก handleLogin */}
+        <TouchableOpacity style={styles.loginBtn} onPress={handleLogin}>
           <Text style={styles.loginBtnText}>Login Now  →</Text>
         </TouchableOpacity>
 
         {/* Create Account Card */}
-        <TouchableOpacity style={styles.createCard} onPress={() => navigate('SignUp')}>
+        <TouchableOpacity style={styles.createCard} onPress={() => navigation.navigate('SignUp')}>
           <Text style={styles.createIcon}>👤+</Text>
           <Text style={styles.newHere}>New here?</Text>
           <Text style={styles.createAccount}>Create Account</Text>
