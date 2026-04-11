@@ -5,6 +5,7 @@ import Entypo from '@expo/vector-icons/Entypo';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import EvilIcons from '@expo/vector-icons/EvilIcons';
+import AntDesign from '@expo/vector-icons/AntDesign';
 
 const GREEN = '#4CAF50';
 const GRAY = '#888';
@@ -67,7 +68,10 @@ export default function ProfileScreen({ navigation }) {
         {/* Payment Info */}
         <SectionCard icon={<FontAwesome name="bank" size={24} color="#17cf26" />} title="Payment Info">
           <Text style={styles.label}>Bank Account</Text>
-          <Text style={styles.value}>🔒  HDFC Bank •••• 8921</Text>
+          <View style={styles.bankRow}>
+            <AntDesign name="lock" size={24} color="black" />
+            <Text style={styles.value}>HDFC Bank •••• 8921</Text>
+          </View>
           <Text style={styles.label}>UPI ID</Text>
           <Text style={styles.value}>bapurao@okhdfcbank</Text>
           <TouchableOpacity style={styles.outlineBtn}>
@@ -120,6 +124,7 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: 17, fontWeight: '700', color: '#1A1A1A' },
   label: { fontSize: 12, color: GRAY, marginTop: 10 },
   value: { fontSize: 14, fontWeight: '600', color: '#1A1A1A', marginTop: 2 },
+  bankRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
   outlineBtn: { borderWidth: 1.5, borderColor: GREEN, borderRadius: 30, paddingVertical: 10, alignItems: 'center', marginTop: 14 },
   outlineBtnText: { color: GREEN, fontWeight: '700', fontSize: 14 },
   settingsRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

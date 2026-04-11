@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
 import { View, Text, Image, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import SellerBottomNav from '../shared/SellerBottomNav';
+import Feather from '@expo/vector-icons/Feather';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Entypo from '@expo/vector-icons/Entypo';
+import AntDesign from '@expo/vector-icons/AntDesign';
 
 const GREEN = '#4CAF50';
 const GRAY = '#888';
@@ -23,8 +27,8 @@ export default function DealManagementScreen({ navigation }) {
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Deal Management</Text>
         <View style={styles.headerIcons}>
-          <TouchableOpacity><Text style={{ fontSize: 20 }}>🔍</Text></TouchableOpacity>
-          <TouchableOpacity><Text style={{ fontSize: 20 }}>⚙️</Text></TouchableOpacity>
+          <TouchableOpacity><Feather name="search" size={24} color="black" /></TouchableOpacity>
+          <TouchableOpacity><MaterialIcons name="settings" size={24} color="black" /></TouchableOpacity>
         </View>
       </View>
 
@@ -80,7 +84,7 @@ export default function DealManagementScreen({ navigation }) {
               </View>
             </View>
             <View style={styles.productRow}>
-              <Text style={styles.productIcon}>📦</Text>
+              <Entypo name="box" size={16} color="black" />
               <Text style={styles.productText}>{order.product}</Text>
             </View>
             <View style={styles.orderActions}>
@@ -88,7 +92,7 @@ export default function DealManagementScreen({ navigation }) {
                 <Text style={styles.arrangeBtnText}>Arrange Shipment</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.printBtn}>
-                <Text style={{ fontSize: 18 }}>🖨</Text>
+                <AntDesign name="printer" size={24} color="black" />
               </TouchableOpacity>
             </View>
           </View>
@@ -124,9 +128,9 @@ const styles = StyleSheet.create({
   progressSection: { marginBottom: 12 },
   progressLabelRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
   progressLabel: { fontSize: 13, color: '#444' },
-  progressPct: { fontSize: 13, fontWeight: '700', color: GREEN },
+  progressPct: { fontSize: 13, fontWeight: '700', color: '#1565C0' },
   progressBar: { height: 8, backgroundColor: '#E0E0E0', borderRadius: 4 },
-  progressFill: { width: '80%', height: '100%', backgroundColor: GREEN, borderRadius: 4 },
+  progressFill: { width: '80%', height: '100%', backgroundColor: '#1565C0', borderRadius: 4 },
   waitingBtn: { backgroundColor: BG, borderRadius: 10, paddingVertical: 12, alignItems: 'center' },
   waitingText: { color: GRAY, fontSize: 14, fontStyle: 'italic' },
   orderCard: { backgroundColor: '#fff', marginHorizontal: 12, marginBottom: 8, borderRadius: 16, padding: 14, elevation: 1 },
