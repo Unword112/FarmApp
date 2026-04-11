@@ -16,14 +16,14 @@ const messages = [
   { id: 3, sent: false, text: 'ตกลงครับ', time: '10:35 น.' },
 ];
 
-export default function SellerChatScreen({ navigate }) {
+export default function SellerChatScreen({ navigation }) {
   const [msg, setMsg] = useState('');
 
   return (
     <View style={styles.safe}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigate('DealManagement')}>
+        <TouchableOpacity onPress={() => navigation.navigate('DealManagement')}>
           <Text style={styles.back}>←</Text>
         </TouchableOpacity>
         <View style={styles.headerCenter}>

@@ -11,12 +11,12 @@ const comments = [
   { id: 3, user: 'Marcus Wheat', time: '1h ago', text: 'Consider vertical tillage if it stays wet. It might help with the drying process without the deep compaction issues of traditional plowing.', avatar: 'https://i.pravatar.cc/50?img=15' },
 ];
 
-export default function DiscussionScreen({ navigate }) {
+export default function DiscussionScreen({ navigation }) {
   return (
     <View style={styles.safe}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigate('Social')}>
+        <TouchableOpacity onPress={() => navigation.navigate('Social')}>
           <Text style={styles.back}>←</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Discussion</Text>

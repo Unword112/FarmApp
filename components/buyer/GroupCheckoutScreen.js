@@ -10,14 +10,14 @@ const pickupPoints = [
   { id: 2, name: 'Community Center', addr: 'Main Hall, District 5', count: '2 nearby', selected: false },
 ];
 
-export default function GroupCheckoutScreen({ navigate }) {
+export default function GroupCheckoutScreen({ navigation }) {
   const [selectedPoint, setSelectedPoint] = useState(1);
   const [payment, setPayment] = useState('promptpay');
 
   return (
     <View style={styles.safe}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigate('Checkout')}>
+        <TouchableOpacity onPress={() => navigation.navigate('Checkout')}>
           <Text style={styles.back}>←</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Group Checkout</Text>
@@ -103,7 +103,7 @@ export default function GroupCheckoutScreen({ navigate }) {
       </ScrollView>
 
       <View style={styles.footer}>
-        <TouchableOpacity style={styles.confirmBtn} onPress={() => navigate('GroupOrderStatus')}>
+        <TouchableOpacity style={styles.confirmBtn} onPress={() => navigation.navigate('GroupOrderStatus')}>
           <Text style={styles.confirmBtnText}>Confirm & Join Group  →</Text>
         </TouchableOpacity>
       </View>

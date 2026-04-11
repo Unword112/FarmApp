@@ -14,7 +14,7 @@ const comments = [
   { user: '@farm_lover', text: 'Love the view of the field!', color: '#69F0AE' },
 ];
 
-export default function LiveViewScreen({ navigate }) {
+export default function LiveViewScreen({ navigation }) {
   const [msg, setMsg] = useState('');
 
   return (
@@ -37,7 +37,7 @@ export default function LiveViewScreen({ navigate }) {
         <View style={styles.viewerBadge}>
           <Text style={styles.viewerText}>👁 1.4k</Text>
         </View>
-        <TouchableOpacity style={styles.closeBtn} onPress={() => navigate('BuyerHome')}>
+        <TouchableOpacity style={styles.closeBtn} onPress={() => navigation.navigate('BuyerHome')}>
           <Text style={styles.closeText}>✕</Text>
         </TouchableOpacity>
       </View>
@@ -94,7 +94,7 @@ export default function LiveViewScreen({ navigate }) {
         </TouchableOpacity>
       </View>
 
-      <BuyerBottomNav active="Marketplace" navigate={navigate} />
+      <BuyerBottomNav navigation={navigation} activeTab="Marketplace" />
     </View>
   );
 }

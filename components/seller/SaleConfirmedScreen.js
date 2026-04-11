@@ -5,7 +5,7 @@ const GREEN = '#4CAF50';
 const GRAY = '#888';
 const BG = '#F5F5F5';
 
-export default function SaleConfirmedScreen({ navigate }) {
+export default function SaleConfirmedScreen({ navigation }) {
   return (
     <View style={styles.safe}>
       <View style={styles.content}>
@@ -60,10 +60,10 @@ export default function SaleConfirmedScreen({ navigate }) {
         </View>
 
         {/* Buttons */}
-        <TouchableOpacity style={styles.doneBtn} onPress={() => navigate('SellerHome')}>
+        <TouchableOpacity style={styles.doneBtn} onPress={() => navigation.navigate('SellerHome')}>
           <Text style={styles.doneBtnText}>Done  ✓</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.salesBtn} onPress={() => navigate('DealManagement')}>
+        <TouchableOpacity style={styles.salesBtn} onPress={() => navigation.navigate('DealManagement')}>
           <Text style={styles.salesBtnText}>View My Sales</Text>
         </TouchableOpacity>
       </View>

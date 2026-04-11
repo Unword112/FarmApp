@@ -11,7 +11,7 @@ const products = [
   { id: 3, name: 'Mixed Greens', price: '$12.00', img: 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=200' },
 ];
 
-export default function LiveSetupScreen({ navigate }) {
+export default function LiveSetupScreen({ navigation }) {
   const [title, setTitle] = useState('');
 
   return (
@@ -79,13 +79,13 @@ export default function LiveSetupScreen({ navigate }) {
         </View>
 
         {/* Start Button */}
-        <TouchableOpacity style={styles.startBtn} onPress={() => navigate('SellerHome')}>
+        <TouchableOpacity style={styles.startBtn} onPress={() => navigation.navigate('SellerHome')}>
           <Text style={styles.startBtnText}>START LIVE NOW  📡</Text>
         </TouchableOpacity>
         <View style={{ height: 16 }} />
       </ScrollView>
 
-      <SellerBottomNav active="LiveSetup" navigate={navigate} />
+      <SellerBottomNav active="LiveSetup" navigation={navigation} />
     </View>
   );
 }

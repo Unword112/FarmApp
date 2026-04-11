@@ -6,7 +6,7 @@ const GREEN = '#4CAF50';
 const GRAY = '#888';
 const BG = '#F5F5F5';
 
-export default function SellProduceScreen({ navigate }) {
+export default function SellProduceScreen({ navigation }) {
   const [vegType, setVegType] = useState('');
   const [qty, setQty] = useState('');
   const [harvestDate, setHarvestDate] = useState('');
@@ -66,7 +66,7 @@ export default function SellProduceScreen({ navigate }) {
         </View>
 
         {/* Submit */}
-        <TouchableOpacity style={styles.submitBtn} onPress={() => navigate('SaleConfirmed')}>
+        <TouchableOpacity style={styles.submitBtn} onPress={() => navigation.navigate('SaleConfirmed')}>
           <Text style={styles.submitBtnText}>List Produce for Sale  →</Text>
         </TouchableOpacity>
         <Text style={styles.secureNote}>🔒  Secure transaction guaranteed</Text>
@@ -74,7 +74,7 @@ export default function SellProduceScreen({ navigate }) {
         <View style={{ height: 20 }} />
       </ScrollView>
 
-      <SellerBottomNav active="SellProduce" navigate={navigate} />
+      <SellerBottomNav active="SellProduce" navigation={navigation} />
     </View>
   );
 }

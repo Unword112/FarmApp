@@ -35,7 +35,7 @@ const orders = [
   },
 ];
 
-export default function MyOrdersScreen({ navigate }) {
+export default function MyOrdersScreen({ navigation }) {
   const [activeTab, setActiveTab] = useState('All');
 
   return (
@@ -56,7 +56,7 @@ export default function MyOrdersScreen({ navigate }) {
 
       <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
         {orders.map((order) => (
-          <TouchableOpacity key={order.id} style={styles.orderCard} onPress={() => navigate('OrderDetails')}>
+          <TouchableOpacity key={order.id} style={styles.orderCard} onPress={() => navigation.navigate('OrderDetails')}>
             {/* Farm header */}
             <View style={styles.orderHeader}>
               <Text style={styles.farmIcon}>{order.farmIcon}</Text>
@@ -101,7 +101,7 @@ export default function MyOrdersScreen({ navigate }) {
         <View style={{ height: 16 }} />
       </ScrollView>
 
-      <BuyerBottomNav active="MyOrders" navigate={navigate} />
+      <BuyerBottomNav navigation={navigation} activeTab="Orders" />
     </View>
   );
 }

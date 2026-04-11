@@ -5,11 +5,11 @@ const GREEN = '#4CAF50';
 const GRAY = '#888';
 const BG = '#F5F5F5';
 
-export default function ReviewOrderScreen({ navigate }) {
+export default function ReviewOrderScreen({ navigation }) {
   return (
     <View style={styles.safe}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigate('Checkout')}>
+        <TouchableOpacity onPress={() => navigation.navigate('Checkout')}>
           <Text style={styles.back}>←</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Review Order</Text>
@@ -92,7 +92,7 @@ export default function ReviewOrderScreen({ navigate }) {
       </ScrollView>
 
       <View style={styles.footer}>
-        <TouchableOpacity style={styles.confirmBtn} onPress={() => navigate('OrderStatus')}>
+        <TouchableOpacity style={styles.confirmBtn} onPress={() => navigation.navigate('OrderStatus')}>
           <Text style={styles.confirmText}>Confirm Order  →</Text>
         </TouchableOpacity>
       </View>

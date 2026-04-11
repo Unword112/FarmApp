@@ -11,7 +11,7 @@ const BG = '#F5F5F5';
 
 const TAGS = ['Tips', 'Market Trends', 'Pest Control'];
 
-export default function CreatePostScreen({ navigate }) {
+export default function CreatePostScreen({ navigation }) {
   const [content, setContent] = useState('');
   const [selectedTag, setSelectedTag] = useState('Market Trends');
 
@@ -19,7 +19,7 @@ export default function CreatePostScreen({ navigate }) {
     <View style={styles.safe}>
       {/* Top bar */}
       <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => navigate('Social')}>
+        <TouchableOpacity onPress={() => navigation.navigate('Social')}>
           <Text style={styles.closeBtn}>✕</Text>
         </TouchableOpacity>
         <Text style={styles.topTitle}>Create Post</Text>
@@ -96,7 +96,7 @@ export default function CreatePostScreen({ navigate }) {
         </View>
       </ScrollView>
 
-      <BuyerBottomNav active="Social" navigate={navigate} />
+      <BuyerBottomNav navigation={navigation} activeTab="Social" />
     </View>
   );
 }
