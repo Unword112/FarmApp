@@ -15,7 +15,7 @@ const shipments = [
 const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const heights = [30, 60, 100, 70, 50, 40, 20];
 
-export default function SellerHomeScreen({ navigate }) {
+export default function SellerHomeScreen({ navigation }) {
   return (
     <View style={styles.safe}>
       <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
@@ -56,7 +56,7 @@ export default function SellerHomeScreen({ navigate }) {
 
         {/* Action Buttons */}
         <View style={styles.actionRow}>
-          <TouchableOpacity style={styles.actionPrimary} onPress={() => navigate('SellProduce')}>
+          <TouchableOpacity style={styles.actionPrimary} onPress={() => navigation.navigate('SellProduce')}>
             <Text style={styles.actionIcon}>➕</Text>
             <Text style={styles.actionPrimaryText}>List New Product</Text>
           </TouchableOpacity>
@@ -88,7 +88,7 @@ export default function SellerHomeScreen({ navigate }) {
           <View style={styles.newBadge}><Text style={styles.newBadgeText}>3 New</Text></View>
         </View>
         {shipments.map((s) => (
-          <TouchableOpacity key={s.id} style={styles.shipmentCard} onPress={() => navigate('DealManagement')}>
+          <TouchableOpacity key={s.id} style={styles.shipmentCard} onPress={() => navigation.navigate('DealManagement')}>
             <Image source={{ uri: s.img }} style={styles.shipmentImg} />
             <View style={styles.shipmentInfo}>
               <Text style={styles.shipmentName}>{s.name}</Text>
@@ -100,7 +100,7 @@ export default function SellerHomeScreen({ navigate }) {
         ))}
         <View style={{ height: 16 }} />
       </ScrollView>
-      <SellerBottomNav active="SellerHome" navigate={navigate} />
+      <SellerBottomNav active="SellerHome" navigation={navigation} />
     </View>
   );
 }

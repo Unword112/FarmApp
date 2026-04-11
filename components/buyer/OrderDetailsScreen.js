@@ -5,11 +5,11 @@ const GREEN = '#4CAF50';
 const GRAY = '#888';
 const BG = '#F5F5F5';
 
-export default function OrderDetailsScreen({ navigate }) {
+export default function OrderDetailsScreen({ navigation }) {
   return (
     <View style={styles.safe}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigate('MyOrders')}>
+        <TouchableOpacity onPress={() => navigation.navigate('MyOrders')}>
           <Text style={styles.back}>←</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Order Details</Text>

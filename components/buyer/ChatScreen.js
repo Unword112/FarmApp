@@ -16,14 +16,14 @@ const messages = [
   { id: 3, sent: true, text: 'ตกลงครับ', time: '10:35 น.' },
 ];
 
-export default function ChatScreen({ navigate }) {
+export default function ChatScreen({ navigation }) {
   const [msg, setMsg] = useState('');
 
   return (
     <View style={styles.safe}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigate('Social')}>
+        <TouchableOpacity onPress={() => navigation.navigate('Social')}>
           <Text style={styles.back}>←</Text>
         </TouchableOpacity>
         <View style={styles.headerCenter}>

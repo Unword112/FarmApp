@@ -13,7 +13,7 @@ const TABS = [
   { key: 'SellerProfile', icon: '👤', label: 'Profile' },
 ];
 
-export default function SellerBottomNav({ active, navigate }) {
+export default function SellerBottomNav({ active, navigation }) {
   return (
     <View style={styles.container}>
       {TABS.map((tab) => {
@@ -22,7 +22,7 @@ export default function SellerBottomNav({ active, navigate }) {
           <TouchableOpacity
             key={tab.key}
             style={styles.item}
-            onPress={() => navigate(tab.key)}
+            onPress={() => navigation.navigate(tab.key)}
           >
             {isActive ? (
               <View style={styles.activeCircle}>

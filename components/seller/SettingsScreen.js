@@ -1,12 +1,17 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import Fontisto from '@expo/vector-icons/Fontisto';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import FontAwesome from '@expo/vector-icons/FontAwesome';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 const GREEN = '#4CAF50';
 const GRAY = '#888';
 const BG = '#F5F5F5';
 const RED = '#E53935';
 
-export default function SellerSettingsScreen({ navigate }) {
+export default function SellerSettingsScreen({ navigation }) {
   const [language, setLanguage] = useState('English');
 
   const menuItems = [
@@ -19,8 +24,8 @@ export default function SellerSettingsScreen({ navigate }) {
   return (
     <View style={styles.safe}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigate('SellerProfile')}>
-          <Text style={styles.back}>←</Text>
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.navigate('SellerProfile')}>
+          <Ionicons name="arrow-back" size={24} color="black" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Settings</Text>
       </View>
@@ -29,7 +34,7 @@ export default function SellerSettingsScreen({ navigate }) {
         {/* Language */}
         <View style={styles.card}>
           <View style={styles.cardHeader}>
-            <View style={styles.iconBox}><Text style={{ fontSize: 22 }}>🌐</Text></View>
+            <View style={styles.iconBox}><Fontisto name="world-o" size={24} color="#17cf26" /></View>
             <View>
               <Text style={styles.cardTitle}>Language Selection</Text>
               <Text style={styles.cardSub}>Choose your primary language</Text>
@@ -47,7 +52,7 @@ export default function SellerSettingsScreen({ navigate }) {
         {/* Change Farm Detail */}
         <TouchableOpacity style={styles.card}>
           <View style={styles.cardRowFull}>
-            <View style={styles.iconBox}><Text style={{ fontSize: 22 }}>🚜</Text></View>
+            <View style={styles.iconBox}><MaterialCommunityIcons name="bicycle-cargo" size={24} color="#17cf26" /></View>
             <View style={styles.cardInfo}>
               <Text style={styles.cardTitle}>Change Farm Detail</Text>
               <Text style={styles.cardSub}>Manage Farm Detail</Text>
@@ -59,7 +64,7 @@ export default function SellerSettingsScreen({ navigate }) {
         {/* Payment Info */}
         <TouchableOpacity style={styles.card}>
           <View style={styles.cardRowFull}>
-            <View style={styles.iconBox}><Text style={{ fontSize: 22 }}>🏦</Text></View>
+            <View style={styles.iconBox}><FontAwesome name="bank" size={24} color="#17cf26" /></View>
             <View style={styles.cardInfo}>
               <Text style={styles.cardTitle}>Payment Info</Text>
               <Text style={styles.cardSub}>Manage Payment</Text>
@@ -84,7 +89,8 @@ export default function SellerSettingsScreen({ navigate }) {
 
       <View style={styles.footer}>
         <TouchableOpacity style={styles.saveBtn}>
-          <Text style={styles.saveBtnText}>💾  Save Changes</Text>
+          <MaterialIcons name="save" size={24} color="#fff" />
+          <Text style={styles.saveBtnText}>Save Changes</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -95,13 +101,12 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: BG },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 44, paddingBottom: 12, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#E0E0E0' },
   backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: BG, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
-  back: { fontSize: 20 },
   headerTitle: { fontSize: 20, fontWeight: '700', color: GREEN },
   scroll: { flex: 1, padding: 12 },
   card: { backgroundColor: '#fff', borderRadius: 16, padding: 16, marginBottom: 10, elevation: 1 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
   cardRowFull: { flexDirection: 'row', alignItems: 'center' },
-  iconBox: { width: 48, height: 48, borderRadius: 12, backgroundColor: '#E8F5E9', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  iconBox: { width: 48, height: 48, borderRadius: 12, backgroundColor: '#e6faea', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   cardInfo: { flex: 1 },
   cardTitle: { fontSize: 15, fontWeight: '700', color: '#1A1A1A' },
   cardSub: { fontSize: 12, color: GRAY, marginTop: 2 },
@@ -116,6 +121,6 @@ const styles = StyleSheet.create({
   menuDivider: { borderBottomWidth: 1, borderBottomColor: '#F0F0F0' },
   menuText: { fontSize: 15, color: '#1A1A1A', fontWeight: '500' },
   footer: { padding: 16, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#E0E0E0' },
-  saveBtn: { backgroundColor: GREEN, borderRadius: 30, paddingVertical: 16, alignItems: 'center' },
+  saveBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: GREEN, borderRadius: 30, paddingVertical: 16 },
   saveBtnText: { color: '#fff', fontWeight: '700', fontSize: 16 },
 });

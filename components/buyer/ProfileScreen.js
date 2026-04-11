@@ -1,6 +1,10 @@
 import React from 'react';
 import { View, Text, Image, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import BuyerBottomNav from '../shared/BuyerBottomNav';
+import Entypo from '@expo/vector-icons/Entypo';
+import FontAwesome from '@expo/vector-icons/FontAwesome';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import EvilIcons from '@expo/vector-icons/EvilIcons';
 
 const GREEN = '#4CAF50';
 const GRAY = '#888';
@@ -11,7 +15,7 @@ function SectionCard({ icon, title, children }) {
   return (
     <View style={styles.card}>
       <View style={styles.cardHeader}>
-        <Text style={styles.cardIcon}>{icon}</Text>
+        <View style={styles.cardIconWrapper}>{icon}</View>
         <Text style={styles.cardTitle}>{title}</Text>
       </View>
       {children}
@@ -19,10 +23,10 @@ function SectionCard({ icon, title, children }) {
   );
 }
 
-export default function ProfileScreen({ navigate }) {
+export default function ProfileScreen({ navigation }) {
   return (
     <View style={styles.safe}>
-      <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView style={styles.scroll} contentContainerStyle={{ paddingBottom: 100 }} showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View style={styles.header}>
           <Text style={styles.headerTitle}>My Profile</Text>
@@ -35,7 +39,7 @@ export default function ProfileScreen({ navigate }) {
             <View style={styles.toggleSelected}>
               <Text style={styles.toggleSelectedText}>Buyer</Text>
             </View>
-            <TouchableOpacity onPress={() => navigate('SellerProfile')}>
+            <TouchableOpacity onPress={() => navigation.navigate('SellerProfile')}>
               <Text style={styles.toggleUnselected}>Seller</Text>
             </TouchableOpacity>
           </View>
@@ -47,12 +51,13 @@ export default function ProfileScreen({ navigate }) {
           <Text style={styles.name}>John Jidee</Text>
           <Text style={styles.phone}>+91 98765 43210</Text>
           <TouchableOpacity style={styles.editBtn}>
-            <Text style={styles.editBtnText}>Edit Profile  ✏️</Text>
+            <EvilIcons name="pencil" size={24} color="white" />
+          <Text style={styles.editBtnText}>Edit Profile</Text>
           </TouchableOpacity>
         </View>
 
         {/* Shipping Address */}
-        <SectionCard icon="📍" title="Shipping Address">
+        <SectionCard icon={<Entypo name="address" size={24} color="#17cf26" />} title="Shipping Address">
           <Text style={styles.label}>Farm Name</Text>
           <Text style={styles.value}>John Jidee</Text>
           <Text style={styles.label}>Location</Text>
@@ -60,7 +65,7 @@ export default function ProfileScreen({ navigate }) {
         </SectionCard>
 
         {/* Payment Info */}
-        <SectionCard icon="🏦" title="Payment Info">
+        <SectionCard icon={<FontAwesome name="bank" size={24} color="#17cf26" />} title="Payment Info">
           <Text style={styles.label}>Bank Account</Text>
           <Text style={styles.value}>🔒  HDFC Bank •••• 8921</Text>
           <Text style={styles.label}>UPI ID</Text>
@@ -71,22 +76,22 @@ export default function ProfileScreen({ navigate }) {
         </SectionCard>
 
         {/* Settings */}
-        <TouchableOpacity style={[styles.card, styles.settingsRow]} onPress={() => navigate('BuyerSettings')}>
+        <TouchableOpacity style={[styles.card, styles.settingsRow]} onPress={() => navigation.navigate('BuyerSettings')}>
           <View style={styles.rowCenter}>
-            <Text style={styles.cardIcon}>⚙️</Text>
+            <View style={styles.cardIconWrapper}><MaterialIcons name="settings" size={24} color="#17cf26" /></View>
             <Text style={styles.cardTitle}>Settings</Text>
           </View>
           <Text style={styles.chevron}>›</Text>
         </TouchableOpacity>
 
         {/* Log Out */}
-        <TouchableOpacity style={styles.logoutBtn} onPress={() => navigate('Login')}>
+        <TouchableOpacity style={styles.logoutBtn} onPress={() => navigation.navigate('Login')}>
           <Text style={styles.logoutText}>Log Out  ↪</Text>
         </TouchableOpacity>
 
         <Text style={styles.version}>App Version 1.0.0</Text>
       </ScrollView>
-      <BuyerBottomNav active="BuyerProfile" navigate={navigate} />
+      <BuyerBottomNav navigation={navigation} activeTab="Profile" />
     </View>
   );
 }
@@ -106,11 +111,12 @@ const styles = StyleSheet.create({
   avatar: { width: 100, height: 100, borderRadius: 50, borderWidth: 3, borderColor: '#fff' },
   name: { fontSize: 20, fontWeight: 'bold', marginTop: 10, color: '#1A1A1A' },
   phone: { color: GRAY, fontSize: 14, marginTop: 4 },
-  editBtn: { backgroundColor: GREEN, borderRadius: 30, paddingVertical: 12, paddingHorizontal: 60, marginTop: 14 },
+  editBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: GREEN, borderRadius: 30, paddingVertical: 12, paddingHorizontal: 40, marginTop: 14 },
   editBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
   card: { backgroundColor: '#fff', borderRadius: 16, padding: 16, marginVertical: 8, elevation: 2, shadowColor: '#000', shadowOpacity: 0.05 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
   cardIcon: { fontSize: 22, marginRight: 8 },
+  cardIconWrapper: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#e6faea', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   cardTitle: { fontSize: 17, fontWeight: '700', color: '#1A1A1A' },
   label: { fontSize: 12, color: GRAY, marginTop: 10 },
   value: { fontSize: 14, fontWeight: '600', color: '#1A1A1A', marginTop: 2 },

@@ -5,7 +5,7 @@ const GREEN = '#4CAF50';
 const GRAY = '#888';
 const BG = '#F5F5F5';
 
-export default function OrderStatusScreen({ navigate }) {
+export default function OrderStatusScreen({ navigation }) {
   return (
     <View style={styles.safe}>
       <View style={styles.header}>
@@ -41,10 +41,10 @@ export default function OrderStatusScreen({ navigate }) {
         </View>
 
         {/* Buttons */}
-        <TouchableOpacity style={styles.primaryBtn} onPress={() => navigate('BuyerHome')}>
+        <TouchableOpacity style={styles.primaryBtn} onPress={() => navigation.navigate('BuyerHome')}>
           <Text style={styles.primaryBtnText}>Back to Home</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.secondaryBtn} onPress={() => navigate('MyOrders')}>
+        <TouchableOpacity style={styles.secondaryBtn} onPress={() => navigation.navigate('MyOrders')}>
           <Text style={styles.secondaryBtnText}>View My Orders</Text>
         </TouchableOpacity>
       </View>

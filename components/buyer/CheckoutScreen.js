@@ -12,14 +12,14 @@ const items = [
   { id: 2, name: 'กะหล่ำปลี', subtitle: 'สดใหม่จากฟาร์มลุงปรีดี', price: '30.50', qty: 100, img: 'https://images.unsplash.com/photo-1558818498-28c1e002b655?w=100' },
 ];
 
-export default function CheckoutScreen({ navigate }) {
+export default function CheckoutScreen({ navigation }) {
   const [payment, setPayment] = useState('promptpay');
 
   return (
     <View style={styles.safe}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigate('Marketplace')}>
+        <TouchableOpacity onPress={() => navigation.navigate('Marketplace')}>
           <Text style={styles.back}>←</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Checkout</Text>
@@ -54,7 +54,7 @@ export default function CheckoutScreen({ navigate }) {
         <View style={[styles.section, styles.groupCard]}>
           <Text style={styles.groupNeighbors}>3 Neighbors nearby are interested!</Text>
           <Text style={styles.groupJoin}>🚚  Join group for special price.</Text>
-          <TouchableOpacity style={styles.joinBtn} onPress={() => navigate('GroupCheckout')}>
+          <TouchableOpacity style={styles.joinBtn} onPress={() => navigation.navigate('GroupCheckout')}>
             <Text style={styles.joinBtnText}>👥+  Join Group Order  ✓</Text>
           </TouchableOpacity>
           <Text style={styles.groupNote}>*Payment for Group Order is Waiting for the required number of people to arrive.</Text>
@@ -102,7 +102,7 @@ export default function CheckoutScreen({ navigate }) {
 
       {/* Confirm Button */}
       <View style={styles.footer}>
-        <TouchableOpacity style={styles.confirmBtn} onPress={() => navigate('OrderStatus')}>
+        <TouchableOpacity style={styles.confirmBtn} onPress={() => navigation.navigate('OrderStatus')}>
           <Text style={styles.confirmBtnText}>Confirm Payment  🔒</Text>
         </TouchableOpacity>
       </View>

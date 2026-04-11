@@ -32,7 +32,7 @@ const posts = [
   },
 ];
 
-export default function SocialScreen({ navigate }) {
+export default function SocialScreen({ navigation }) {
   return (
     <View style={styles.safe}>
       {/* Header */}
@@ -64,7 +64,7 @@ export default function SocialScreen({ navigate }) {
           <TouchableOpacity
             key={post.id}
             style={styles.card}
-            onPress={() => navigate('Discussion')}
+            onPress={() => navigation.navigate('Discussion')}
           >
             <View style={styles.postHeader}>
               <Image source={{ uri: post.avatar }} style={styles.postAvatar} />
@@ -98,7 +98,7 @@ export default function SocialScreen({ navigate }) {
         <View style={{ height: 16 }} />
       </ScrollView>
 
-      <BuyerBottomNav active="Social" navigate={navigate} />
+      <BuyerBottomNav navigation={navigation} activeTab="Social" />
     </View>
   );
 }

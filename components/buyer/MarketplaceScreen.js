@@ -50,7 +50,7 @@ export default function MarketplaceScreen({ navigation }) {
 
         {/* Products */}
         {products.map((p) => (
-          <TouchableOpacity key={p.id} style={styles.productCard} onPress={() => navigate('Checkout')}>
+          <TouchableOpacity key={p.id} style={styles.productCard} onPress={() => navigation.navigate('Checkout')}>
             <Image source={{ uri: p.img }} style={styles.productImg} />
             <View style={styles.productInfo}>
               <Text style={styles.productName}>{p.name}</Text>

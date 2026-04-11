@@ -14,7 +14,7 @@ const orders = [
   { id: 3, name: 'Robert Chen', orderId: '#ORD-9915', time: '1 hr ago', price: '$18.20', paid: true, product: 'Hybrid Tomato Seeds (x3)', avatar: 'https://i.pravatar.cc/50?img=15' },
 ];
 
-export default function DealManagementScreen({ navigate }) {
+export default function DealManagementScreen({ navigation }) {
   const [activeTab, setActiveTab] = useState('To Ship');
 
   return (
@@ -96,7 +96,7 @@ export default function DealManagementScreen({ navigate }) {
         <View style={{ height: 16 }} />
       </ScrollView>
 
-      <SellerBottomNav active="DealManagement" navigate={navigate} />
+      <SellerBottomNav active="DealManagement" navigation={navigation} />
     </View>
   );
 }
