@@ -3,6 +3,7 @@ import {
   View, Text, Image, TouchableOpacity, ScrollView,
   StyleSheet,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons'; // เพิ่ม Import ตรงนี้
 import BuyerBottomNav from '../shared/BuyerBottomNav';
 
 const GREEN = '#4CAF50';
@@ -13,7 +14,7 @@ const CATEGORIES = ['All', 'Seeds', 'Fertilizer', 'Top Rated'];
 
 const products = [
   {
-    id: 1, name: 'อ้อย', subtitle: 'ออ้อยคั้นน้ำสุพรรณบุรี50',
+    id: 1, name: 'อ้อย', subtitle: 'อ้อยคั้นน้ำสุพรรณบุรี50',
     price: '0.89', unit: 'baht/kg',
     img: 'https://images.unsplash.com/photo-1548345680-f5475ea5df84?w=400',
   },
@@ -60,10 +61,12 @@ export default function MarketplaceScreen({ navigation }) {
             </View>
             <View style={styles.productActions}>
               <TouchableOpacity style={styles.actionBtn}>
-                <Text style={{ fontSize: 18 }}>💬</Text>
+                {/* เปลี่ยนเป็นไอคอนแชท */}
+                <Ionicons name="chatbubble-ellipses-outline" size={22} color={GREEN} />
               </TouchableOpacity>
               <TouchableOpacity style={styles.actionBtn}>
-                <Text style={{ fontSize: 20, color: GREEN, fontWeight: '700' }}>+</Text>
+                {/* เปลี่ยนเป็นไอคอนเครื่องหมายบวก */}
+                <Ionicons name="add" size={26} color={GREEN} />
               </TouchableOpacity>
             </View>
           </TouchableOpacity>
@@ -77,13 +80,21 @@ export default function MarketplaceScreen({ navigation }) {
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Marketplace</Text>
         <View style={styles.headerIcons}>
-          <TouchableOpacity style={styles.iconBtn}><Text style={{ fontSize: 20 }}>🔔</Text></TouchableOpacity>
-          <TouchableOpacity style={styles.iconBtn}><Text style={{ fontSize: 20 }}>🛒</Text></TouchableOpacity>
+          <TouchableOpacity style={styles.iconBtn}>
+            {/* เปลี่ยนเป็นไอคอนแจ้งเตือน */}
+            <Ionicons name="notifications-outline" size={24} color="#1A1A1A" />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.iconBtn}>
+            {/* เปลี่ยนเป็นไอคอนรถเข็น */}
+            <Ionicons name="cart-outline" size={24} color="#1A1A1A" />
+          </TouchableOpacity>
         </View>
       </View>
 
       {/* Search */}
       <View style={styles.searchBar}>
+        {/* เพิ่มไอคอนแว่นขยาย */}
+        <Ionicons name="search" size={20} color={GRAY} style={{ marginRight: 8 }} />
         <Text style={styles.searchText}>Search seeds, tools, or fertilizers...</Text>
       </View>
 
@@ -98,7 +109,8 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 22, fontWeight: '700', color: '#1A1A1A' },
   headerIcons: { flexDirection: 'row', gap: 8 },
   iconBtn: { padding: 8 },
-  searchBar: { position: 'absolute', top: 90, left: 16, right: 16, backgroundColor: '#fff', borderRadius: 30, paddingHorizontal: 20, paddingVertical: 12, elevation: 2, zIndex: 10 },
+  /* ปรับ searchBar ให้เป็น flex-row เพื่อให้แว่นขยายอยู่ข้างข้อความ */
+  searchBar: { position: 'absolute', top: 90, left: 16, right: 16, backgroundColor: '#fff', borderRadius: 30, paddingHorizontal: 20, paddingVertical: 12, elevation: 2, zIndex: 10, flexDirection: 'row', alignItems: 'center' },
   searchText: { color: GRAY, fontSize: 14 },
   scroll: { flex: 1, marginTop: 145 },
   categoryRow: { flexDirection: 'row', paddingHorizontal: 16, paddingVertical: 12, gap: 8, flexWrap: 'wrap' },
