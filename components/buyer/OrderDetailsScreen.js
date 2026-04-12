@@ -1,5 +1,8 @@
 import React from 'react';
 import { View, Text, Image, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import Entypo from '@expo/vector-icons/Entypo';
+import FontAwesome from '@expo/vector-icons/FontAwesome';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 const GREEN = '#4CAF50';
 const GRAY = '#888';
@@ -9,8 +12,8 @@ export default function OrderDetailsScreen({ navigation }) {
   return (
     <View style={styles.safe}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.navigate('MyOrders')}>
-          <Text style={styles.back}>←</Text>
+        <TouchableOpacity style={styles.back} onPress={() => navigation.navigate('MyOrders')}>
+          <Ionicons name="arrow-back" size={24} color="black" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Order Details</Text>
         <View style={{ width: 32 }} />
@@ -21,7 +24,7 @@ export default function OrderDetailsScreen({ navigation }) {
         <View style={styles.section}>
           <View style={styles.orderIdRow}>
             <View style={styles.orderIcon}>
-              <Text style={{ fontSize: 28 }}>📦</Text>
+              <Entypo name="box" size={24} color="black" />
             </View>
             <View style={styles.orderIdInfo}>
               <Text style={styles.orderIdLabel}>Order ID</Text>
@@ -39,7 +42,7 @@ export default function OrderDetailsScreen({ navigation }) {
         <View style={styles.section}>
           <View style={styles.addrRow}>
             <View style={styles.addrIcon}>
-              <Text style={{ fontSize: 24 }}>📍</Text>
+              <Entypo name="address" size={24} color="#17cf26" />
             </View>
             <View style={styles.addrInfo}>
               <Text style={styles.addrName}>Home (Chiang Mai)</Text>
@@ -90,12 +93,12 @@ export default function OrderDetailsScreen({ navigation }) {
         <Text style={styles.sectionLabel}>Payment Method</Text>
         <View style={styles.section}>
           <View style={styles.payRow}>
-            <Text style={{ fontSize: 28, marginRight: 12 }}>🏦</Text>
+            <FontAwesome name="bank" size={24} color="#17cf26" style={{ marginRight: 12 }} />
             <View style={styles.payInfo}>
               <Text style={styles.payTitle}>PromptPay</Text>
               <Text style={styles.paySub}>Ref: 291-882-00</Text>
             </View>
-            <Text style={{ color: GREEN, fontSize: 24 }}>✓</Text>
+            <Ionicons name="checkmark-circle" size={24} color="#17cf26" />
           </View>
         </View>
         <View style={{ height: 24 }} />
@@ -107,7 +110,7 @@ export default function OrderDetailsScreen({ navigation }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: BG },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingTop: 44, paddingBottom: 12, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#E0E0E0' },
-  back: { fontSize: 24 },
+  back: { width: 40, height: 40, borderRadius: 20, backgroundColor: BG, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontSize: 17, fontWeight: '700' },
   scroll: { flex: 1 },
   section: { backgroundColor: '#fff', marginHorizontal: 12, marginBottom: 4, borderRadius: 16, padding: 16, elevation: 1 },

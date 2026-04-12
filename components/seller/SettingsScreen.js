@@ -34,7 +34,7 @@ export default function SellerSettingsScreen({ navigation }) {
         {/* Language */}
         <View style={styles.card}>
           <View style={styles.cardHeader}>
-            <View style={styles.iconBox}><Fontisto name="world-o" size={24} color="#17cf26" /></View>
+            <View style={styles.iconBox}><Fontisto name="world-o" size={24} color="#000000" /></View>
             <View>
               <Text style={styles.cardTitle}>Language Selection</Text>
               <Text style={styles.cardSub}>Choose your primary language</Text>
@@ -101,21 +101,21 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: BG },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 44, paddingBottom: 12, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#E0E0E0' },
   backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: BG, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
-  headerTitle: { fontSize: 20, fontWeight: '700', color: GREEN },
+  headerTitle: { fontSize: 20, fontWeight: '700', color: '#000000' },
   scroll: { flex: 1, padding: 12 },
   card: { backgroundColor: '#fff', borderRadius: 16, padding: 16, marginBottom: 10, elevation: 1 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
   cardRowFull: { flexDirection: 'row', alignItems: 'center' },
   iconBox: { width: 48, height: 48, borderRadius: 12, backgroundColor: '#e6faea', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   cardInfo: { flex: 1 },
-  cardTitle: { fontSize: 15, fontWeight: '700', color: '#1A1A1A' },
-  cardSub: { fontSize: 12, color: GRAY, marginTop: 2 },
+  cardTitle: { fontSize: 18, fontWeight: '700', color: '#1A1A1A' },
+  cardSub: { fontSize: 15, color: GRAY, marginTop: 2 },
   chevron: { fontSize: 22, color: GRAY },
   langRow: { flexDirection: 'row', gap: 10 },
   langBtn: { flex: 1, borderWidth: 1.5, borderColor: '#E0E0E0', borderRadius: 10, paddingVertical: 12, alignItems: 'center', backgroundColor: BG },
   langBtnActive: { borderColor: GREEN, backgroundColor: '#E8F5E9' },
-  langText: { fontSize: 15, fontWeight: '600', color: GRAY },
-  langTextActive: { color: GREEN },
+  langText: { fontSize: 15, fontWeight: '600', color: '#000000' },
+  langTextActive: { color: '#000000' },
   menuCard: { backgroundColor: '#fff', borderRadius: 16, overflow: 'hidden', elevation: 1 },
   menuItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 16 },
   menuDivider: { borderBottomWidth: 1, borderBottomColor: '#F0F0F0' },
