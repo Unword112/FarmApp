@@ -4,8 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 
 const NAV_ITEMS = [
   { label: 'Home', iconName: 'home-outline', activeIcon: 'home', route: 'BuyerHome' },
-  { label: 'Social', iconName: 'people-outline', activeIcon: 'people', route: 'Social' },
-  { label: 'Marketplace', iconName: 'storefront-outline', activeIcon: 'storefront', route: 'MarMarketplaceket', isCenter: true },
+  { label: 'Discussion', iconName: 'people-outline', activeIcon: 'people', route: 'Discussion' },
+  { label: 'Marketplace', iconName: 'storefront-outline', activeIcon: 'storefront', route: 'Marketplaceket', isCenter: true },
   { label: 'Orders', iconName: 'cart-outline', activeIcon: 'cart', route: 'MyOrders' },
   { label: 'Profile', iconName: 'person-outline', activeIcon: 'person', route: 'BuyerProfile' },
 ];

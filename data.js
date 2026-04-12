@@ -1,11 +1,15 @@
 export const VEGETABLE_DATA = [
   {
     id: '1',
-    name: 'อ้อย',
+    name: 'อ้อย (คั้นน้ำ)',
     price: '฿0.89/kg',
     farmName: 'Citrus Grove',
     image: require('./assets/Vegetables/Soil.jpg'),
-    category: 'Vegetables'
+    category: 'Vegetables',
+    isGroupOrder: true,
+    minQuantity: 500,        // ขั้นต่ำ 500 กิโลกรัม
+    currentQuantity: 320,    // จองแล้ว 320
+    discountPercent: 15      // ลด 15%
   },
   {
     id: '2',
@@ -13,15 +17,20 @@ export const VEGETABLE_DATA = [
     price: '฿30.50/kg',
     farmName: 'Sunny Acres',
     image: require('./assets/Vegetables/Cabbage.jpg'),
-    category: 'Vegetables'
+    category: 'Vegetables',
+    isGroupOrder: false      // ขายปลีกปกติ
   },
   {
     id: '3',
     name: 'ปุ๋ยเคมี ตราพีดี',
-    price: '฿1300.50/kg',
+    price: '฿1300.50/bag',
     farmName: 'Green Valley Farm',
     image: require('./assets/Vegetables/Fertilizer.jpg'),
-    category: 'Fertilizer'
+    category: 'Fertilizer',
+    isGroupOrder: true,
+    minQuantity: 100,        // ขั้นต่ำ 100 กระสอบ
+    currentQuantity: 85,     // จองแล้ว 85 (ขาดอีก 15)
+    discountPercent: 20      // ลดเยอะหน่อย 20%
   },
   {
     id: '4',
@@ -29,7 +38,11 @@ export const VEGETABLE_DATA = [
     price: '฿35/kg',
     farmName: 'Organic Roots',
     image: 'https://images.unsplash.com/photo-1598170845058-32b9d6a5da37?q=80&w=500',
-    category: 'Vegetables'
+    category: 'Vegetables',
+    isGroupOrder: true,
+    minQuantity: 200,
+    currentQuantity: 45,
+    discountPercent: 10
   },
   {
     id: '5',
@@ -37,7 +50,8 @@ export const VEGETABLE_DATA = [
     price: '฿50/kg',
     farmName: 'Highland Farms',
     image: 'https://images.unsplash.com/photo-1453306458620-5bbef13a5bca?q=80&w=500',
-    category: 'Vegetables'
+    category: 'Vegetables',
+    isGroupOrder: false
   },
   {
     id: '6',
@@ -45,7 +59,8 @@ export const VEGETABLE_DATA = [
     price: '฿25/bundle',
     farmName: 'Emerald Fields',
     image: 'https://images.unsplash.com/photo-1576045057995-568f588f82fb?q=80&w=500',
-    category: 'Leafy Greens'
+    category: 'Leafy Greens',
+    isGroupOrder: false
   },
   {
     id: '7',
@@ -53,7 +68,11 @@ export const VEGETABLE_DATA = [
     price: '฿20/kg',
     farmName: 'Cool Breeze Farm',
     image: 'https://images.unsplash.com/photo-1550147760-44c9966d6bc7?q=80&w=500',
-    category: 'Vegetables'
+    category: 'Vegetables',
+    isGroupOrder: true,
+    minQuantity: 150,
+    currentQuantity: 150,    // ครบจำนวนแล้ว!
+    discountPercent: 25
   },
   {
     id: '8',
@@ -61,7 +80,8 @@ export const VEGETABLE_DATA = [
     price: '฿40/kg',
     farmName: 'Green Valley Farm',
     image: 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?q=80&w=500',
-    category: 'Vegetables'
+    category: 'Vegetables',
+    isGroupOrder: false
   }
 ];
 
@@ -69,13 +89,14 @@ export const VEGETABLE_DATA = [
 export const COMMUNITY_POSTS = [
   {
     id: 'p1',
-    userName: 'Somchai Farm',
+    userName: 'สมชาย ฟาร์มสุข',
     userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Somchai',
+    tag: 'Group Order',
     timeAgo: '2 hours ago',
-    content: 'วันนี้เก็บมะเขือเทศสดๆ จากไร่เลยครับ ใครสนใจสั่งจองได้เลย! ปลอดสารพิษ 100% แน่นอน 🍅✨',
-    postImage: 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea',
+    content: '📢 [Group Order] เปิดหารค่าส่งครับ! ผมจะสั่งเมล็ดพันธุ์ผักสลัดจากญี่ปุ่นมาลงฟาร์ม ใครอยู่โซนคลองหลวงมารวมตัวกันได้ครับ ยิ่งคนเยอะค่าส่งยิ่งถูกลงเกือบ 50% เลยนะ! 🥬✈️',
+    postImage: 'https://images.unsplash.com/photo-1523348837708-15d4a09cfac2',
     likes: 124,
-    commentsCount: 2,
+    commentsCount: 3,
     isVerified: true,
     comments: [
       {
@@ -83,198 +104,246 @@ export const COMMUNITY_POSTS = [
         author: 'Sarah Miller',
         avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Sarah',
         time: '45m ago',
-        text: 'มะเขือเทศสีสวยมากครับ ไว้จะสั่งมาลองนะครับ!'
+        text: 'สนใจค่ะ อยู่แถวธรรมศาสตร์รังสิตรวมกลุ่มด้วยได้ไหมคะ?'
       },
       {
         id: 'c2',
-        author: 'Tom Reynolds',
+        author: 'หมอเกษตร',
         avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Tom',
         time: '12m ago',
-        text: 'ฟาร์มอยู่ที่ไหนครับ เผื่อจะแวะไปดูหน้างาน'
+        text: 'เมล็ดพันธุ์เจ้านี้อัตราการงอกสูงมาก รวมด้วย 2 ซองครับ'
       }
     ]
   },
   {
     id: 'p2',
-    userName: 'Healthy Eating BK',
-    userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Healthy',
+    userName: 'ลุงโรจน์ สวนครัว',
+    userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Roger',
+    tag: 'Tips',
     timeAgo: '5 hours ago',
-    content: 'เพิ่งได้รับผักสลัดจาก Organic Roots มาครับ สดมาก กรอบอร่อยสุดๆ แนะนำร้านนี้เลยครับทุกคน 🥗🥬',
-    postImage: null,
-    likes: 56,
+    content: '💡 [Tips] เทคนิคการปลูกกะหล่ำปลีในกระถางให้หัวแน่น! เคล็ดลับคือการเตรียมดินผสมปุ๋ยคอกหมัก 2 สัปดาห์ก่อนปลูก และต้องได้รับแสงแดดอย่างน้อย 6 ชั่วโมงต่อวันครับ 👨‍🌾📖',
+    postImage: 'https://images.unsplash.com/photo-1550147760-44c9966d6bc7',
+    likes: 890,
     commentsCount: 2,
-    isVerified: true,
+    isVerified: false,
     comments: [
       {
-        id: 'c1_p2',
-        author: 'Suda Rakdee',
-        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Suda',
-        time: '1h ago',
-        text: 'ผักสลัดเจ้านี้สดจริงค่ะ สั่งประจำเลย'
-      },
-      {
-        id: 'c2_p2',
-        author: 'Anan Tech',
-        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Anan',
-        time: '30m ago',
-        text: 'มีเดลิเวอรี่ส่งถึงบ้านไหมครับ อยากลองสั่งบ้าง'
+        id: 'c3',
+        author: 'Farmer Joe',
+        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Joe',
+        time: '2h ago',
+        text: 'ขอบคุณครับลุงโรจน์ กำลังหาวิธีปลูกบนคอนโดพอดีเลย'
       }
     ]
   },
   {
     id: 'p3',
-    userName: 'Uncle Roger Garden',
-    userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Roger',
+    userName: 'Agri-Insight',
+    userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Insight',
+    tag: 'Market Trends',
     timeAgo: '1 day ago',
-    content: 'เคล็ดลับการปลูกกะหล่ำปลีให้หัวใหญ่และแน่น คือการเตรียมดินให้ดีและรดน้ำสม่ำเสมอครับ เดี๋ยวจะมาลงรายละเอียดให้อ่านกันนะครับ 👨‍🌾📖',
-    postImage: 'https://images.unsplash.com/photo-1550147760-44c9966d6bc7',
-    likes: 890,
-    commentsCount: 1,
-    isVerified: false,
+    content: '📈 [Market Trends] อัปเดตราคาพืชผลสัปดาห์นี้ครับ! ช่วงนี้ความต้องการ "ผักเคล" และ "เบบี้สปินิช" ในตลาดสุขภาพพุ่งสูงขึ้นมาก ราคาหน้าฟาร์มขยับขึ้น 15% ใครมีผลผลิตเตรียมระบายของได้เลยครับ 💰🥗',
+    postImage: 'https://images.unsplash.com/photo-1464226184884-fa280b87c399',
+    likes: 345,
+    commentsCount: 4,
+    isVerified: true,
     comments: [
       {
-        id: 'c1_p3',
-        author: 'Farmer Joe',
-        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Joe',
-        time: '2h ago',
-        text: 'ขอบคุณสำหรับเทคนิคดีๆ ครับ จะรออ่านรายละเอียดเรื่องการเตรียมดินนะครับ'
+        id: 'c4',
+        author: 'Green BK',
+        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Green',
+        time: '5h ago',
+        text: 'จริงครับ ช่วงนี้ร้านสลัดสั่งของเยอะมาก ผลผลิตโตไม่ทันเลย'
       }
     ]
   },
   {
     id: 'p4',
-    userName: 'Mali Kitchen',
-    userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Mali',
+    userName: 'หมอพืช มหัศจรรย์',
+    userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Doc',
+    tag: 'Pest Control',
     timeAgo: '3 hours ago',
-    content: 'วันนี้ทำซุปฟักทองจากผลผลิตของ Highland Farms ค่ะ หวานมันโดยไม่ต้องเติมน้ำตาลเลย ของเค้าดีจริงๆ! 🎃โชว์ฝีมือหน่อย',
-    postImage: 'https://images.unsplash.com/photo-1476718406336-bb5a9690ee2a',
-    likes: 42,
-    commentsCount: 3,
-    isVerified: true,
+    content: '🚫 [Pest Control] เตือนภัย! ช่วงหน้าฝนระวังเพลี้ยกระโดดสีน้ำตาลระบาดหนัก วิธีแก้ไขเบื้องต้นแบบชีวภาพ ให้ใช้น้ำส้มควันไม้ผสมน้ำฉีดพ่นช่วงเย็นนะครับ ปลอดภัยและได้ผลดีมาก 🐛💦',
+    postImage: 'https://images.unsplash.com/photo-1599584449467-932f94674068',
+    likes: 156,
+    commentsCount: 2,
+    isVerified: false,
     comments: [
       {
-        id: 'c1_p4',
-        author: 'Kitti Power',
-        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Kitti',
-        time: '12h ago',
-        text: 'ซุปดูน่าทานมากครับ ฟักทองเจ้านี้หวานจริง ยืนยันอีกเสียง'
-      },
-      {
-        id: 'c2_p4',
-        author: 'Mana Market',
-        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Mana',
-        time: '10h ago',
-        text: 'ขอสูตรซุปฟักทองหน่อยได้ไหมคะ จะลองทำตามบ้าง'
-      },
-      {
-        id: 'c3_p4',
-        author: 'Ploy S.',
-        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Ploy',
-        time: '5h ago',
-        text: 'สีสวยน่ากินมากค่ะ สมกับที่เป็นผลผลิตจาก Highland Farms'
+        id: 'c5',
+        author: 'สวนแม่มะลิ',
+        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Mali',
+        time: '1h ago',
+        text: 'ที่สวนกำลังเจอเลยค่ะ ขอบคุณสำหรับคำแนะนำนะคะ จะรีบไปทำตามเลย'
       }
     ]
   },
   {
     id: 'p5',
-    userName: 'Green Lover',
-    userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Green',
+    userName: 'Healthy Eating BK',
+    userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Healthy',
+    tag: 'Group Order',
     timeAgo: '6 hours ago',
-    content: 'ตามหาแหล่งซื้อไข่เป็ดไล่ทุ่งครับ มีฟาร์มไหนในพื้นที่นครปฐมแนะนำบ้างไหมครับ? อยากได้แบบสดๆ ส่งถึงบ้าน',
-    postImage: null,
-    likes: 12,
-    isVerified: false,
+    content: '🛒 [Group Order] รวมตัวซื้อปุ๋ยอินทรีย์ตราพีดีครับ! ถ้าเราสั่งรวมกันได้ 20 กระสอบ จะได้ราคาส่งลดลงกระสอบละ 100 บาทเลย ตอนนี้ขาดอีกแค่ 5 กระสอบจะครบจำนวนแล้ว ใครสนใจกดจอยเลยครับ 📦🌾',
+    postImage: 'https://images.unsplash.com/photo-1591193680689-d58623199836',
+    likes: 56,
+    commentsCount: 5,
+    isVerified: true,
     comments: [
-      { id: 'c1_p5', author: 'Jay P.', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Jay', time: '5h ago', text: 'แถวพุทธมณฑลสาย 4 มีฟาร์มป้าแมวครับ สดมาก' },
-      { id: 'c2_p5', author: 'Farm Finder', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Finder', time: '4h ago', text: 'ลองดูที่ตลาดนัดเกษตรกรวันอาทิตย์ดูครับ' },
-      { id: 'c3_p5', author: 'Somsak', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Somsak', time: '3h ago', text: 'ราคาแผงละเท่าไหร่ครับตอนนี้?' },
-      { id: 'c4_p5', author: 'Egg Lover', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Egg', time: '2h ago', text: 'ฟาร์มลุงปั่นนครปฐมมีบริการส่ง Grab ครับ' },
-      { id: 'c5_p5', author: 'Mommy Kitchen', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Mommy', time: '1h ago', text: 'ไข่เป็ดไล่ทุ่งทำไข่ดาวกรอบอร่อยมากค่ะ' }
+      {
+        id: 'c6',
+        author: 'Suda Rakdee',
+        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Suda',
+        time: '3h ago',
+        text: 'รับ 2 กระสอบค่ะ รวมกลุ่มด้วยคนนะคะ'
+      },
+      {
+        id: 'c7',
+        author: 'Anan Tech',
+        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Anan',
+        time: '2h ago',
+        text: 'ยังทันไหมครับ? อยากได้มาลงที่ฟาร์มพอดี'
+      }
     ]
   },
   {
     id: 'p6',
-    userName: 'Sunny Acres',
-    userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Sunny',
-    timeAgo: '8 hours ago',
-    content: 'สุดสัปดาห์นี้มีกิจกรรม Workshop พาชมสวนแตงกวาและสอนทำน้ำพริก สนใจลงชื่อใต้โพสต์ได้เลยครับ รับจำนวนจำกัด 🥒🙌',
-    postImage: 'https://images.unsplash.com/photo-1596272800581-37a28f3a5379',
-    likes: 210,
+    userName: 'ป้าศรี สวนผสม',
+    userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Sri',
+    tag: 'Tips',
+    timeAgo: '15 mins ago',
+    content: '💡 [Tips] อากาศร้อนจัดแบบนี้ รดน้ำผักช่วงไหนดีที่สุด? ป้าแนะนำช่วงเช้าตรู่ 6.00-8.00 น. หรือช่วงเย็นหลังแดดร่มนะคะ เพื่อลดการระเหยของน้ำและป้องกันใบอุณหภูมิเปลี่ยนกระทันหันจนใบไหม้ค่ะ 🌞💧',
+    postImage: 'https://images.unsplash.com/photo-1515150144380-bca9f1650ed9',
+    likes: 89,
+    commentsCount: 2,
     isVerified: true,
     comments: [
-      { id: 'c1_p6', author: 'Wanna B.', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Wanna', time: '7h ago', text: 'ขอลงชื่อ 2 ที่ครับผม!' },
-      { id: 'c2_p6', author: 'Kids Family', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Kids', time: '6h ago', text: 'เด็กอายุ 5 ขวบร่วมกิจกรรมได้ไหมคะ?' },
-      { id: 'c3_p6', author: 'Cook Master', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Cook', time: '5h ago', text: 'อยากเรียนสูตรน้ำพริกมากครับ' },
-      { id: 'c4_p6', author: 'Traveler', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Travel', time: '4h ago', text: 'มีที่พักใกล้ฟาร์มแนะนำไหมคะ' },
-      { id: 'c5_p6', author: 'Note N.', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Note', time: '3h ago', text: 'กิจกรรมเริ่มกี่โมงครับ' }
+      {
+        id: 'c8',
+        author: 'น้องใหม่ หัดปลูก',
+        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Mai',
+        time: '5m ago',
+        text: 'มิน่าละคะ หนูรดน้ำตอนเที่ยงผักเฉาหมดเลย ขอบคุณสำหรับคำแนะนำค่ะป้าศรี'
+      },
+      {
+        id: 'c9',
+        author: 'ลุงทศ',
+        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Tos',
+        time: '2m ago',
+        text: 'ใช่ครับ ช่วงเย็นควรรดให้พอดี อย่าให้ดินแฉะข้ามคืนเดี๋ยวเชื้อราจะตามมา'
+      }
     ]
   },
   {
     id: 'p7',
-    userName: 'Paan Chef',
-    userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Paan',
-    timeAgo: '12 hours ago',
-    content: 'เทคนิคการเก็บผักใบเขียวให้สดนานขึ้น: ให้ห่อด้วยกระดาษทิชชู่อเนกประสงค์แล้วใส่ถุงซิปล็อคแช่เย็นครับ ลองทำดูนะ! 💡🌿',
-    postImage: null,
-    likes: 345,
-    isVerified: false,
+    userName: 'Agri-Data Market',
+    userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=DataMarket',
+    tag: 'Market Trends',
+    timeAgo: '4 hours ago',
+    content: '📈 [Market Trends] อัปเดตตลาดผลไม้: "มะนาว" หน้าแล้งปีนี้ราคาพุ่งสูงขึ้นเร็วกว่าปกติครับ ราคาหน้าสวนเฉลี่ยตอนนี้อยู่ที่ลูกละ 4-5 บาท ใครมีผลผลิตสามารถกระจายเข้าตลาดสดหรือร้านอาหารได้เลย ความต้องการสูงมาก! 🍋💸',
+    postImage: 'https://images.unsplash.com/photo-1590502593747-422ea5310974',
+    likes: 210,
+    commentsCount: 2,
+    isVerified: true,
     comments: [
-      { id: 'c1_p7', author: 'Housewife', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=House', time: '11h ago', text: 'ขอบคุณมากค่ะ เป็นประโยชน์มากเลย' },
-      { id: 'c2_p7', author: 'Big Boss', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Boss', time: '10h ago', text: 'ลองทำตามแล้ว ผักอยู่ได้เป็นอาทิตย์เลยครับ' },
-      { id: 'c3_p7', author: 'Vegetarian', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Veg', time: '8h ago', text: 'ถ้าเป็นพวกผักสลัดใช้วิธีนี้ได้เหมือนกันไหมคะ' },
-      { id: 'c4_p7', author: 'Chef Jr.', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Jr', time: '6h ago', text: 'แชร์เก็บไว้เลยครับ เทคนิคนี้เด็ดจริง' },
-      { id: 'c5_p7', author: 'Mana', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Mana', time: '4h ago', text: 'สุดยอดเลยครับเชฟปาน' }
+      {
+        id: 'c10',
+        author: 'เจ๊น้ำ ร้านยำ',
+        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Nam',
+        time: '3h ago',
+        text: 'รับซื้อมะนาวแป้นจำนวนมากค่ะ ใครมีสวนอยู่ใกล้นนทบุรีทักมาได้เลย'
+      },
+      {
+        id: 'c11',
+        author: 'สวนลุงชัย',
+        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Chai',
+        time: '1h ago',
+        text: 'ปีนี้แล้งจัด ดอกร่วงหมดเลยครับ ได้ผลผลิตน้อยกว่าปีที่แล้วครึ่งนึง'
+      }
     ]
   },
   {
     id: 'p8',
-    userName: 'Farm To Table Fan',
-    userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Fan',
-    timeAgo: '1 day ago',
-    content: 'ไปเที่ยว Citrus Grove มาเมื่อวาน ส้มสายน้ำผึ้งกำลังออกผลเต็มต้นเลย ถ่ายรูปสวยมากและอร่อยด้วยครับ 🍊📸',
-    postImage: 'https://images.unsplash.com/photo-1582979512210-99b6a53386f9',
-    likes: 156,
+    userName: 'ฟาร์มอินทรีย์ วิถีไทย',
+    userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=OrganicLife',
+    tag: 'Pest Control',
+    timeAgo: '7 hours ago',
+    content: '🚫 [Pest Control] หอยทากบุกแปลงผักช่วงหลังฝนตก! วิธีแก้ง่ายๆ สไตล์อินทรีย์ ลองใช้ "เปลือกไข่" ทุบหยาบๆ โรยรอบโคนต้นไม้ดูครับ ขอบเปลือกไข่ที่คมจะช่วยป้องกันหอยทาก แถมพอสลายตัวยังเป็นปุ๋ยแคลเซียมให้พืชด้วย 🐌🥚',
+    postImage: null,
+    likes: 175,
+    commentsCount: 3,
     isVerified: false,
     comments: [
-      { id: 'c1_p8', author: 'Orange Lover', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Orange', time: '20h ago', text: 'ส้มรสชาติเป็นยังไงบ้างครับ หวานไหม?' },
-      { id: 'c2_p8', author: 'Photo Guru', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Photo', time: '18h ago', text: 'ถ่ายรูปสวยมากครับ แสงกำลังดีเลย' },
-      { id: 'c3_p8', author: 'Trip Addict', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Trip', time: '15h ago', text: 'ค่านำเที่ยวและเก็บส้มกี่บาทคะ' },
-      { id: 'c4_p8', author: 'Som Chai', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Som', time: '10h ago', text: 'อยากพาที่บ้านไปจังเลยครับ' },
-      { id: 'c5_p8', author: 'Ploy', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Ploy', time: '5h ago', text: 'ผลผลิตปีนี้ดูดีมากค่ะ' }
+      {
+        id: 'c12',
+        author: 'Mama Garden',
+        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Mama',
+        time: '6h ago',
+        text: 'ทิ้งเปลือกไข่มาตลอดเลย เพิ่งรู้ว่ามีประโยชน์แบบนี้ด้วย'
+      },
+      {
+        id: 'c13',
+        author: 'Tonkhaw',
+        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Ton',
+        time: '5h ago',
+        text: 'นอกจากเปลือกไข่ กากกาแฟก็ใช้ไล่หอยทากได้เหมือนกันนะครับ ลองดู'
+      },
+      {
+        id: 'c14',
+        author: 'Farmery',
+        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Farmery',
+        time: '1h ago',
+        text: 'ขอบคุณทริคดีๆ ครับ'
+      }
     ]
   },
   {
     id: 'p9',
-    userName: 'Nana Organic',
-    userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Nana',
-    timeAgo: '2 days ago',
-    content: 'ประกาศ: รอบส่งผักวันพุธนี้เต็มแล้วนะคะ ขอบพระคุณลูกค้าทุกท่านที่อุดหนุนผักออร์แกนิคของเราค่ะ เจอกันรอบวันศุกร์นะคะ 🙏🥕',
-    postImage: null,
-    likes: 88,
+    userName: 'วิทย์ เกษตรก้าวหน้า',
+    userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Wit',
+    tag: 'Group Order',
+    timeAgo: '10 hours ago',
+    content: '🛒 [Group Order] หาคนหารค่าถาดเพาะกล้าแบบ 104 หลุมครับ! สั่งจากโรงงานโดยตรง ขั้นต่ำต้อง 500 ถาด ตอนนี้สวนผมเอา 200 ถาด ขาดอีก 300 ถาด ตกถาดละไม่ถึง 10 บาท ใครจะเอาไปลงกล้าผักหน้าฝนทักมาเลยครับ พิกัดรับของ: นครปฐม 🌱📦',
+    postImage: 'https://images.unsplash.com/photo-1592424001806-b333a9c72e21',
+    likes: 64,
+    commentsCount: 2,
     isVerified: true,
     comments: [
-      { id: 'c1_p9', author: 'Regular Customer', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Regular', time: '1 day ago', text: 'โอนจองรอบวันศุกร์เรียบร้อยแล้วนะคะ' },
-      { id: 'c2_p9', author: 'Salad Fan', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Salad', time: '20h ago', text: 'รอบนี้มีผักคอสไหมคะ' },
-      { id: 'c3_p9', author: 'Ken', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Ken', time: '15h ago', text: 'รอผักสดๆ นะครับ' },
-      { id: 'c4_p9', author: 'Healthy Life', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Life', time: '10h ago', text: 'ผักร้านนี้สดจริง ยืนยันค่ะ' },
-      { id: 'c5_p9', author: 'Yui', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Yui', time: '5h ago', text: 'อยากได้แครอทเพิ่มค่ะ สั่งทันไหม' }
+      {
+        id: 'c15',
+        author: 'ไร่ริมน้ำ',
+        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=River',
+        time: '8h ago',
+        text: 'ขอแบ่ง 100 ถาดครับ สะดวกไปรับของวันอาทิตย์นี้ครับพี่วิทย์'
+      },
+      {
+        id: 'c16',
+        author: 'ก้อง สมุนไพร',
+        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Kong',
+        time: '6h ago',
+        text: 'ผมรับเหมา 200 ถาดที่เหลือเองครับ จะเอามาเพาะกล้ากะเพราพอดี'
+      }
     ]
   },
   {
     id: 'p10',
-    userName: 'Vegetable Hunter',
-    userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Hunter',
-    timeAgo: '3 days ago',
-    content: 'มีใครเคยลองกินมะเขือเทศสีม่วงบ้างครับ? รสชาติต่างจากสีแดงเยอะไหม เห็นที่ Emerald Fields มีขาย กะว่าจะลองสั่งดู 🍅💜',
-    postImage: 'https://images.unsplash.com/photo-1601004890684-d8cbf643f5f2',
-    likes: 34,
+    userName: 'น้องพลอย ผักสลัด',
+    userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Ploy',
+    tag: 'Tips',
+    timeAgo: '1 day ago',
+    content: '💡 [Tips] มือใหม่หัดปลูกสลัด ใครเจอปัญหา "ผักสลัดมีรสขม" บ้างคะ? สาเหตุหลักมาจากอากาศที่ร้อนจัดและการขาดน้ำค่ะ ลองขึงสแลนพรางแสง 50% และรดน้ำให้สม่ำเสมอ รสชาติจะกลับมาหวานกรอบเหมือนเดิมค่ะ 🥬🌤️',
+    postImage: 'https://images.unsplash.com/photo-1628773822503-ae4cfcb9bc22',
+    likes: 432,
+    commentsCount: 1,
     isVerified: false,
     comments: [
-      { id: 'c1_p10', author: 'Emerald Fields', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Emerald', time: '2 days ago', text: 'รสชาติจะหวานอมเปรี้ยวและมีสารต้านอนุมูลอิสระสูงกว่าค่ะ สนใจสั่งได้เลยนะคะ' },
-      { id: 'c2_p10', author: 'New Taste', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Taste', time: '1 day ago', text: 'พึ่งเคยเห็นเลยครับ น่าลองมาก' },
-      { id: 'c3_p10', author: 'Chef A', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Chef', time: '18h ago', text: 'เอามาตกแต่งจานสวยมากครับ' },
-      { id: 'c4_p10', author: 'Boonta', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Boonta', time: '10h ago', text: 'ราคาต่างจากสีแดงเยอะไหมครับ' },
-      { id: 'c5_p10', author: 'Ladda', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Ladda', time: '2h ago', text: 'จัดมาลองแล้วค่ะ อร่อยดีค่ะ' }
+      {
+        id: 'c17',
+        author: 'คุณแม่สายสุขภาพ',
+        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Mom',
+        time: '20h ago',
+        text: 'มิน่าล่ะ ปลูกรอบที่แล้วขมปี๋เลย เพราะตากแดดร้อยเปอร์เซ็นต์นี่เอง ขอบคุณค่ะน้องพลอย'
+      }
     ]
   }
 ];
@@ -287,7 +356,12 @@ export const LIVE_FARM_TOURS = [
     image: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef',
     viewers: '1.2k',
     isLive: true,
-    startTime: 'Now'
+    startTime: 'Now',
+    comments: [
+      { user: '@sarah_j', text: 'มะเขือเทศดูสดมากเลยค่ะ!', color: '#69F0AE' },
+      { user: '@mike_roots', text: 'มีบริการส่งในกรุงเทพไหมครับ?', color: '#69F0AE' },
+      { user: '@green_fan', text: 'อยากไปเก็บเองที่ฟาร์มจัง 🍅', color: '#69F0AE' }
+    ]
   },
   {
     id: 'l2',
@@ -296,7 +370,11 @@ export const LIVE_FARM_TOURS = [
     image: 'https://images.unsplash.com/photo-1558449028-b53a39d100fc',
     viewers: '856',
     isLive: true,
-    startTime: 'Now'
+    startTime: 'Now',
+    comments: [
+      { user: '@tech_farmer', text: 'ระบบน้ำวนเจ๋งมากครับ', color: '#69F0AE' },
+      { user: '@salad_lover', text: 'ผักกรีนโอ๊คสวยมากกก', color: '#69F0AE' }
+    ]
   },
   {
     id: 'l3',
@@ -305,7 +383,11 @@ export const LIVE_FARM_TOURS = [
     image: 'https://images.unsplash.com/photo-1530513475970-f2cff161d5a3',
     viewers: '430',
     isLive: true,
-    startTime: 'Now'
+    startTime: 'Now',
+    comments: [
+      { user: '@egg_master', text: 'ไข่ไก่สดๆ จากฟาร์มเลย 🥚', color: '#69F0AE' },
+      { user: '@mommy_kitchen', text: 'สั่งแบบยกแผงได้ที่ไหนคะ?', color: '#69F0AE' }
+    ]
   },
   {
     id: 'l4',
@@ -314,7 +396,8 @@ export const LIVE_FARM_TOURS = [
     image: 'https://images.unsplash.com/photo-1582231246203-d29630e6631b',
     viewers: '0',
     isLive: false,
-    startTime: '14:00'
+    startTime: '14:00',
+    comments: [] // ทัวร์ยังไม่เริ่ม
   },
   {
     id: 'l5',
@@ -323,7 +406,11 @@ export const LIVE_FARM_TOURS = [
     image: 'https://images.unsplash.com/photo-1587334274328-64186a80aeee',
     viewers: '2.1k',
     isLive: true,
-    startTime: 'Now'
+    startTime: 'Now',
+    comments: [
+      { user: '@sweet_tooth', text: 'น้ำผึ้งแท้ไหมครับ?', color: '#69F0AE' },
+      { user: '@bee_keeper', text: 'ผึ้งพันธุ์อะไรเหรอครับ?', color: '#69F0AE' }
+    ]
   },
   {
     id: 'l6',
@@ -332,7 +419,10 @@ export const LIVE_FARM_TOURS = [
     image: 'https://images.unsplash.com/photo-1528511413814-162758f70043',
     viewers: '150',
     isLive: true,
-    startTime: 'Now'
+    startTime: 'Now',
+    comments: [
+      { user: '@chef_a', text: 'เห็ดนางฟ้าโลละเท่าไหร่ครับ?', color: '#69F0AE' }
+    ]
   },
   {
     id: 'l7',
@@ -341,7 +431,10 @@ export const LIVE_FARM_TOURS = [
     image: 'https://images.unsplash.com/photo-1592330173432-edc51ad2f14d',
     viewers: '980',
     isLive: true,
-    startTime: 'Now'
+    startTime: 'Now',
+    comments: [
+      { user: '@city_farm', text: 'ใช้พื้นที่น้อยแต่ได้ผลผลิตเยอะมาก!', color: '#69F0AE' }
+    ]
   },
   {
     id: 'l8',
@@ -350,7 +443,8 @@ export const LIVE_FARM_TOURS = [
     image: 'https://images.unsplash.com/photo-1527153857715-3908f2bac55b',
     viewers: '0',
     isLive: false,
-    startTime: '16:30'
+    startTime: '16:30',
+    comments: []
   },
   {
     id: 'l9',
@@ -359,7 +453,10 @@ export const LIVE_FARM_TOURS = [
     image: 'https://images.unsplash.com/photo-1516233758813-a38d024919c5',
     viewers: '340',
     isLive: true,
-    startTime: 'Now'
+    startTime: 'Now',
+    comments: [
+      { user: '@fisherman', text: 'น้ำใสมาก เลี้ยงปลาอะไรบ้างครับ?', color: '#69F0AE' }
+    ]
   },
   {
     id: 'l10',
@@ -368,7 +465,10 @@ export const LIVE_FARM_TOURS = [
     image: 'https://images.unsplash.com/photo-1591193680689-d58623199836',
     viewers: '520',
     isLive: true,
-    startTime: 'Now'
+    startTime: 'Now',
+    comments: [
+      { user: '@organic_way', text: 'อยากรู้วิธีหมักปุ๋ยสูตรนี้จังครับ', color: '#69F0AE' }
+    ]
   }
 ];
 
@@ -472,7 +572,7 @@ export const USER_DATA = [
     email: 'john.j@example.com',
     phoneNumber: '0812345678',
     avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e',
-    lastLoginCode: '555456', // รหัสสำหรับ Test
+    lastLoginCode: '555456',
   },
   {
     id: 'u2',
