@@ -1,5 +1,7 @@
 import React from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
+import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
+import EvilIcons from '@expo/vector-icons/EvilIcons';
 
 const GREEN = '#4CAF50';
 const GRAY = '#888';
@@ -21,7 +23,7 @@ export default function SaleConfirmedScreen({ navigation }) {
 
         {/* Savings banner */}
         <View style={styles.savingsBanner}>
-          <Text style={styles.savingsIcon}>💰</Text>
+          <FontAwesome5 name="piggy-bank" size={24} color="#4CAF50" />
           <View>
             <Text style={styles.savingsAmount}>You saved $45.00</Text>
             <Text style={styles.savingsSub}>Compared to middleman fees</Text>
@@ -51,7 +53,7 @@ export default function SaleConfirmedScreen({ navigation }) {
 
           <Text style={styles.detailSectionLabel}>Pickup Date</Text>
           <View style={styles.dateRow}>
-            <Text style={styles.calIcon}>📅</Text>
+            <EvilIcons name="calendar" size={30} color="#4CAF50" />
             <View>
               <Text style={styles.dateText}>Friday, Oct 24</Text>
               <Text style={styles.dateTime}>Morning (8:00 AM - 11:00 AM)</Text>

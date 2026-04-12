@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
   cardIconWrapper: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#e6faea', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   cardTitle: { fontSize: 17, fontWeight: '700', color: '#1A1A1A' },
   label: { fontSize: 12, color: GRAY, marginTop: 10 },
-  value: { fontSize: 14, fontWeight: '600', color: '#1A1A1A', marginTop: 2 },
+  value: { fontSize: 18, fontWeight: '600', color: '#1A1A1A', marginTop: 2 },
   bankRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
   outlineBtn: { borderWidth: 1.5, borderColor: GREEN, borderRadius: 30, paddingVertical: 10, alignItems: 'center', marginTop: 14 },
   outlineBtnText: { color: GREEN, fontWeight: '700', fontSize: 14 },
