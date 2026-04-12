@@ -3,30 +3,30 @@ import {
   View, Text, Image, TouchableOpacity, ScrollView,
   StyleSheet,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons'; // เพิ่ม Import ตรงนี้
+import { Ionicons } from '@expo/vector-icons';
 import BuyerBottomNav from '../shared/BuyerBottomNav';
 
-const GREEN = '#4CAF50';
+const GREEN = '#1ECA5B'; 
 const GRAY = '#888';
-const BG = '#F5F5F5';
+const BG = '#F9FAFB'; 
 
-const CATEGORIES = ['All', 'Seeds', 'Fertilizer', 'Top Rated'];
+const CATEGORIES = ['All', 'Seeds', 'Fertilizer'];
 
 const products = [
   {
     id: 1, name: 'อ้อย', subtitle: 'อ้อยคั้นน้ำสุพรรณบุรี50',
     price: '0.89', unit: 'baht/kg',
-    img: 'https://images.unsplash.com/photo-1548345680-f5475ea5df84?w=400',
+    img: 'https://image.makewebeasy.net/makeweb/0/vwSRPSHKb/Blog/soil_analyzation_before_planting_sugarcane.webp',
   },
   {
     id: 2, name: 'กะหล่ำปลี', subtitle: 'สดใหม่จากฟาร์มลุงปรีดี',
     price: '30.50', unit: 'baht/kg',
-    img: 'https://images.unsplash.com/photo-1558818498-28c1e002b655?w=400',
+    img: 'https://f.ptcdn.info/281/090/000/mk3aazp0oZYQRVWgppa-o.jpg',
   },
   {
-    id: 3, name: 'ปุ๋ยเคมี ตราพีดี', subtitle: 'ปุ๋ยพีดี, 50 กิโลกรัม',
-    price: '1300.50', unit: 'baht/piece',
-    img: 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=400',
+    id: 3, name: 'มะม่วงกวนนงค์รัก', subtitle: 'เนื้อมะม่วงสุกจากสวน ใช้เนื้อมะม่วงล้วน ไม่ผสมแบะแซ ไม่ใส่วัตถุกันเสีย เก็บได้นาน 5-6 เดือน',
+    price: '60.00', unit: 'baht/box',
+    img: 'https://www.ตลาดเกษตรกรออนไลน์.com/uploads/products/images/img_645090855cfc7.jpg',
   },
 ];
 
@@ -51,29 +51,33 @@ export default function MarketplaceScreen({ navigation }) {
 
         {/* Products */}
         {products.map((p) => (
-          <TouchableOpacity key={p.id} style={styles.productCard} onPress={() => navigation.navigate('Checkout')}>
+          <TouchableOpacity key={p.id} style={styles.productCard} activeOpacity={0.9} onPress={() => navigation.navigate('Checkout')}>
             <Image source={{ uri: p.img }} style={styles.productImg} />
+            
             <View style={styles.productInfo}>
               <Text style={styles.productName}>{p.name}</Text>
               <Text style={styles.productSubtitle}>{p.subtitle}</Text>
-              <Text style={styles.productPrice}>{p.price}</Text>
-              <Text style={styles.productUnit}>{p.unit}</Text>
-            </View>
-            <View style={styles.productActions}>
-              <TouchableOpacity style={styles.actionBtn}>
-                {/* เปลี่ยนเป็นไอคอนแชท */}
-                <Ionicons name="chatbubble-ellipses-outline" size={22} color={GREEN} />
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.actionBtn}>
-                {/* เปลี่ยนเป็นไอคอนเครื่องหมายบวก */}
-                <Ionicons name="add" size={26} color={GREEN} />
-              </TouchableOpacity>
+              
+              <View style={styles.priceRow}>
+                <View style={styles.priceBlock}>
+                  <Text style={styles.productPrice}>{p.price}</Text>
+                  <Text style={styles.productUnit}>{p.unit}</Text>
+                </View>
+                
+                <View style={styles.actionRow}>
+                  <TouchableOpacity style={styles.actionBtn}>
+                    <Ionicons name="chatbubble-ellipses-outline" size={20} color="#fff" />
+                  </TouchableOpacity>
+                  <TouchableOpacity style={styles.actionBtn}>
+                    <Ionicons name="add" size={24} color="#fff" />
+                  </TouchableOpacity>
+                </View>
+              </View>
             </View>
           </TouchableOpacity>
         ))}
 
-        {/* Header at bottom (matches design with header at top of scroll) */}
-        <View style={{ height: 16 }} />
+        <View style={{ height: 100 }} />
       </ScrollView>
 
       {/* Fixed header */}
@@ -81,50 +85,53 @@ export default function MarketplaceScreen({ navigation }) {
         <Text style={styles.headerTitle}>Marketplace</Text>
         <View style={styles.headerIcons}>
           <TouchableOpacity style={styles.iconBtn}>
-            {/* เปลี่ยนเป็นไอคอนแจ้งเตือน */}
-            <Ionicons name="notifications-outline" size={24} color="#1A1A1A" />
+            <Ionicons name="notifications" size={22} color="#374151" />
           </TouchableOpacity>
           <TouchableOpacity style={styles.iconBtn}>
-            {/* เปลี่ยนเป็นไอคอนรถเข็น */}
-            <Ionicons name="cart-outline" size={24} color="#1A1A1A" />
+            <Ionicons name="cart" size={24} color="#374151" />
           </TouchableOpacity>
         </View>
       </View>
 
       {/* Search */}
       <View style={styles.searchBar}>
-        {/* เพิ่มไอคอนแว่นขยาย */}
-        <Ionicons name="search" size={20} color={GRAY} style={{ marginRight: 8 }} />
         <Text style={styles.searchText}>Search seeds, tools, or fertilizers...</Text>
       </View>
 
-      <BuyerBottomNav navigation={navigation} activeTab="BuyerHome" />
+      <BuyerBottomNav navigation={navigation} activeTab="Market" />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: BG },
-  header: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingTop: 44, paddingBottom: 8, backgroundColor: '#fff', zIndex: 10 },
-  headerTitle: { fontSize: 22, fontWeight: '700', color: '#1A1A1A' },
-  headerIcons: { flexDirection: 'row', gap: 8 },
+  header: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingTop: 50, paddingBottom: 8, backgroundColor: '#fff', zIndex: 10 },
+  headerTitle: { fontSize: 24, fontWeight: '800', color: '#1F2937' },
+  headerIcons: { flexDirection: 'row', gap: 4 },
   iconBtn: { padding: 8 },
-  /* ปรับ searchBar ให้เป็น flex-row เพื่อให้แว่นขยายอยู่ข้างข้อความ */
-  searchBar: { position: 'absolute', top: 90, left: 16, right: 16, backgroundColor: '#fff', borderRadius: 30, paddingHorizontal: 20, paddingVertical: 12, elevation: 2, zIndex: 10, flexDirection: 'row', alignItems: 'center' },
-  searchText: { color: GRAY, fontSize: 14 },
-  scroll: { flex: 1, marginTop: 145 },
-  categoryRow: { flexDirection: 'row', paddingHorizontal: 16, paddingVertical: 12, gap: 8, flexWrap: 'wrap' },
-  catChip: { backgroundColor: '#fff', borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8, elevation: 1 },
-  catChipActive: { backgroundColor: GREEN },
-  catText: { fontSize: 14, color: '#1A1A1A', fontWeight: '500' },
+  
+  searchBar: { position: 'absolute', top: 96, left: 16, right: 16, backgroundColor: '#F3F4F6', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14, zIndex: 10 },
+  searchText: { color: '#9CA3AF', fontSize: 14 },
+  
+  scroll: { flex: 1, marginTop: 155 },
+  
+  categoryRow: { flexDirection: 'row', paddingHorizontal: 16, paddingVertical: 12, gap: 10, flexWrap: 'wrap' },
+  catChip: { backgroundColor: '#fff', borderRadius: 20, paddingHorizontal: 18, paddingVertical: 8, borderWidth: 1, borderColor: '#E5E7EB' },
+  catChipActive: { backgroundColor: GREEN, borderColor: GREEN },
+  catText: { fontSize: 13, color: '#4B5563', fontWeight: '600' },
   catTextActive: { color: '#fff', fontWeight: '700' },
-  productCard: { backgroundColor: '#fff', marginHorizontal: 16, marginBottom: 12, borderRadius: 16, overflow: 'hidden', elevation: 2, shadowColor: '#000', shadowOpacity: 0.05 },
-  productImg: { width: '100%', height: 200 },
-  productInfo: { padding: 14, paddingBottom: 0 },
-  productName: { fontSize: 18, fontWeight: '700', color: '#1A1A1A' },
-  productSubtitle: { fontSize: 13, color: GRAY, marginTop: 2 },
-  productPrice: { fontSize: 22, fontWeight: '800', color: GREEN, marginTop: 6 },
-  productUnit: { fontSize: 12, color: GRAY },
-  productActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, padding: 14, paddingTop: 8 },
-  actionBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#E8F5E9', alignItems: 'center', justifyContent: 'center' },
+  
+  productCard: { backgroundColor: '#fff', marginHorizontal: 16, marginBottom: 16, borderRadius: 24, overflow: 'hidden', elevation: 1, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 10 },
+  productImg: { width: '100%', height: 220 },
+  productInfo: { padding: 16 },
+  productName: { fontSize: 16, fontWeight: '700', color: '#111827' },
+  productSubtitle: { fontSize: 12, color: GRAY, marginTop: 4 },
+  
+  priceRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 12 },
+  priceBlock: { flexDirection: 'column' },
+  productPrice: { fontSize: 22, fontWeight: '800', color: GREEN },
+  productUnit: { fontSize: 9, fontWeight: '700', color: GREEN, marginTop: -2 }, 
+  
+  actionRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
+  actionBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
 });
