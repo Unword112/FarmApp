@@ -26,11 +26,11 @@ export default function BuyerBottomNav({ navigation, activeTab }) {
         })}
       </View>
 
-      <TouchableOpacity style={styles.marketBtn} onPress={() => navigation.navigate('Market')} activeOpacity={0.8}>
-        <View style={[styles.marketCircle, activeTab === 'Market' && styles.marketCircleActive]}>
+      <TouchableOpacity style={styles.marketBtn} onPress={() => navigation.navigate('Marketplace')} activeOpacity={0.8}>
+        <View style={[styles.marketCircle, activeTab === 'Marketplace' && styles.marketCircleActive]}>
           <Ionicons name="storefront" size={30} color="#fff" />
         </View>
-        <Text style={[styles.marketLabel, activeTab === 'Market' && styles.activeLabel]}>Market</Text>
+        <Text style={[styles.marketLabel, activeTab === 'Marketplace' && styles.activeLabel]}>Market</Text>
       </TouchableOpacity>
     </View>
   );
