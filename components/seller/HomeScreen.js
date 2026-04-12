@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, Image, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import SellerBottomNav from '../shared/SellerBottomNav';
-import FontAwesome from '@expo/vector-icons/FontAwesome';
+import { Ionicons } from '@expo/vector-icons';
 import Entypo from '@expo/vector-icons/Entypo';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
@@ -32,7 +32,7 @@ export default function SellerHomeScreen({ navigation }) {
             </View>
           </View>
           <TouchableOpacity style={styles.bell}>
-            <FontAwesome name="bell" size={24} color="black" />
+            <Ionicons name="notifications" size={24} color="gray" />
           </TouchableOpacity>
         </View>
 
