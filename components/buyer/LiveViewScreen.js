@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
 import {
-  View, Text, Image, TouchableOpacity, TextInput,
+  View, Text, TouchableOpacity, TextInput,
   StyleSheet, ScrollView,
 } from 'react-native';
+
+import { Image } from 'expo-image';
+
 import BuyerBottomNav from '../shared/BuyerBottomNav';
 
 const GREEN = '#4CAF50';
@@ -14,14 +17,17 @@ const comments = [
   { user: '@farm_lover', text: 'Love the view of the field!', color: '#69F0AE' },
 ];
 
-export default function LiveViewScreen({ navigation }) {
+export default function LiveViewScreen({ route, navigation }) {
   const [msg, setMsg] = useState('');
+
+  // 1. ดึงข้อมูล tourData ที่ส่งมาจากหน้า Home
+  const { tourData } = route.params || {};
 
   return (
     <View style={styles.safe}>
-      {/* Background video */}
+      {/* 2. เปลี่ยนรูปพื้นหลังตามฟาร์มที่เลือก */}
       <Image
-        source={{ uri: 'https://images.unsplash.com/photo-1516467508483-a7212febe31a?w=600' }}
+        source={{ uri: tourData?.image || 'https://images.unsplash.com/photo-1516467508483-a7212febe31a?w=600' }}
         style={styles.bg}
       />
 
@@ -30,12 +36,14 @@ export default function LiveViewScreen({ navigation }) {
         <View style={styles.farmInfo}>
           <Image source={{ uri: 'https://i.pravatar.cc/50?img=20' }} style={styles.farmAvatar} />
           <View>
-            <Text style={styles.farmName}>สุพรรณบุรี-ฟาร์ม</Text>
-            <Text style={styles.liveLabel}>LIVE</Text>
+            {/* 3. เปลี่ยนชื่อฟาร์มตาม tourData */}
+            <Text style={styles.farmName}>{tourData?.farmName || 'Unknown Farm'}</Text>
+            <Text style={styles.liveLabel}>{tourData?.isLive ? 'LIVE' : 'UPCOMING'}</Text>
           </View>
         </View>
         <View style={styles.viewerBadge}>
-          <Text style={styles.viewerText}>👁 1.4k</Text>
+          {/* 4. เปลี่ยนจำนวนผู้ชมตาม tourData */}
+          <Text style={styles.viewerText}>👁 {tourData?.viewers || '0'}</Text>
         </View>
         <TouchableOpacity style={styles.closeBtn} onPress={() => navigation.navigate('BuyerHome')}>
           <Text style={styles.closeText}>✕</Text>
@@ -54,15 +62,15 @@ export default function LiveViewScreen({ navigation }) {
         </TouchableOpacity>
       </View>
 
-      {/* Product card */}
+      {/* Product card (คุณสามารถปรับแต่งเพิ่มให้ดึงจาก data ได้ในอนาคต) */}
       <View style={styles.productCard}>
         <Image source={{ uri: 'https://images.unsplash.com/photo-1518977676405-19f27a43e1b2?w=100' }} style={styles.productImg} />
         <View style={styles.productInfo}>
           <Text style={styles.productName}>สาลี่</Text>
           <View style={styles.priceRow}>
-            <Text style={styles.price}>$40.00 </Text>
-            <Text style={styles.originalPrice}>$69.00 </Text>
-            <Text style={styles.unit}>bath/kg</Text>
+            <Text style={styles.price}>฿40.00 </Text>
+            <Text style={styles.originalPrice}>฿69.00 </Text>
+            <Text style={styles.unit}>บาท/กก.</Text>
           </View>
         </View>
         <TouchableOpacity style={styles.buyBtn}>
@@ -72,7 +80,8 @@ export default function LiveViewScreen({ navigation }) {
 
       {/* Comments */}
       <View style={styles.comments}>
-        {comments.map((c, i) => (
+        {/* ใช้ข้อมูลคอมเมนต์จากทัวร์ที่กดเข้ามา ถ้าไม่มีให้แสดงค่าว่าง [] */}
+        {(tourData?.comments || []).map((c, i) => (
           <Text key={i} style={styles.comment}>
             <Text style={styles.commentUser}>{c.user} </Text>
             <Text style={styles.commentText}>{c.text}</Text>

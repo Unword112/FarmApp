@@ -1,37 +1,62 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
-  View, Text, Image, TouchableOpacity, ScrollView,
-  StyleSheet, TextInput,
+  View, Text, TouchableOpacity, ScrollView,
+  StyleSheet
 } from 'react-native';
-import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 
 import BuyerBottomNav from '../shared/BuyerBottomNav';
 
-import { 
-  VEGETABLE_DATA, 
-  LIVE_FARM_TOURS, 
-  RECOMMENDED_FARMS, 
-  USER_DATA 
-} from '../../data'; 
+import { PostSkeleton } from '../shared/PostSkeleton';
+
+import {
+  VEGETABLE_DATA,
+  LIVE_FARM_TOURS,
+  RECOMMENDED_FARMS,
+  USER_DATA
+} from '../../data';
 
 const GREEN = '#4CAF50';
 const GRAY = '#888';
 const BG = '#F5F5F5';
 
-export default function HomeScreen({ navigation }) {
-  const user = USER_DATA[0];
+export default function HomeScreen({ route, navigation }) {
+  const [loading, setLoading] = useState(true);
 
-  const getImageSource = (img) => {
-    return typeof img === 'string' ? { uri: img } : img;
-  };
+  //const user = route?.params?.currentUser
+  const user = USER_DATA[0]
+
+  console.log(user)
+
+  useEffect(() => {
+    VEGETABLE_DATA.slice(0, 5).forEach(item => {
+      if (typeof item.image === 'string') Image.prefetch(item.image);
+    });
+    LIVE_FARM_TOURS.forEach(tour => {
+      if (tour.image) Image.prefetch(tour.image);
+    });
+    RECOMMENDED_FARMS.forEach(farm => {
+      if (farm.image) Image.prefetch(farm.image);
+    });
+    if (user.avatar) Image.prefetch(user.avatar);
+  }, []);
 
   return (
     <View style={styles.safe}>
       <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
+        {loading && <PostSkeleton />}
+
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.headerLeft}>
-            <Image source={getImageSource(user.avatar)} style={styles.avatar} />
+            <Image
+              source={user.avatar}
+              style={styles.avatar}
+              cachePolicy="memory-disk"
+              onLoadEnd={() => setLoading(false)}
+            />
             <View>
               <Text style={styles.greeting}>Good morning,</Text>
               <Text style={styles.name}>Hello, {user.fullName}!</Text>
@@ -57,7 +82,12 @@ export default function HomeScreen({ navigation }) {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.hScroll}>
           {VEGETABLE_DATA.slice(0, 5).map((item) => (
             <TouchableOpacity key={item.id} style={styles.dealCard}>
-              <Image source={getImageSource(item.image)} style={styles.dealImg} />
+              <Image
+                source={item.image}
+                style={styles.dealImg}
+                cachePolicy="memory-disk"
+                onLoadEnd={() => setLoading(false)}
+              />
               <View style={styles.dealContent}>
                 <Text style={styles.dealName} numberOfLines={1}>{item.name}</Text>
                 <Text style={styles.dealPrice}>{item.price}</Text>
@@ -71,8 +101,17 @@ export default function HomeScreen({ navigation }) {
         <Text style={[styles.sectionTitle, { marginHorizontal: 16, marginTop: 16 }]}>Live Farm Tours</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.hScroll}>
           {LIVE_FARM_TOURS.map((tour) => (
-            <TouchableOpacity key={tour.id} style={styles.tourWrapper} onPress={() => navigation.navigate('LiveView')}>
-              <Image source={getImageSource(tour.image)} style={styles.tourImg} />
+            <TouchableOpacity
+              key={tour.id}
+              style={styles.tourWrapper}
+              // ส่งข้อมูล tour ทั้งก้อนไปที่หน้า LiveView
+              onPress={() => navigation.navigate('LiveView', { tourData: tour })}
+            >
+              <Image
+                source={tour.image}
+                style={styles.tourImg}
+                cachePolicy="memory-disk"
+              />
               <View style={styles.liveBadge}>
                 <Text style={styles.liveText}>{tour.isLive ? '● LIVE' : tour.startTime}</Text>
               </View>
@@ -87,7 +126,12 @@ export default function HomeScreen({ navigation }) {
         </Text>
         {RECOMMENDED_FARMS.map((farm) => (
           <View key={farm.id} style={styles.farmCard}>
-            <Image source={getImageSource(farm.image)} style={styles.farmLogo} />
+            <Image
+              source={farm.image}
+              style={styles.farmLogo}
+              cachePolicy="memory-disk"
+              onLoadEnd={() => setLoading(false)}
+            />
             <View style={styles.farmInfo}>
               <View style={styles.farmRow}>
                 <Text style={styles.farmName}>{farm.name}</Text>

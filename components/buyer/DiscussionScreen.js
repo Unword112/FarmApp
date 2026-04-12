@@ -1,132 +1,388 @@
-import React from 'react';
-import { View, Text, Image, TouchableOpacity, ScrollView, TextInput, StyleSheet } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import {
+  StyleSheet,
+  Text,
+  View,
+  ScrollView,
+  TextInput,
+  TouchableOpacity,
+} from 'react-native';
 
-const GREEN = '#4CAF50';
-const GRAY = '#888';
-const BG = '#F5F5F5';
+import { Image } from 'expo-image';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons, FontAwesome6 } from '@expo/vector-icons';
 
-const comments = [
-  { id: 1, user: 'Sarah Miller', time: '45m ago', text: "I usually wait until the top 6 inches can crumble easily. If it sticks to your boots, it's definitely too wet!", avatar: 'https://i.pravatar.cc/50?img=5' },
-  { id: 2, user: 'Tom Reynolds', time: '12m ago', text: 'Great advice, Sarah. I also check the soil temp – usually wait for it to hit at least 45°F consistently.', avatar: 'https://i.pravatar.cc/50?img=12' },
-  { id: 3, user: 'Marcus Wheat', time: '1h ago', text: 'Consider vertical tillage if it stays wet. It might help with the drying process without the deep compaction issues of traditional plowing.', avatar: 'https://i.pravatar.cc/50?img=15' },
-];
+import BottomNavBarBuyer from '../shared/BuyerBottomNav';
 
-export default function DiscussionScreen({ navigation }) {
+import { COMMUNITY_POSTS } from '../../data';
+import { PostSkeleton } from '../shared/PostSkeleton';
+
+const DiscussionScreen = ({ route, navigation }) => {
+  const [loading, setLoading] = useState(true);
+  const [posts, setPosts] = useState(COMMUNITY_POSTS);
+  const [selectedTag, setSelectedTag] = useState('New!');
+
+  const parseTimeAgo = (timeString) => {
+  if (!timeString) return Infinity; 
+  
+  const timeParts = timeString.match(/(\d+)\s*([a-zA-Z]+)/);
+  if (!timeParts) return Infinity;
+
+  const value = parseInt(timeParts[1], 10);
+  const unit = timeParts[2].toLowerCase();
+
+  if (unit.startsWith('m')) return value;                 // นาที (m, mins, minutes)
+  if (unit.startsWith('h')) return value * 60;            // ชั่วโมง (h, hours)
+  if (unit.startsWith('d')) return value * 24 * 60;       // วัน (d, days)
+  if (unit.startsWith('w')) return value * 7 * 24 * 60;   // สัปดาห์ (w, weeks)
+  
+  return value;
+};
+
+  const filteredPosts = posts.filter(post => {
+    if (selectedTag === 'New!') return true;
+    return post.tag === selectedTag;
+  }).sort((a, b) => {
+    if(selectedTag === 'New!') {
+      return parseTimeAgo(a.timeAgo) - parseTimeAgo(b.timeAgo);
+    } return 0;
+  })
+
+  console.log(filteredPosts)
+
+  const handleToggleLike = (postId) => {
+    setPosts(currentPosts => currentPosts.map(post => {
+      if (post.id === postId) {
+        const liked = !post.isLiked;
+        return {
+          ...post,
+          isLiked: liked,
+          likes: liked ? post.likes + 1 : post.likes - 1
+        };
+      }
+      return post;
+    }));
+  };
+
+  useEffect(() => {
+    if (route.params?.newPost) {
+      const incomingPost = route.params.newPost;
+
+      setPosts((currentPosts) => {
+        const isDuplicate = currentPosts.find(p => p.id === incomingPost.id);
+        if(isDuplicate) {
+          return currentPosts;
+        }
+
+        return [incomingPost, ...currentPosts];
+      });
+      navigation.setParams({ newPost: undefined });
+    }
+
+    COMMUNITY_POSTS.forEach((post) => {
+      if (post.postImage) Image.prefetch(post.postImage);
+      if (post.userImage) Image.prefetch(post.userImage);
+    });
+  }, [route.params?.newPost]);
+
   return (
-    <View style={styles.safe}>
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.navigate('Social')}>
-          <Text style={styles.back}>←</Text>
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Discussion</Text>
-        <View style={styles.headerIcons}>
-          <TouchableOpacity><Text style={{ fontSize: 20 }}>🔗</Text></TouchableOpacity>
-          <TouchableOpacity><Text style={{ fontSize: 20 }}>⋮</Text></TouchableOpacity>
-        </View>
-      </View>
+    <SafeAreaView style={styles.container}>
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        {loading && <PostSkeleton />}
+        {/* --- Header Section --- */}
+        <View style={styles.header}>
+          <View style={styles.topRow}>
+            <View style={styles.titleRow}>
 
-      <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
-        {/* Original post */}
-        <View style={styles.postSection}>
-          <View style={styles.postHeader}>
-            <Image source={{ uri: 'https://i.pravatar.cc/50?img=11' }} style={styles.avatar} />
-            <View>
-              <Text style={styles.postUser}>Samuel Green</Text>
-              <Text style={styles.postTime}>2 hours ago •</Text>
+              <Text style={styles.titleText}>Farmer Community</Text>
             </View>
-          </View>
-          <Text style={styles.postTitle}>Best practices for early spring soil preparation?</Text>
-          <Text style={styles.postBody}>
-            I'm looking for advice on when to start tilling the north fields. The moisture levels seem significantly higher than last year due to the late snowmelt.{'\n\n'}
-            Has anyone started yet, or are you waiting for a dry spell? I'm worried about compaction if I go in too early, but the planting window is closing fast. Any moisture test tips beyond the "squeeze test"?
-          </Text>
-          <View style={styles.postActions}>
-            <Text style={styles.action}>👍 24</Text>
-            <Text style={styles.action}>💬 12</Text>
-            <TouchableOpacity style={styles.bookmarkBtn}><Text>🔖</Text></TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Comment input */}
-        <View style={styles.commentInputRow}>
-          <View style={styles.commentAvatar} />
-          <View style={styles.commentInputBox}><Text style={styles.commentPlaceholder}>Write a comment...</Text></View>
-        </View>
-
-        {/* Bottom nav row (Discussion specific) */}
-        <View style={styles.discussionNav}>
-          {['🏠 Home', '👥 Community', '🛒 Market', '📚 Advisory', '👤 Profile'].map((item, i) => (
-            <TouchableOpacity key={i} style={styles.navItem}>
-              <Text style={[styles.navText, i === 0 && { color: GREEN }]}>{item}</Text>
+            <TouchableOpacity style={styles.notificationButton}>
+              <Ionicons name="notifications" size={24} color="#475569" />
             </TouchableOpacity>
-          ))}
+          </View>
+
+          <View style={styles.searchRow}>
+            <Text style={styles.searchLabel}>SEARCH</Text>
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search tips, trends, or pests..."
+              placeholderTextColor="#94a3b8"
+            />
+          </View>
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.statusRowScroll}
+          >
+            <View style={styles.statusRow}>
+
+              {/* New! */}
+              <TouchableOpacity
+                style={[styles.frame, selectedTag === 'New!' && styles.activeFrame]}
+                onPress={() => setSelectedTag('New!')}
+              >
+                <Text style={[styles.frameLabel, styles.newBadgeText, selectedTag === 'New!' && styles.activeText]}>New!</Text>
+              </TouchableOpacity>
+
+              {/* Live */}
+              <TouchableOpacity
+                style={[styles.frame, selectedTag === 'Live' && styles.activeFrame]}
+                onPress={() => navigation.navigate("LiveView")}
+              >
+                <Text style={styles.frameLabel}>Live</Text>
+                <View style={styles.liveIndicator} />
+              </TouchableOpacity>
+
+              {/* Group Order */}
+              <TouchableOpacity
+                style={[styles.frame, selectedTag === 'Group Order' && styles.activeFrame]}
+                onPress={() => setSelectedTag('Group Order')}
+              >
+                <Text style={[styles.frameLabel, selectedTag === 'Group Order' && styles.activeText]}>Group Order</Text>
+                <View style={styles.badgeCircle}>
+                  <Text style={styles.badgeText}>1</Text>
+                </View>
+              </TouchableOpacity>
+
+              {/* Tips */}
+              <TouchableOpacity
+                style={[styles.frame, selectedTag === 'Tips' && styles.activeFrame]}
+                onPress={() => setSelectedTag('Tips')}
+              >
+                <Text style={[styles.frameLabel, selectedTag === 'Tips' && styles.activeText]}>Tips</Text>
+              </TouchableOpacity>
+
+              {/* Market Trends */}
+              <TouchableOpacity
+                style={[styles.frame, selectedTag === 'Market Trends' && styles.activeFrame]}
+                onPress={() => setSelectedTag('Market Trends')}
+              >
+                <Text style={[styles.frameLabel, selectedTag === 'Market Trends' && styles.activeText]}>Market Trends</Text>
+              </TouchableOpacity>
+
+              {/* Pest Control */}
+              <TouchableOpacity
+                style={[styles.frame, selectedTag === 'Pest Control' && styles.activeFrame]}
+                onPress={() => setSelectedTag('Pest Control')}
+              >
+                <Text style={[styles.frameLabel, selectedTag === 'Pest Control' && styles.activeText]}>Pest Control</Text>
+              </TouchableOpacity>
+            </View>
+          </ScrollView>
         </View>
 
-        {/* Comments */}
-        <View style={styles.commentsSection}>
-          <View style={styles.commentsHeader}>
-            <Text style={styles.commentsTitle}>Comments (12)</Text>
-            <Text style={styles.sortBy}>Sort by: Newest ▾</Text>
-          </View>
-          {comments.map((c) => (
-            <View key={c.id} style={styles.commentCard}>
-              <Image source={{ uri: c.avatar }} style={styles.commentAvatar2} />
-              <View style={styles.commentContent}>
-                <View style={styles.commentMeta}>
-                  <Text style={styles.commentUser}>{c.user}</Text>
-                  <Text style={styles.commentTime}>{c.time}</Text>
+        {/* --- Main Feed Section --- */}
+        <View style={styles.mainSubsection}>
+          {filteredPosts.map((post) => (
+            <TouchableOpacity
+              key={post.id}
+              onPress={() => navigation.navigate('Social', { post: post, onLikeUpdate: handleToggleLike })}
+            >
+              <View key={post.id} style={styles.article}>
+                <View style={styles.articleHeader}>
+                  <View style={styles.authorProfile}>
+                    <TouchableOpacity>
+                      <Image
+                        source={{ uri: post.userImage }}
+                        style={styles.avatarImage}
+                        cachePolicy="memory-disk"
+                        onLoadEnd={() => setLoading(false)}
+                      />
+                    </TouchableOpacity>
+                    <View style={styles.authorInfo}>
+                      <Text style={styles.authorName}>
+                        {post.userName} {post.isVerified &&
+                          <Ionicons name="checkmark-circle" size={16} color="#17CF26" />
+                        }
+                      </Text>
+                      <Text style={styles.timestamp}>{post.timeAgo} •</Text>
+                    </View>
+                  </View>
+                  <TouchableOpacity style={styles.moreIconButton}>
+                    <Text style={{ color: '#64748b' }}>•••</Text>
+                  </TouchableOpacity>
                 </View>
-                <Text style={styles.commentText}>{c.text}</Text>
-                <View style={styles.commentActions}>
-                  <TouchableOpacity><Text style={styles.commentAction}>👍 Like</Text></TouchableOpacity>
-                  <TouchableOpacity><Text style={styles.commentAction}>↩ Reply</Text></TouchableOpacity>
+
+                <Text style={styles.bodyParagraph}>{post.content}</Text>
+
+                {post.postImage && (
+                  <Image
+                    source={{ uri: post.postImage }}
+                    style={styles.contentImage}
+                    cachePolicy="memory-disk"
+                    onLoadEnd={() => setLoading(false)}
+                  />
+                )}
+
+                <View style={styles.articleFooter}>
+                  <View style={styles.reactionGroup}>
+                    <TouchableOpacity
+                      onPress={() => handleToggleLike(post.id)}
+                      style={{ flexDirection: 'row', alignItems: 'center' }}
+                    >
+                      <Ionicons
+                        name={post.isLiked ? "heart" : "heart-outline"}
+                        size={16}
+                        color={post.isLiked ? "#ef4444" : "gray"}
+                      />
+                      <Text style={[styles.statsText, post.isLiked && { color: '#ef4444' }]}>
+                        {post.likes}
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => navigation.navigate("Social", { post: post, onLikeUpdate: handleToggleLike })}
+                      style={{ flexDirection: 'row', paddingLeft: 5 }}>
+                      <FontAwesome6 name="message" size={16} color="#475569" />
+                      <Text style={styles.reactionIcon}>
+                        {post.comments ? post.comments.length : 0}
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity style={{ flexDirection: 'row', paddingLeft: 3 }}>
+                      <Ionicons name="share-social" size={16} color="#475569" />
+                    </TouchableOpacity>
+
+                  </View>
+                  <View style={styles.reactionGroup}>
+                    <TouchableOpacity style={styles.iconButton}>
+                      <Ionicons name="bookmark" size={16} color="#475569" />
+                    </TouchableOpacity>
+                  </View>
+                  {post.tag === 'Group Order' && 
+                  <TouchableOpacity
+                    onPress={() => navigation.navigate('GroupCheckout')}
+                    style={{flexDirection: 'row', marginTop: 5 }}
+                  >
+                    <Text style={styles.groupOrderActionText}>
+                        Order With Other</Text>
+                    <Ionicons name="arrow-forward" size={16} color="#17CF26" />
+                  </TouchableOpacity>}
                 </View>
               </View>
-            </View>
+            </TouchableOpacity>
           ))}
+
         </View>
-        <View style={{ height: 20 }} />
       </ScrollView>
-    </View>
+
+      {/* --- Floating Action Button --- */}
+      <TouchableOpacity
+        onPress={() => navigation.navigate("CreatePost")}
+        style={styles.fab}
+      >
+        <Ionicons name="add" size={42} color="#475569" />
+      </TouchableOpacity>
+
+      {/* --- Bottom Navigation --- */}
+      <BottomNavBarBuyer navigation={navigation} activeTab="Discussion" />
+    </SafeAreaView>
   );
-}
+};
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#fff' },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingTop: 44, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: '#E0E0E0' },
-  back: { fontSize: 24, color: '#1A1A1A' },
-  headerTitle: { fontSize: 17, fontWeight: '700', color: '#1A1A1A' },
-  headerIcons: { flexDirection: 'row', gap: 12 },
-  scroll: { flex: 1 },
-  postSection: { padding: 16, borderBottomWidth: 1, borderBottomColor: '#E0E0E0' },
-  postHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
-  avatar: { width: 44, height: 44, borderRadius: 22, marginRight: 10 },
-  postUser: { fontSize: 15, fontWeight: '700', color: '#1A1A1A' },
-  postTime: { fontSize: 12, color: GRAY },
-  postTitle: { fontSize: 20, fontWeight: '800', color: '#1A1A1A', marginBottom: 12, lineHeight: 26 },
-  postBody: { fontSize: 15, color: '#333', lineHeight: 22, marginBottom: 16 },
-  postActions: { flexDirection: 'row', alignItems: 'center', gap: 20 },
-  action: { fontSize: 16, color: GREEN, fontWeight: '600' },
-  bookmarkBtn: { marginLeft: 'auto' },
-  commentInputRow: { flexDirection: 'row', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: '#E0E0E0' },
-  commentAvatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#E8F5E9', marginRight: 10 },
-  commentInputBox: { flex: 1, backgroundColor: BG, borderRadius: 30, paddingHorizontal: 16, paddingVertical: 10 },
-  commentPlaceholder: { color: GRAY, fontSize: 14 },
-  discussionNav: { flexDirection: 'row', backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#E0E0E0', borderBottomWidth: 1, borderBottomColor: '#E0E0E0', paddingVertical: 8 },
-  navItem: { flex: 1, alignItems: 'center' },
-  navText: { fontSize: 10, color: GRAY },
-  commentsSection: { padding: 16 },
-  commentsHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-  commentsTitle: { fontSize: 16, fontWeight: '700', color: '#1A1A1A' },
-  sortBy: { fontSize: 13, color: GRAY },
-  commentCard: { flexDirection: 'row', marginBottom: 16 },
-  commentAvatar2: { width: 38, height: 38, borderRadius: 19, marginRight: 10, marginTop: 2 },
-  commentContent: { flex: 1, backgroundColor: BG, borderRadius: 12, padding: 12 },
-  commentMeta: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
-  commentUser: { fontSize: 14, fontWeight: '700', color: '#1A1A1A' },
-  commentTime: { fontSize: 12, color: GRAY },
-  commentText: { fontSize: 13, color: '#333', lineHeight: 19, marginBottom: 8 },
-  commentActions: { flexDirection: 'row', gap: 16 },
-  commentAction: { fontSize: 13, color: GRAY },
+  container: { flex: 1, backgroundColor: '#f6f8f6' },
+  scrollContent: { paddingBottom: 120 },
+
+  // --- Header Styles ---
+  header: {
+    backgroundColor: '#f6f8f6',
+    padding: 24,
+    margin: 16,
+    elevation: 5,
+  },
+  topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  imageWrapper: { width: 56, height: 56, borderRadius: 18, backgroundColor: '#10B981', justifyContent: 'center', alignItems: 'center' },
+  avatarPlaceholder: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#fff' },
+  titleText: { fontSize: 22, fontWeight: '700', color: '#0f172a' },
+  notificationButton: { paddingHorizontal: 16, paddingVertical: 8, backgroundColor: '#f6f8f6' },
+  buttonText: { fontSize: 12, fontWeight: '600', color: '#0f172a' },
+
+  searchRow: { marginTop: 5, backgroundColor: '#f6f8f6', padding: 16, borderRadius: 18 },
+  searchLabel: { fontSize: 10, fontWeight: '700', color: '#475569', marginBottom: 8, letterSpacing: 2 },
+  searchInput: { backgroundColor: '#fff', borderRadius: 12, padding: 12, fontSize: 14, color: '#0f172a' },
+
+  statusRow: { flexDirection: 'row' },
+  newBadgeText: { color: '#17CF26', fontWeight: '700', fontSize: 14 },
+  badgeCircle: {
+    backgroundColor: '#17CF26',
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    justifyContent: 'center',
+    alignItems: 'center',
+
+  },
+  badgeText: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  activeFrame: {
+    backgroundColor: '#17CF26',
+    borderColor: '#17CF26',
+  },
+  activeText: {
+    color: '#ffffff',
+  },
+  frame: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 18, gap: 10 },
+  frameLabel: { color: '#475569', fontSize: 14, fontWeight: '600' },
+  groupBadge: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, borderRadius: 999, gap: 6 },
+  groupCount: { color: '#fff', fontWeight: '700' },
+  liveLabel: { color: '#475569', fontWeight: '700' },
+  liveIndicator: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#b91c1c' },
+
+  // --- Main Feed Styles ---
+  mainSubsection: { paddingHorizontal: 16, gap: 20 },
+  article: {
+    backgroundColor: '#fff',
+    borderRadius: 24,
+    padding: 24,
+    borderColor: '#e2e8f0',
+    elevation: 3,
+  },
+  groupOrderActionText: {
+    color: '#17CF26',
+    fontSize: 12,
+    fontWeight: '700',
+    paddingRight: 5,
+  },
+  articleHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  authorProfile: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  avatarImage: { width: 50, height: 50, borderRadius: 25, backgroundColor: '#f1f5f9' },
+  authorInfo: { gap: 2 },
+  authorName: { fontWeight: '600', fontSize: 16, color: '#0f172a' },
+  timestamp: { fontSize: 12, color: '#64748b' },
+  bodyParagraph: { fontSize: 15, color: '#334155', lineHeight: 22, marginBottom: 12 },
+  contentImage: { width: '100%', height: 200, borderRadius: 16, marginBottom: 12, resizeMode: 'cover' },
+  articleFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
+  reactionGroup: { flexDirection: 'row', gap: 8 },
+  reactionIcon: { fontSize: 13, fontWeight: '600', paddingLeft: 5 },
+  statsText: { paddingLeft: 5 },
+  iconButton: { width: 36, height: 36, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
+  moreIconButton: { padding: 4 },
+
+  // --- Floating Button ---
+  fab: {
+    position: 'absolute',
+    bottom: 100,
+    right: 20,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: '#ffffff',
+    justifyContent: 'center',
+    alignItems: 'center',
+    elevation: 8,
+    shadowColor: '#17CF26',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 5,
+  },
+  fabText: { fontSize: 24 },
 });
+
+export default DiscussionScreen;
+
+const Green = "17CF26";
+const Gray = "475569";

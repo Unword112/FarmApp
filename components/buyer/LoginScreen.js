@@ -25,9 +25,8 @@ export default function LoginScreen({ navigation }) {
     );
 
     if (user) {
-      navigation.navigate('BuyerHome');
+      navigation.navigate('BuyerHome', { currentUser: user });
     } else {
-      // ถ้าข้อมูลผิด
       Alert.alert('ผิดพลาด', 'อีเมล/เบอร์โทร หรือรหัสไม่ถูกต้อง');
     }*/
    
