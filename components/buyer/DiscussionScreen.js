@@ -18,11 +18,21 @@ import BottomNavBarBuyer from '../shared/BuyerBottomNav';
 import { COMMUNITY_POSTS } from '../../data';
 import { PostSkeleton } from '../shared/PostSkeleton';
 
-const PostItem = ({ post, navigation, handleToggleLike }) => {
+const PostItem = ({ post, navigation, handleToggleLike, scrollY }) => {
   const [isMediaLoading, setIsMediaLoading] = useState(true);
+  const [postLayout, setPostLayout] = useState({ y: 0, height: 0 });
+  const [shouldPlay, setShouldPlay] = useState(false);
+
+  useEffect(() => {
+    if (post.mediaType === 'video' && postLayout.height > 0) {
+      const isVisible = scrollY > postLayout.y - 500 && scrollY < postLayout.y + 300;
+      setShouldPlay(isVisible);
+    }
+  }, [scrollY, postLayout]);
 
   return (
     <TouchableOpacity
+      onLayout={(e) => setPostLayout(e.nativeEvent.layout)}
       onPress={() => navigation.navigate('Social', { post: post, onLikeUpdate: handleToggleLike })}
     >
       <View style={styles.article}>
@@ -58,7 +68,8 @@ const PostItem = ({ post, navigation, handleToggleLike }) => {
                 useNativeControls
                 resizeMode={ResizeMode.COVER}
                 isLooping
-                shouldPlay={true}
+                shouldPlay={shouldPlay}
+                isMuted={true}
                 onLoad={() => setIsMediaLoading(false)} 
               />
             ) : (
@@ -123,6 +134,7 @@ const PostItem = ({ post, navigation, handleToggleLike }) => {
 const DiscussionScreen = ({ route, navigation }) => {
   const [posts, setPosts] = useState(COMMUNITY_POSTS);
   const [selectedTag, setSelectedTag] = useState('New!');
+  const [scrollY, setScrollY] = useState(0);
 
   const parseTimeAgo = (timeString) => {
     if (!timeString || timeString === 'Just now') return 0;
@@ -201,7 +213,10 @@ const DiscussionScreen = ({ route, navigation }) => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView 
+        onScroll={(e) => setScrollY(e.nativeEvent.contentOffset.y)}
+        scrollEventThrottle={16}
+        contentContainerStyle={styles.scrollContent}>
         {/* --- Header Section --- */}
         <View style={styles.header}>
           <View style={styles.topRow}>
@@ -293,6 +308,7 @@ const DiscussionScreen = ({ route, navigation }) => {
               post={post}
               navigation={navigation}
               handleToggleLike={handleToggleLike}
+              scrollY={scrollY}
             />
           ))}
 
