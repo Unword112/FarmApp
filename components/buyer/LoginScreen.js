@@ -1,46 +1,62 @@
 import React, { useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
-  StyleSheet, ScrollView, KeyboardAvoidingView, Platform, Alert
+  StyleSheet, ScrollView, KeyboardAvoidingView, Platform, Alert, ActivityIndicator
 } from 'react-native';
 
-import { USER_DATA } from '../../data';
 import { Ionicons } from '@expo/vector-icons';
+import { supabase } from '../../lib/supabase';
 
 const GREEN = '#17CF26';
 const GRAY = '#4B4B4B';
 const BG = '#F9FAFB';
 
 export default function LoginScreen({ navigation }) {
-  const [email, setEmail] = useState('');
+  const [input, setInput] = useState('');
   const [code, setCode] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleLogin = () => {
-    /*if (!email || !code) {
-      Alert.alert('แจ้งเตือน', 'กรุณากรอกข้อมูลให้ครบถ้วน');
+  const handleSendCode = async () => {
+    if (!input.trim()) {
+      Alert.alert('แจ้งเตือน', 'กรุณากรอกอีเมลหรือเบอร์โทร');
       return;
     }
 
-    const user = USER_DATA.find(u => 
-      (u.email === email || u.phoneNumber === email) && u.lastLoginCode === code
-    );
+    setLoading(true);
+    const { data, error } = await supabase
+      .from('users')
+      .select('id, full_name, email, phone')
+      .or(`email.eq.${input.trim()},phone.eq.${input.trim()}`)
+      .single();
+    setLoading(false);
 
-    if (user) {
-      navigation.navigate('BuyerHome', { currentUser: user });
+    if (error || !data) {
+      Alert.alert('ไม่พบข้อมูล', 'ไม่พบอีเมลหรือเบอร์โทรนี้ในระบบ');
     } else {
-      Alert.alert('ผิดพลาด', 'อีเมล/เบอร์โทร หรือรหัสไม่ถูกต้อง');
-    }*/
-   
-    navigation.navigate('BuyerHome');
+      Alert.alert('พบข้อมูลแล้ว', `ยินดีต้อนรับ ${data.full_name} \n(ระบบ OTP จะเปิดใช้งานเร็วๆ นี้)`);
+    }
   };
 
-  const handleSendCode = () => {
-    const userExists = USER_DATA.find(u => u.email === email || u.phoneNumber === email);
-    if (userExists) {
-      Alert.alert('ส่งรหัสแล้ว', `รหัส OTP คือ ${userExists.lastLoginCode} (จำลองเพื่อการทดสอบ)`);
-    } else {
-      Alert.alert('ไม่พบข้อมูล', 'ไม่พบอีเมลหรือเบอร์โทรนี้ในระบบ');
+  const handleLogin = async () => {
+    if (!input.trim()) {
+      Alert.alert('แจ้งเตือน', 'กรุณากรอกอีเมลหรือเบอร์โทร');
+      return;
     }
+
+    setLoading(true);
+    const { data, error } = await supabase
+      .from('users')
+      .select('*')
+      .or(`email.eq.${input.trim()},phone.eq.${input.trim()}`)
+      .single();
+    setLoading(false);
+
+    if (error || !data) {
+      Alert.alert('ไม่พบข้อมูล', 'ไม่พบอีเมลหรือเบอร์โทรนี้ในระบบ');
+      return;
+    }
+
+    navigation.navigate('BuyerHome', { currentUser: data });
   };
 
   return (
@@ -64,8 +80,8 @@ export default function LoginScreen({ navigation }) {
               style={styles.input}
               placeholder="Email or phone number"
               placeholderTextColor={GRAY}
-              value={email}
-              onChangeText={setEmail}
+              value={input}
+              onChangeText={setInput}
               keyboardType="email-address"
               autoCapitalize="none"
             />
@@ -89,9 +105,12 @@ export default function LoginScreen({ navigation }) {
           </TouchableOpacity>
         </View>
 
-        {/* Login Button - เปลี่ยนมาเรียก handleLogin */}
-        <TouchableOpacity style={styles.loginBtn} onPress={handleLogin}>
-          <Text style={styles.loginBtnText}>Login Now  →</Text>
+        {/* Login Button */}
+        <TouchableOpacity style={styles.loginBtn} onPress={handleLogin} disabled={loading}>
+          {loading
+            ? <ActivityIndicator color="#fff" />
+            : <Text style={styles.loginBtnText}>Login Now  →</Text>
+          }
         </TouchableOpacity>
 
         {/* Create Account Card */}
