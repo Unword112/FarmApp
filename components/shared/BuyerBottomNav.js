@@ -10,7 +10,7 @@ const NAV_ITEMS = [
   { label: 'Profile', iconName: 'person-outline', activeIcon: 'person', route: 'BuyerProfile' },
 ];
 
-export default function BuyerBottomNav({ navigation, activeTab }) {
+export default function BuyerBottomNav({ navigation, activeTab, currentUser }) {
   return (
     <View style={styles.wrapper}>
       <View style={styles.bar}>
@@ -18,7 +18,7 @@ export default function BuyerBottomNav({ navigation, activeTab }) {
           if (item.isCenter) return <View key={item.label} style={{ width: 75 }} />;
           const isActive = activeTab === item.label;
           return (
-            <TouchableOpacity key={item.label} style={styles.navItem} onPress={() => navigation.navigate(item.route)}>
+            <TouchableOpacity key={item.label} style={styles.navItem} onPress={() => navigation.navigate(item.route, { currentUser })}>
               <Ionicons name={isActive ? item.activeIcon : item.iconName} size={24} color={isActive ? '#17cf26' : '#94a3b8'} />
               <Text style={[styles.navLabel, isActive && styles.activeLabel]}>{item.label}</Text>
             </TouchableOpacity>
@@ -26,7 +26,7 @@ export default function BuyerBottomNav({ navigation, activeTab }) {
         })}
       </View>
 
-      <TouchableOpacity style={styles.marketBtn} onPress={() => navigation.navigate('Marketplace')} activeOpacity={0.8}>
+      <TouchableOpacity style={styles.marketBtn} onPress={() => navigation.navigate('Marketplace', { currentUser })} activeOpacity={0.8}>
         <View style={[styles.marketCircle, activeTab === 'Marketplace' && styles.marketCircleActive]}>
           <Ionicons name="storefront" size={30} color="#fff" />
         </View>

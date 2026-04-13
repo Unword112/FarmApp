@@ -1,11 +1,13 @@
-import React from 'react';
-import { View, Text, Image, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, Image, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
 import BuyerBottomNav from '../shared/BuyerBottomNav';
 import Entypo from '@expo/vector-icons/Entypo';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import EvilIcons from '@expo/vector-icons/EvilIcons';
 import AntDesign from '@expo/vector-icons/AntDesign';
+import { useUser } from '../../context/UserContext';
+import { supabase } from '../../lib/supabase';
 
 const GREEN = '#4CAF50';
 const GRAY = '#888';
@@ -24,7 +26,34 @@ function SectionCard({ icon, title, children }) {
   );
 }
 
-export default function ProfileScreen({ navigation }) {
+export default function ProfileScreen({ navigation, route }) {
+  const { currentUser } = useUser();
+  const [user, setUser] = useState(currentUser || route.params?.currentUser || null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (currentUser?.id) fetchUser(currentUser.id);
+  }, [currentUser]);
+
+  const fetchUser = async (id) => {
+    setLoading(true);
+    const { data, error } = await supabase
+      .from('users')
+      .select('*')
+      .eq('id', id)
+      .single();
+    if (!error && data) setUser(data);
+    setLoading(false);
+  };
+
+  if (loading) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+        <ActivityIndicator size="large" color={GREEN} />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.safe}>
       <ScrollView style={styles.scroll} contentContainerStyle={{ paddingBottom: 100 }} showsVerticalScrollIndicator={false}>
@@ -40,7 +69,7 @@ export default function ProfileScreen({ navigation }) {
             <View style={styles.toggleSelected}>
               <Text style={styles.toggleSelectedText}>Buyer</Text>
             </View>
-            <TouchableOpacity onPress={() => navigation.navigate('SellerProfile')}>
+            <TouchableOpacity onPress={() => navigation.navigate('SellerProfile', { currentUser: user })}>
               <Text style={styles.toggleUnselected}>Seller</Text>
             </TouchableOpacity>
           </View>
@@ -48,12 +77,12 @@ export default function ProfileScreen({ navigation }) {
 
         {/* Avatar */}
         <View style={styles.avatarSection}>
-          <Image source={{ uri: 'https://i.pravatar.cc/150?img=52' }} style={styles.avatar} />
-          <Text style={styles.name}>John Jidee</Text>
+          <Image source={{ uri: user?.avatar_url || 'https://i.pravatar.cc/150?img=52' }} style={styles.avatar} />
+          <Text style={styles.name}>{user?.full_name || 'John Jidee'}</Text>
           <Text style={styles.phone}>+91 98765 43210</Text>
           <TouchableOpacity style={styles.editBtn}>
             <EvilIcons name="pencil" size={24} color="white" />
-          <Text style={styles.editBtnText}>Edit Profile</Text>
+            <Text style={styles.editBtnText}>Edit Profile</Text>
           </TouchableOpacity>
         </View>
 
@@ -95,7 +124,7 @@ export default function ProfileScreen({ navigation }) {
 
         <Text style={styles.version}>App Version 1.0.0</Text>
       </ScrollView>
-      <BuyerBottomNav navigation={navigation} activeTab="Profile" />
+      <BuyerBottomNav navigation={navigation} activeTab="Profile" currentUser={user} />
     </View>
   );
 }

@@ -6,6 +6,7 @@ import {
 
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../../lib/supabase';
+import { useUser } from '../../context/UserContext';
 
 const GREEN = '#17CF26';
 const GRAY = '#4B4B4B';
@@ -15,6 +16,7 @@ export default function LoginScreen({ navigation }) {
   const [input, setInput] = useState('');
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
+  const { setCurrentUser } = useUser();
 
   const handleSendCode = async () => {
     if (!input.trim()) {
@@ -56,6 +58,7 @@ export default function LoginScreen({ navigation }) {
       return;
     }
 
+    setCurrentUser(data);
     navigation.navigate('BuyerHome', { currentUser: data });
   };
 
