@@ -98,7 +98,7 @@ export default function SellerProfileScreen({ navigation }) {
           <Text style={styles.logoutText}>Log Out  ↪</Text>
         </TouchableOpacity>
       </ScrollView>
-      <SellerBottomNav active="SellerProfile" navigation={navigation} />
+      <SellerBottomNav activeTab="SellerProfile" navigation={navigation} />
     </View>
   );
 }

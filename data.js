@@ -93,89 +93,64 @@ export const COMMUNITY_POSTS = [
     userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Somchai',
     tag: 'Group Order',
     timeAgo: '2 hours ago',
-    content: '📢 [Group Order] เปิดหารค่าส่งครับ! ผมจะสั่งเมล็ดพันธุ์ผักสลัดจากญี่ปุ่นมาลงฟาร์ม ใครอยู่โซนคลองหลวงมารวมตัวกันได้ครับ ยิ่งคนเยอะค่าส่งยิ่งถูกลงเกือบ 50% เลยนะ! 🥬✈️',
-    postImage: 'https://images.unsplash.com/photo-1523348837708-15d4a09cfac2',
+    content: '📢 [Group Order] เปิดหารค่าส่งครับ! ผมจะสั่งเมล็ดพันธุ์ผักสลัดจากญี่ปุ่นมารวมตัวกันได้ครับ ยิ่งคนเยอะยิ่งถูก! 🥬✈️',
+    postMedia: 'https://images.unsplash.com/photo-1523348837708-15d4a09cfac2',
+    mediaType: 'image',
     likes: 124,
-    commentsCount: 3,
+    commentsCount: 2,
     isVerified: true,
     comments: [
-      {
-        id: 'c1',
-        author: 'Sarah Miller',
-        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Sarah',
-        time: '45m ago',
-        text: 'สนใจค่ะ อยู่แถวธรรมศาสตร์รังสิตรวมกลุ่มด้วยได้ไหมคะ?'
-      },
-      {
-        id: 'c2',
-        author: 'หมอเกษตร',
-        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Tom',
-        time: '12m ago',
-        text: 'เมล็ดพันธุ์เจ้านี้อัตราการงอกสูงมาก รวมด้วย 2 ซองครับ'
-      }
+      { id: 'c1', author: 'Sarah Miller', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Sarah', time: '45m ago', text: 'สนใจค่ะ อยู่แถวรังสิตรวมกลุ่มด้วยได้ไหมคะ?' },
+      { id: 'c2', author: 'หมอเกษตร', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Tom', time: '12m ago', text: 'เมล็ดพันธุ์เจ้านี้อัตราการงอกสูงมาก รวมด้วยครับ' }
     ]
   },
   {
     id: 'p2',
-    userName: 'ลุงโรจน์ สวนครัว',
-    userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Roger',
+    userName: 'ป้าศรี สวนผสม',
+    userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Sri',
     tag: 'Tips',
     timeAgo: '5 hours ago',
-    content: '💡 [Tips] เทคนิคการปลูกกะหล่ำปลีในกระถางให้หัวแน่น! เคล็ดลับคือการเตรียมดินผสมปุ๋ยคอกหมัก 2 สัปดาห์ก่อนปลูก และต้องได้รับแสงแดดอย่างน้อย 6 ชั่วโมงต่อวันครับ 👨‍🌾📖',
-    postImage: 'https://images.unsplash.com/photo-1550147760-44c9966d6bc7',
-    likes: 890,
-    commentsCount: 2,
-    isVerified: false,
+    content: '💡 [Tips] บรรยากาศการรดน้ำผักช่วงเช้าตรู่ครับ ผักจะสดชื่นมาก ใครมีเทคนิคดูแลผักหน้าแล้งมาแชร์กันได้นะ 🌞💧',
+    postMedia: 'https://www.w3schools.com/html/mov_bbb.mp4', 
+    mediaType: 'video',
+    likes: 89,
+    commentsCount: 1,
+    isVerified: true,
     comments: [
-      {
-        id: 'c3',
-        author: 'Farmer Joe',
-        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Joe',
-        time: '2h ago',
-        text: 'ขอบคุณครับลุงโรจน์ กำลังหาวิธีปลูกบนคอนโดพอดีเลย'
-      }
+      { id: 'c8', author: 'น้องใหม่ หัดปลูก', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Mai', time: '5m ago', text: 'ขอบคุณสำหรับแรงบันดาลใจค่ะป้าศรี' }
     ]
   },
   {
     id: 'p3',
-    userName: 'Agri-Insight',
-    userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Insight',
+    userName: 'Agri-Data Market',
+    userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=DataMarket',
     tag: 'Market Trends',
-    timeAgo: '1 day ago',
-    content: '📈 [Market Trends] อัปเดตราคาพืชผลสัปดาห์นี้ครับ! ช่วงนี้ความต้องการ "ผักเคล" และ "เบบี้สปินิช" ในตลาดสุขภาพพุ่งสูงขึ้นมาก ราคาหน้าฟาร์มขยับขึ้น 15% ใครมีผลผลิตเตรียมระบายของได้เลยครับ 💰🥗',
-    postImage: 'https://images.unsplash.com/photo-1464226184884-fa280b87c399',
-    likes: 345,
-    commentsCount: 4,
+    timeAgo: '4 hours ago',
+    content: '📈 [Market Trends] อัปเดตตลาดมะนาว: หน้าแล้งราคาพุ่งลูกละ 4-5 บาท ความต้องการสูงมากครับ! 🍋💸',
+    postMedia: 'https://images.unsplash.com/photo-1590502593747-422ea5310974',
+    mediaType: 'image',
+    likes: 210,
+    commentsCount: 1,
     isVerified: true,
     comments: [
-      {
-        id: 'c4',
-        author: 'Green BK',
-        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Green',
-        time: '5h ago',
-        text: 'จริงครับ ช่วงนี้ร้านสลัดสั่งของเยอะมาก ผลผลิตโตไม่ทันเลย'
-      }
+      { id: 'c10', author: 'เจ๊น้ำ ร้านยำ', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Nam', time: '3h ago', text: 'รับซื้อมะนาวจำนวนมากค่ะ ใครมีสวนทักมาเลย' }
     ]
   },
+
   {
     id: 'p4',
     userName: 'หมอพืช มหัศจรรย์',
     userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Doc',
     tag: 'Pest Control',
     timeAgo: '3 hours ago',
-    content: '🚫 [Pest Control] เตือนภัย! ช่วงหน้าฝนระวังเพลี้ยกระโดดสีน้ำตาลระบาดหนัก วิธีแก้ไขเบื้องต้นแบบชีวภาพ ให้ใช้น้ำส้มควันไม้ผสมน้ำฉีดพ่นช่วงเย็นนะครับ ปลอดภัยและได้ผลดีมาก 🐛💦',
-    postImage: 'https://images.unsplash.com/photo-1599584449467-932f94674068',
+    content: '🚫 [Pest Control] เตือนภัย! ช่วงหน้าฝนระวังเพลี้ยกระโดดสีน้ำตาลระบาดหนัก ให้ใช้น้ำส้มควันไม้ผสมน้ำฉีดพ่นนะครับ 🐛💦',
+    postMedia: 'https://images.unsplash.com/photo-1599584449467-932f94674068',
+    mediaType: 'image',
     likes: 156,
-    commentsCount: 2,
+    commentsCount: 1,
     isVerified: false,
     comments: [
-      {
-        id: 'c5',
-        author: 'สวนแม่มะลิ',
-        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Mali',
-        time: '1h ago',
-        text: 'ที่สวนกำลังเจอเลยค่ะ ขอบคุณสำหรับคำแนะนำนะคะ จะรีบไปทำตามเลย'
-      }
+      { id: 'c5', author: 'สวนแม่มะลิ', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Mali', time: '1h ago', text: 'ที่สวนกำลังเจอเลยค่ะ ขอบคุณนะคะ' }
     ]
   },
   {
@@ -184,26 +159,14 @@ export const COMMUNITY_POSTS = [
     userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Healthy',
     tag: 'Group Order',
     timeAgo: '6 hours ago',
-    content: '🛒 [Group Order] รวมตัวซื้อปุ๋ยอินทรีย์ตราพีดีครับ! ถ้าเราสั่งรวมกันได้ 20 กระสอบ จะได้ราคาส่งลดลงกระสอบละ 100 บาทเลย ตอนนี้ขาดอีกแค่ 5 กระสอบจะครบจำนวนแล้ว ใครสนใจกดจอยเลยครับ 📦🌾',
-    postImage: 'https://images.unsplash.com/photo-1591193680689-d58623199836',
+    content: '🛒 [Group Order] รวมตัวซื้อปุ๋ยอินทรีย์ตราพีดีครับ! ขาดอีกแค่ 5 กระสอบจะครบจำนวนแล้ว ใครสนใจกดจอยเลยครับ 📦🌾',
+    postMedia: 'https://images.unsplash.com/photo-1591193680689-d58623199836',
+    mediaType: 'image',
     likes: 56,
-    commentsCount: 5,
+    commentsCount: 1,
     isVerified: true,
     comments: [
-      {
-        id: 'c6',
-        author: 'Suda Rakdee',
-        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Suda',
-        time: '3h ago',
-        text: 'รับ 2 กระสอบค่ะ รวมกลุ่มด้วยคนนะคะ'
-      },
-      {
-        id: 'c7',
-        author: 'Anan Tech',
-        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Anan',
-        time: '2h ago',
-        text: 'ยังทันไหมครับ? อยากได้มาลงที่ฟาร์มพอดี'
-      }
+      { id: 'c6', author: 'Suda Rakdee', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Suda', time: '3h ago', text: 'รับ 2 กระสอบค่ะ รวมกลุ่มด้วยคนนะคะ' }
     ]
   },
   {
@@ -212,26 +175,15 @@ export const COMMUNITY_POSTS = [
     userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Sri',
     tag: 'Tips',
     timeAgo: '15 mins ago',
-    content: '💡 [Tips] อากาศร้อนจัดแบบนี้ รดน้ำผักช่วงไหนดีที่สุด? ป้าแนะนำช่วงเช้าตรู่ 6.00-8.00 น. หรือช่วงเย็นหลังแดดร่มนะคะ เพื่อลดการระเหยของน้ำและป้องกันใบอุณหภูมิเปลี่ยนกระทันหันจนใบไหม้ค่ะ 🌞💧',
-    postImage: 'https://images.unsplash.com/photo-1515150144380-bca9f1650ed9',
+    content: '💡 [Tips] อากาศร้อนจัดแบบนี้ ป้าแนะนำรดน้ำผักช่วงเช้าตรู่ 6.00-8.00 น. ดีที่สุดค่ะ 🌞💧',
+    // ✅ แปลงจากวิดีโอเป็นรูปภาพที่เข้ากัน (รูปคนรดน้ำต้นไม้)
+    postMedia: 'https://images.unsplash.com/photo-1591857177580-dc82b9ac4e1e', 
+    mediaType: 'image',
     likes: 89,
-    commentsCount: 2,
+    commentsCount: 1,
     isVerified: true,
     comments: [
-      {
-        id: 'c8',
-        author: 'น้องใหม่ หัดปลูก',
-        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Mai',
-        time: '5m ago',
-        text: 'มิน่าละคะ หนูรดน้ำตอนเที่ยงผักเฉาหมดเลย ขอบคุณสำหรับคำแนะนำค่ะป้าศรี'
-      },
-      {
-        id: 'c9',
-        author: 'ลุงทศ',
-        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Tos',
-        time: '2m ago',
-        text: 'ใช่ครับ ช่วงเย็นควรรดให้พอดี อย่าให้ดินแฉะข้ามคืนเดี๋ยวเชื้อราจะตามมา'
-      }
+      { id: 'c8', author: 'น้องใหม่ หัดปลูก', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Mai', time: '5m ago', text: 'ขอบคุณสำหรับคำแนะนำค่ะป้าศรี' }
     ]
   },
   {
@@ -240,26 +192,14 @@ export const COMMUNITY_POSTS = [
     userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=DataMarket',
     tag: 'Market Trends',
     timeAgo: '4 hours ago',
-    content: '📈 [Market Trends] อัปเดตตลาดผลไม้: "มะนาว" หน้าแล้งปีนี้ราคาพุ่งสูงขึ้นเร็วกว่าปกติครับ ราคาหน้าสวนเฉลี่ยตอนนี้อยู่ที่ลูกละ 4-5 บาท ใครมีผลผลิตสามารถกระจายเข้าตลาดสดหรือร้านอาหารได้เลย ความต้องการสูงมาก! 🍋💸',
-    postImage: 'https://images.unsplash.com/photo-1590502593747-422ea5310974',
+    content: '📈 [Market Trends] อัปเดตตลาดมะนาว: หน้าแล้งราคาพุ่งลูกละ 4-5 บาท ความต้องการสูงมากครับ! 🍋💸',
+    postMedia: 'https://images.unsplash.com/photo-1590502593747-422ea5310974',
+    mediaType: 'image',
     likes: 210,
-    commentsCount: 2,
+    commentsCount: 1,
     isVerified: true,
     comments: [
-      {
-        id: 'c10',
-        author: 'เจ๊น้ำ ร้านยำ',
-        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Nam',
-        time: '3h ago',
-        text: 'รับซื้อมะนาวแป้นจำนวนมากค่ะ ใครมีสวนอยู่ใกล้นนทบุรีทักมาได้เลย'
-      },
-      {
-        id: 'c11',
-        author: 'สวนลุงชัย',
-        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Chai',
-        time: '1h ago',
-        text: 'ปีนี้แล้งจัด ดอกร่วงหมดเลยครับ ได้ผลผลิตน้อยกว่าปีที่แล้วครึ่งนึง'
-      }
+      { id: 'c10', author: 'เจ๊น้ำ ร้านยำ', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Nam', time: '3h ago', text: 'รับซื้อมะนาวจำนวนมากค่ะ ใครมีสวนทักมาเลย' }
     ]
   },
   {
@@ -268,33 +208,14 @@ export const COMMUNITY_POSTS = [
     userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=OrganicLife',
     tag: 'Pest Control',
     timeAgo: '7 hours ago',
-    content: '🚫 [Pest Control] หอยทากบุกแปลงผักช่วงหลังฝนตก! วิธีแก้ง่ายๆ สไตล์อินทรีย์ ลองใช้ "เปลือกไข่" ทุบหยาบๆ โรยรอบโคนต้นไม้ดูครับ ขอบเปลือกไข่ที่คมจะช่วยป้องกันหอยทาก แถมพอสลายตัวยังเป็นปุ๋ยแคลเซียมให้พืชด้วย 🐌🥚',
-    postImage: null,
+    content: '🚫 [Pest Control] หอยทากบุกแปลงผัก! ลองใช้ "เปลือกไข่" ทุบหยาบๆ โรยรอบโคนต้นไม้ดูครับ ช่วยป้องกันได้ดีมาก 🐌🥚',
+    postMedia: 'https://images.unsplash.com/photo-1581577977465-b1a134d10499', // ✅ เพิ่มรูปภาพประกอบ (รูปหอยทากในสวน)
+    mediaType: 'image',
     likes: 175,
-    commentsCount: 3,
+    commentsCount: 1,
     isVerified: false,
     comments: [
-      {
-        id: 'c12',
-        author: 'Mama Garden',
-        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Mama',
-        time: '6h ago',
-        text: 'ทิ้งเปลือกไข่มาตลอดเลย เพิ่งรู้ว่ามีประโยชน์แบบนี้ด้วย'
-      },
-      {
-        id: 'c13',
-        author: 'Tonkhaw',
-        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Ton',
-        time: '5h ago',
-        text: 'นอกจากเปลือกไข่ กากกาแฟก็ใช้ไล่หอยทากได้เหมือนกันนะครับ ลองดู'
-      },
-      {
-        id: 'c14',
-        author: 'Farmery',
-        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Farmery',
-        time: '1h ago',
-        text: 'ขอบคุณทริคดีๆ ครับ'
-      }
+      { id: 'c12', author: 'Mama Garden', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Mama', time: '6h ago', text: 'ทิ้งเปลือกไข่มาตลอดเลย เพิ่งรู้ว่ามีประโยชน์' }
     ]
   },
   {
@@ -303,26 +224,14 @@ export const COMMUNITY_POSTS = [
     userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Wit',
     tag: 'Group Order',
     timeAgo: '10 hours ago',
-    content: '🛒 [Group Order] หาคนหารค่าถาดเพาะกล้าแบบ 104 หลุมครับ! สั่งจากโรงงานโดยตรง ขั้นต่ำต้อง 500 ถาด ตอนนี้สวนผมเอา 200 ถาด ขาดอีก 300 ถาด ตกถาดละไม่ถึง 10 บาท ใครจะเอาไปลงกล้าผักหน้าฝนทักมาเลยครับ พิกัดรับของ: นครปฐม 🌱📦',
-    postImage: 'https://images.unsplash.com/photo-1592424001806-b333a9c72e21',
+    content: '🛒 [Group Order] หาคนหารค่าถาดเพาะกล้าครับ สั่งตรงจากโรงงานตกถาดละไม่ถึง 10 บาท ใครสนใจทักเลยครับ 🌱📦',
+    postMedia: 'https://images.unsplash.com/photo-1592424001806-b333a9c72e21',
+    mediaType: 'image',
     likes: 64,
-    commentsCount: 2,
+    commentsCount: 1,
     isVerified: true,
     comments: [
-      {
-        id: 'c15',
-        author: 'ไร่ริมน้ำ',
-        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=River',
-        time: '8h ago',
-        text: 'ขอแบ่ง 100 ถาดครับ สะดวกไปรับของวันอาทิตย์นี้ครับพี่วิทย์'
-      },
-      {
-        id: 'c16',
-        author: 'ก้อง สมุนไพร',
-        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Kong',
-        time: '6h ago',
-        text: 'ผมรับเหมา 200 ถาดที่เหลือเองครับ จะเอามาเพาะกล้ากะเพราพอดี'
-      }
+      { id: 'c15', author: 'ไร่ริมน้ำ', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=River', time: '8h ago', text: 'ขอแบ่ง 100 ถาดครับ สะดวกไปรับของวันอาทิตย์' }
     ]
   },
   {
@@ -331,19 +240,15 @@ export const COMMUNITY_POSTS = [
     userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Ploy',
     tag: 'Tips',
     timeAgo: '1 day ago',
-    content: '💡 [Tips] มือใหม่หัดปลูกสลัด ใครเจอปัญหา "ผักสลัดมีรสขม" บ้างคะ? สาเหตุหลักมาจากอากาศที่ร้อนจัดและการขาดน้ำค่ะ ลองขึงสแลนพรางแสง 50% และรดน้ำให้สม่ำเสมอ รสชาติจะกลับมาหวานกรอบเหมือนเดิมค่ะ 🥬🌤️',
-    postImage: 'https://images.unsplash.com/photo-1628773822503-ae4cfcb9bc22',
+    content: '💡 [Tips] ใครเจอ "ผักสลัดขม" บ้างคะ? สาเหตุหลักคือขาดน้ำและอากาศร้อนจัด ลองขึงสแลนพรางแสงดูค่ะ 🥬🌤️',
+    // ✅ แปลงจากวิดีโอเป็นรูปภาพที่เข้ากัน (รูปฟาร์มผักสลัดสวยๆ)
+    postMedia: 'https://images.unsplash.com/photo-1628773822503-ae4cfcb9bc22', 
+    mediaType: 'image',
     likes: 432,
     commentsCount: 1,
     isVerified: false,
     comments: [
-      {
-        id: 'c17',
-        author: 'คุณแม่สายสุขภาพ',
-        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Mom',
-        time: '20h ago',
-        text: 'มิน่าล่ะ ปลูกรอบที่แล้วขมปี๋เลย เพราะตากแดดร้อยเปอร์เซ็นต์นี่เอง ขอบคุณค่ะน้องพลอย'
-      }
+      { id: 'c17', author: 'คุณแม่สายสุขภาพ', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Mom', time: '20h ago', text: 'มิน่าล่ะ ปลูกรอบที่แล้วขมปี๋เลย ขอบคุณนะคะ' }
     ]
   }
 ];

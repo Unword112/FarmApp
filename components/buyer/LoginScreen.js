@@ -5,10 +5,11 @@ import {
 } from 'react-native';
 
 import { USER_DATA } from '../../data';
+import { Ionicons } from '@expo/vector-icons';
 
-const GREEN = '#4CAF50';
-const GRAY = '#888';
-const BG = '#F5F5F5';
+const GREEN = '#17CF26';
+const GRAY = '#4B4B4B';
+const BG = '#F9FAFB';
 
 export default function LoginScreen({ navigation }) {
   const [email, setEmail] = useState('');
@@ -49,7 +50,7 @@ export default function LoginScreen({ navigation }) {
         <View style={styles.header}>
           <View>
             <Text style={styles.welcome}>Welcome back,</Text>
-            <Text style={styles.title}>Login to{'\n'}Market</Text>
+            <Text style={styles.title}>Login to Market</Text>
           </View>
           <View style={styles.avatarCircle}>
             <Text style={{ fontSize: 28 }}>👤</Text>
@@ -95,7 +96,9 @@ export default function LoginScreen({ navigation }) {
 
         {/* Create Account Card */}
         <TouchableOpacity style={styles.createCard} onPress={() => navigation.navigate('SignUp')}>
-          <Text style={styles.createIcon}>👤+</Text>
+          <View style={styles.createIcon}>
+            <Ionicons name="person-add" size={42} color={GREEN}></Ionicons>  
+          </View>
           <Text style={styles.newHere}>New here?</Text>
           <Text style={styles.createAccount}>Create Account</Text>
         </TouchableOpacity>
@@ -110,7 +113,7 @@ export default function LoginScreen({ navigation }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#fff' },
   scroll: { padding: 24, paddingTop: 44 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 32 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 35, paddingTop: 35 },
   welcome: { fontSize: 16, color: GRAY },
   title: { fontSize: 32, fontWeight: 'bold', color: '#1A1A1A', lineHeight: 38 },
   avatarCircle: {
@@ -119,14 +122,14 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: '#fff', borderRadius: 16,
-    borderWidth: 1, borderColor: '#E0E0E0',
+    borderWidth: 0.2, borderColor: '#E0E0E0',
     padding: 16, marginBottom: 16,
-    shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 4, elevation: 1,
+    elevation: 1,
   },
   inputWrapper: {
-    backgroundColor: BG, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14,
+    backgroundColor: '#F9FAFB', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14,
   },
-  input: { fontSize: 16, color: '#1A1A1A' },
+  input: { fontSize: 16, color: '#475569' },
   sendCodeBtn: { alignSelf: 'flex-end', marginTop: 12 },
   sendCodeText: { color: '#1A1A1A', fontWeight: '600', fontSize: 15, textDecorationLine: 'underline' },
   loginBtn: {
@@ -140,7 +143,7 @@ const styles = StyleSheet.create({
     padding: 32, alignItems: 'center', marginBottom: 24,
     shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 4, elevation: 1,
   },
-  createIcon: { fontSize: 40, marginBottom: 12, color: GREEN },
+  createIcon: { justifyContent: 'center', alignItems: 'center', backgroundColor: '#e6fce8', borderRadius: 50, width: 70, height: 70, marginBottom: 20 },
   newHere: { fontSize: 20, fontWeight: 'bold', color: '#1A1A1A' },
   createAccount: { fontSize: 16, color: GREEN, fontWeight: '600', marginTop: 4 },
   support: { textAlign: 'center', color: GREEN, fontSize: 13 },
