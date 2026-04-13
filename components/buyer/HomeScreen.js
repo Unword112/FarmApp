@@ -25,8 +25,7 @@ const BG = '#F5F5F5';
 export default function HomeScreen({ route, navigation }) {
   const [loading, setLoading] = useState(true);
 
-  //const user = route?.params?.currentUser
-  const user = USER_DATA[0]
+  const user = route?.params?.currentUser || USER_DATA[0]
 
   console.log(user)
 
@@ -152,7 +151,7 @@ export default function HomeScreen({ route, navigation }) {
         ))}
         <View style={{ height: 100 }} />
       </ScrollView>
-      <BuyerBottomNav navigation={navigation} activeTab="Home" />
+      <BuyerBottomNav navigation={navigation} activeTab="Home" currentUser={user} />
     </View>
   );
 }

@@ -1,5 +1,13 @@
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer } from '@react-navigation/native';
+import { UserProvider } from './context/UserContext';
+import { supabase } from './lib/supabase';
+
+// ทดสอบการเชื่อมต่อ Supabase
+supabase.from('users').select('count').then(({ error }) => {
+  if (error) console.log('❌ Supabase เชื่อมไม่ได้:', error.message);
+  else console.log('✅ Supabase เชื่อมต่อสำเร็จ!');
+});
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 // Buyer Screens
@@ -37,6 +45,7 @@ const Stack = createNativeStackNavigator();
 
 export default function App() {
   return (
+    <UserProvider>
     <NavigationContainer>
       <StatusBar style="dark" />
       
@@ -78,5 +87,6 @@ export default function App() {
       </Stack.Navigator>
 
     </NavigationContainer>
+    </UserProvider>
   );
 }
