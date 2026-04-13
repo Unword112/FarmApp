@@ -1,17 +1,24 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Modal } from 'react-native';
 import SellerBottomNav from '../shared/SellerBottomNav';
 import AntDesign from '@expo/vector-icons/AntDesign';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 const GREEN = '#4CAF50';
 const GRAY = '#888';
 const BG = '#F5F5F5';
+
+const DISCOUNT_OPTIONS = [5, 10, 15, 20];
 
 export default function SellProduceScreen({ navigation }) {
   const [vegType, setVegType] = useState('');
   const [qty, setQty] = useState('');
   const [harvestDate, setHarvestDate] = useState('');
   const [price, setPrice] = useState('0.00');
+  const [applyGroupOrder, setApplyGroupOrder] = useState(false);
+  const [selectedDiscount, setSelectedDiscount] = useState(null);
+  const [customDiscount, setCustomDiscount] = useState('');
+  const [showCustomModal, setShowCustomModal] = useState(false);
 
   return (
     <View style={styles.safe}>
@@ -56,6 +63,74 @@ export default function SellProduceScreen({ navigation }) {
           <TextInput placeholder="0.00" placeholderTextColor={GRAY} value={price} onChangeText={setPrice} keyboardType="decimal-pad" style={styles.input} />
         </View>
 
+        {/* Apply Group Order */}
+        <TouchableOpacity style={styles.groupOrderRow} onPress={() => setApplyGroupOrder(v => !v)} activeOpacity={0.7}>
+          <MaterialIcons name="group-add" size={22} color="#1A1A1A" style={{ marginRight: 10 }} />
+          <Text style={styles.groupOrderText}>   Apply Group Order</Text>
+          <View style={[styles.checkbox, applyGroupOrder && styles.checkboxChecked]}>
+            {applyGroupOrder && <AntDesign name="check" size={14} color="#fff" />}
+          </View>
+        </TouchableOpacity>
+
+        {/* Discount */}
+        <Text style={styles.label}>Discount</Text>
+        <View style={styles.discountRow}>
+          {DISCOUNT_OPTIONS.map(pct => (
+            <TouchableOpacity
+              key={pct}
+              style={[styles.discountBtn, selectedDiscount === pct && styles.discountBtnActive]}
+              onPress={() => setSelectedDiscount(selectedDiscount === pct ? null : pct)}
+            >
+              <Text style={[styles.discountBtnText, selectedDiscount === pct && styles.discountBtnTextActive]}>
+                {pct}%
+              </Text>
+            </TouchableOpacity>
+          ))}
+          <TouchableOpacity
+            style={[styles.discountBtn, styles.discountBtnCustom, selectedDiscount === 'custom' && styles.discountBtnActive]}
+            onPress={() => setShowCustomModal(true)}
+          >
+            <Text style={[styles.discountBtnText, selectedDiscount === 'custom' && styles.discountBtnTextActive]}>
+              {selectedDiscount === 'custom' && customDiscount ? `${customDiscount}%` : 'etc. %'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Custom Discount Modal */}
+        <Modal visible={showCustomModal} transparent animationType="fade">
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalBox}>
+              <Text style={styles.modalTitle}>Enter Custom Discount</Text>
+              <View style={styles.modalInputBox}>
+                <TextInput
+                  placeholder="e.g. 25"
+                  placeholderTextColor={GRAY}
+                  value={customDiscount}
+                  onChangeText={setCustomDiscount}
+                  keyboardType="numeric"
+                  style={styles.input}
+                  autoFocus
+                />
+                <Text style={styles.modalPercent}>%</Text>
+              </View>
+              <View style={styles.modalActions}>
+                <TouchableOpacity style={styles.modalCancel} onPress={() => setShowCustomModal(false)}>
+                  <Text style={styles.modalCancelText}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.modalConfirm}
+                  onPress={() => {
+                    if (customDiscount) setSelectedDiscount('custom');
+                    setShowCustomModal(false);
+                  }}
+                >
+                  <Text style={styles.modalConfirmText}>Confirm</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
+
         {/* Drop Photo */}
         <View style={styles.dropBox}>
           <View style={styles.dropInner}>
@@ -86,7 +161,7 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 18, fontWeight: '700', color: '#1A1A1A' },
   scroll: { flex: 1, padding: 16 },
   sectionTitle: { fontSize: 22, fontWeight: '800', color: '#1A1A1A', marginBottom: 20, marginTop: 8 },
-  label: { fontSize: 14, fontWeight: '600', color: '#1A1A1A', marginBottom: 8 },
+  label: { fontSize: 16, fontWeight: '600', color: '#1A1A1A', marginBottom: 8 },
   inputBox: { backgroundColor: '#fff', borderRadius: 30, paddingHorizontal: 16, paddingVertical: 14, marginBottom: 16, borderWidth: 1, borderColor: '#E0E0E0' },
   input: { fontSize: 15, color: '#1A1A1A' },
   twoCol: { flexDirection: 'row', gap: 10 },
@@ -99,4 +174,27 @@ const styles = StyleSheet.create({
   submitBtn: { backgroundColor: GREEN, borderRadius: 30, paddingVertical: 16, alignItems: 'center', marginBottom: 10 },
   submitBtnText: { color: '#fff', fontWeight: '700', fontSize: 16 },
   secureNote: { textAlign: 'center', color: GRAY, fontSize: 13 },
+  // Group Order
+  groupOrderRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, marginBottom: 20 },
+  groupOrderText: { flex: 1, fontSize: 15, fontWeight: '600', color: '#1A1A1A' },
+  checkbox: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: '#C0C0C0', alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
+  checkboxChecked: { backgroundColor: GREEN, borderColor: GREEN },
+  // Discount
+  discountRow: { flexDirection: 'row', gap: 8, marginBottom: 20, flexWrap: 'wrap' },
+  discountBtn: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, backgroundColor: 'transparent' },
+  discountBtnActive: { backgroundColor: GREEN },
+  discountBtnCustom: {},
+  discountBtnText: { fontSize: 14, fontWeight: '600', color: GREEN },
+  discountBtnTextActive: { color: '#fff' },
+  // Modal
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center' },
+  modalBox: { backgroundColor: '#fff', borderRadius: 20, padding: 24, width: '80%' },
+  modalTitle: { fontSize: 16, fontWeight: '700', color: '#1A1A1A', marginBottom: 16 },
+  modalInputBox: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#E0E0E0', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12, marginBottom: 20 },
+  modalPercent: { fontSize: 16, fontWeight: '700', color: '#1A1A1A', marginLeft: 4 },
+  modalActions: { flexDirection: 'row', gap: 10 },
+  modalCancel: { flex: 1, paddingVertical: 12, borderRadius: 12, borderWidth: 1.5, borderColor: '#E0E0E0', alignItems: 'center' },
+  modalCancelText: { fontWeight: '600', color: GRAY },
+  modalConfirm: { flex: 1, paddingVertical: 12, borderRadius: 12, backgroundColor: GREEN, alignItems: 'center' },
+  modalConfirmText: { fontWeight: '700', color: '#fff' },
 });
