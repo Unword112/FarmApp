@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 
 import { Image } from 'expo-image';
+import { Video, ResizeMode } from 'expo-av';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, FontAwesome6 } from '@expo/vector-icons';
 
@@ -17,33 +18,134 @@ import BottomNavBarBuyer from '../shared/BuyerBottomNav';
 import { COMMUNITY_POSTS } from '../../data';
 import { PostSkeleton } from '../shared/PostSkeleton';
 
+const PostItem = ({ post, navigation, handleToggleLike }) => {
+  const [isMediaLoading, setIsMediaLoading] = useState(true);
+
+  return (
+    <TouchableOpacity
+      onPress={() => navigation.navigate('Social', { post: post, onLikeUpdate: handleToggleLike })}
+    >
+      <View style={styles.article}>
+        {/* Author Header */}
+        <View style={styles.articleHeader}>
+          <View style={styles.authorProfile}>
+            <Image source={{ uri: post.userImage }} style={styles.avatarImage} />
+            <View style={styles.authorInfo}>
+              <Text style={styles.authorName}>
+                {post.userName} {post.isVerified && <Ionicons name="checkmark-circle" size={16} color="#17CF26" />}
+              </Text>
+              <Text style={styles.timestamp}>{post.timeAgo} •</Text>
+            </View>
+          </View>
+        </View>
+
+        <Text style={styles.bodyParagraph}>{post.content}</Text>
+
+        {/* Media Section */}
+        {post.postMedia && (
+          <View style={{ width: '100%', height: 200, borderRadius: 16, overflow: 'hidden', backgroundColor: '#f1f5f9' }}>
+
+            {isMediaLoading && (
+              <View style={[StyleSheet.absoluteFill, { zIndex: 2, backgroundColor: '#f1f5f9' }]}>
+                <PostSkeleton />
+              </View>
+            )}
+
+            {post.mediaType === 'video' ? (
+              <Video
+                style={styles.contentImage}
+                source={{ uri: post.postMedia }}
+                useNativeControls
+                resizeMode={ResizeMode.COVER}
+                isLooping
+                shouldPlay={true}
+                onLoad={() => setIsMediaLoading(false)} 
+              />
+            ) : (
+              <Image
+                source={{ uri: post.postMedia }}
+                style={styles.contentImage}
+                onLoadEnd={() => setIsMediaLoading(false)} 
+              />
+            )}
+          </View>
+        )}
+
+        {/* Footer (Like/Comment/Order) */}
+        <View style={styles.articleFooter}>
+          <View style={styles.reactionGroup}>
+            <TouchableOpacity
+              onPress={() => handleToggleLike(post.id)}
+              style={{ flexDirection: 'row', alignItems: 'center' }}
+            >
+              <Ionicons
+                name={post.isLiked ? "heart" : "heart-outline"}
+                size={16}
+                color={post.isLiked ? "#ef4444" : "gray"}
+              />
+              <Text style={[styles.statsText, post.isLiked && { color: '#ef4444' }]}>
+                {post.likes}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => navigation.navigate("Social", { post: post, onLikeUpdate: handleToggleLike })}
+              style={{ flexDirection: 'row', paddingLeft: 5 }}>
+              <FontAwesome6 name="message" size={16} color="#475569" />
+              <Text style={styles.reactionIcon}>
+                {post.comments ? post.comments.length : 0}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={{ flexDirection: 'row', paddingLeft: 3 }}>
+              <Ionicons name="share-social" size={16} color="#475569" />
+            </TouchableOpacity>
+
+          </View>
+          <View style={styles.reactionGroup}>
+            <TouchableOpacity style={styles.iconButton}>
+              <Ionicons name="bookmark" size={16} color="#475569" />
+            </TouchableOpacity>
+          </View>
+          {post.tag === 'Group Order' &&
+            <TouchableOpacity
+              onPress={() => navigation.navigate('GroupCheckout')}
+              style={{ flexDirection: 'row', marginTop: 5 }}
+            >
+              <Text style={styles.groupOrderActionText}>
+                Order With Other</Text>
+              <Ionicons name="arrow-forward" size={16} color="#17CF26" />
+            </TouchableOpacity>}
+        </View>
+      </View>
+    </TouchableOpacity>
+  );
+};
+
 const DiscussionScreen = ({ route, navigation }) => {
-  const [loading, setLoading] = useState(true);
   const [posts, setPosts] = useState(COMMUNITY_POSTS);
   const [selectedTag, setSelectedTag] = useState('New!');
 
   const parseTimeAgo = (timeString) => {
-  if (!timeString) return Infinity; 
-  
-  const timeParts = timeString.match(/(\d+)\s*([a-zA-Z]+)/);
-  if (!timeParts) return Infinity;
+    if (!timeString || timeString === 'Just now') return 0;
 
-  const value = parseInt(timeParts[1], 10);
-  const unit = timeParts[2].toLowerCase();
+    const timeParts = timeString.match(/(\d+)\s*([a-zA-Z]+)/);
+    if (!timeParts) return 0;
 
-  if (unit.startsWith('m')) return value;                 // นาที (m, mins, minutes)
-  if (unit.startsWith('h')) return value * 60;            // ชั่วโมง (h, hours)
-  if (unit.startsWith('d')) return value * 24 * 60;       // วัน (d, days)
-  if (unit.startsWith('w')) return value * 7 * 24 * 60;   // สัปดาห์ (w, weeks)
-  
-  return value;
-};
+    const value = parseInt(timeParts[1], 10);
+    const unit = timeParts[2].toLowerCase();
+
+    if (unit.startsWith('m')) return value;                 // นาที (m, mins, minutes)
+    if (unit.startsWith('h')) return value * 60;            // ชั่วโมง (h, hours)
+    if (unit.startsWith('d')) return value * 24 * 60;       // วัน (d, days)
+    if (unit.startsWith('w')) return value * 7 * 24 * 60;   // สัปดาห์ (w, weeks)
+
+    return value;
+  };
 
   const filteredPosts = posts.filter(post => {
     if (selectedTag === 'New!') return true;
     return post.tag === selectedTag;
   }).sort((a, b) => {
-    if(selectedTag === 'New!') {
+    if (selectedTag === 'New!') {
       return parseTimeAgo(a.timeAgo) - parseTimeAgo(b.timeAgo);
     } return 0;
   })
@@ -64,13 +166,25 @@ const DiscussionScreen = ({ route, navigation }) => {
     }));
   };
 
+  const handleCommentUpdate = (postId, newComment) => {
+  setPosts(currentPosts => currentPosts.map(post => {
+    if (post.id === postId) {
+      return {
+        ...post,
+        comments: [...(post.comments || []), newComment]
+      };
+    }
+    return post;
+  }));
+};
+
   useEffect(() => {
     if (route.params?.newPost) {
       const incomingPost = route.params.newPost;
 
       setPosts((currentPosts) => {
         const isDuplicate = currentPosts.find(p => p.id === incomingPost.id);
-        if(isDuplicate) {
+        if (isDuplicate) {
           return currentPosts;
         }
 
@@ -88,7 +202,6 @@ const DiscussionScreen = ({ route, navigation }) => {
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        {loading && <PostSkeleton />}
         {/* --- Header Section --- */}
         <View style={styles.header}>
           <View style={styles.topRow}>
@@ -175,91 +288,12 @@ const DiscussionScreen = ({ route, navigation }) => {
         {/* --- Main Feed Section --- */}
         <View style={styles.mainSubsection}>
           {filteredPosts.map((post) => (
-            <TouchableOpacity
+            <PostItem
               key={post.id}
-              onPress={() => navigation.navigate('Social', { post: post, onLikeUpdate: handleToggleLike })}
-            >
-              <View key={post.id} style={styles.article}>
-                <View style={styles.articleHeader}>
-                  <View style={styles.authorProfile}>
-                    <TouchableOpacity>
-                      <Image
-                        source={{ uri: post.userImage }}
-                        style={styles.avatarImage}
-                        cachePolicy="memory-disk"
-                        onLoadEnd={() => setLoading(false)}
-                      />
-                    </TouchableOpacity>
-                    <View style={styles.authorInfo}>
-                      <Text style={styles.authorName}>
-                        {post.userName} {post.isVerified &&
-                          <Ionicons name="checkmark-circle" size={16} color="#17CF26" />
-                        }
-                      </Text>
-                      <Text style={styles.timestamp}>{post.timeAgo} •</Text>
-                    </View>
-                  </View>
-                  <TouchableOpacity style={styles.moreIconButton}>
-                    <Text style={{ color: '#64748b' }}>•••</Text>
-                  </TouchableOpacity>
-                </View>
-
-                <Text style={styles.bodyParagraph}>{post.content}</Text>
-
-                {post.postImage && (
-                  <Image
-                    source={{ uri: post.postImage }}
-                    style={styles.contentImage}
-                    cachePolicy="memory-disk"
-                    onLoadEnd={() => setLoading(false)}
-                  />
-                )}
-
-                <View style={styles.articleFooter}>
-                  <View style={styles.reactionGroup}>
-                    <TouchableOpacity
-                      onPress={() => handleToggleLike(post.id)}
-                      style={{ flexDirection: 'row', alignItems: 'center' }}
-                    >
-                      <Ionicons
-                        name={post.isLiked ? "heart" : "heart-outline"}
-                        size={16}
-                        color={post.isLiked ? "#ef4444" : "gray"}
-                      />
-                      <Text style={[styles.statsText, post.isLiked && { color: '#ef4444' }]}>
-                        {post.likes}
-                      </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      onPress={() => navigation.navigate("Social", { post: post, onLikeUpdate: handleToggleLike })}
-                      style={{ flexDirection: 'row', paddingLeft: 5 }}>
-                      <FontAwesome6 name="message" size={16} color="#475569" />
-                      <Text style={styles.reactionIcon}>
-                        {post.comments ? post.comments.length : 0}
-                      </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity style={{ flexDirection: 'row', paddingLeft: 3 }}>
-                      <Ionicons name="share-social" size={16} color="#475569" />
-                    </TouchableOpacity>
-
-                  </View>
-                  <View style={styles.reactionGroup}>
-                    <TouchableOpacity style={styles.iconButton}>
-                      <Ionicons name="bookmark" size={16} color="#475569" />
-                    </TouchableOpacity>
-                  </View>
-                  {post.tag === 'Group Order' && 
-                  <TouchableOpacity
-                    onPress={() => navigation.navigate('GroupCheckout')}
-                    style={{flexDirection: 'row', marginTop: 5 }}
-                  >
-                    <Text style={styles.groupOrderActionText}>
-                        Order With Other</Text>
-                    <Ionicons name="arrow-forward" size={16} color="#17CF26" />
-                  </TouchableOpacity>}
-                </View>
-              </View>
-            </TouchableOpacity>
+              post={post}
+              navigation={navigation}
+              handleToggleLike={handleToggleLike}
+            />
           ))}
 
         </View>

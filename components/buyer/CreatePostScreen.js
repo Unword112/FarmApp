@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
-//import { Video } from 'expo-av';
+import { Video, ResizeMode } from 'expo-av';
 import { Ionicons } from '@expo/vector-icons';
 
 const TAG_OPTIONS = ['Tips', 'Market Trends', 'Pest Control', 'Group Order'];
@@ -32,8 +32,8 @@ const CreatePostScreen = ({ route, navigation }) => {
         'แอปจำเป็นต้องเข้าถึงคลังภาพของคุณเพื่ออัปโหลดรูป/วิดีโอ กรุณาเปิดสิทธิ์ในตั้งค่า',
         [
           { text: 'ยกเลิก', style: 'cancel' },
-          { 
-            text: 'เปิดการตั้งค่า', 
+          {
+            text: 'เปิดการตั้งค่า',
             onPress: () => Linking.openSettings()
           }
         ]
@@ -92,9 +92,18 @@ const CreatePostScreen = ({ route, navigation }) => {
           {mediaUri && (
             <View style={styles.previewContainer}>
               {mediaType === 'video' ? (
-                <Video source={{ uri: mediaUri }} style={styles.previewMedia} useNativeControls resizeMode="cover" />
+                <Video
+                  source={{ uri: mediaUri }}
+                  style={styles.previewMedia}
+                  useNativeControls
+                  resizeMode={ResizeMode.COVER}
+                  isLooping
+                />
               ) : (
-                <Image source={{ uri: mediaUri }} style={styles.previewMedia} />
+                <Image 
+                  source={{ uri: mediaUri }} 
+                  style={styles.previewMedia} 
+                  />
               )}
               <TouchableOpacity style={styles.removeBtn} onPress={() => setMediaUri(null)}><Text style={{ color: '#fff' }}>✕</Text></TouchableOpacity>
             </View>
@@ -104,13 +113,13 @@ const CreatePostScreen = ({ route, navigation }) => {
             <TouchableOpacity style={styles.mediaBtn} onPress={() => pickMedia('video')}><Ionicons name="videocam" size={20} color="#11d432" /><Text style={styles.mediaText}>Video</Text></TouchableOpacity>
           </View>
         </View>
-      {/* 3. หมวดหมู่ Tag ตามดีไซน์ */}
+        {/* 3. หมวดหมู่ Tag ตามดีไซน์ */}
         <View style={styles.tagSection}>
           <View style={styles.tagHeaderRow}>
             <Ionicons name="pricetag" size={18} color="#11d432" />
             <Text style={styles.sectionTitle}>Tag Category</Text>
           </View>
-          
+
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tagScroll}>
             {TAG_OPTIONS.map((tag) => (
               <TouchableOpacity
@@ -166,29 +175,29 @@ const styles = StyleSheet.create({
   tagHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12, paddingHorizontal: 4 },
   sectionTitle: { fontSize: 16, fontWeight: '700', color: '#1e293b' },
   tagScroll: { gap: 10, paddingBottom: 5 },
-  tagBadge: { 
-    paddingHorizontal: 16, 
-    paddingVertical: 8, 
-    borderRadius: 20, 
-    backgroundColor: '#fff', 
-    borderWidth: 1, 
-    borderColor: '#e2e8f0' 
+  tagBadge: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#e2e8f0'
   },
-  tagBadgeActive: { 
+  tagBadgeActive: {
     backgroundColor: '#e7faea',
-    borderColor: '#e7faea' 
+    borderColor: '#e7faea'
   },
   tagText: { color: '#475569', fontWeight: '600' },
-  tagTextActive: { color: '#11d432' }, 
+  tagTextActive: { color: '#11d432' },
 
   // --- Styles สำหรับ Info Box ---
-  infoBox: { 
-    marginTop: 24, 
+  infoBox: {
+    marginTop: 24,
     backgroundColor: '#f3fcf4',
-    padding: 16, 
-    borderRadius: 16, 
-    borderWidth: 1, 
-    borderColor: '#c4f3ce' 
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#c4f3ce'
   },
   infoTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
   infoTitle: { fontSize: 14, fontWeight: '700', color: '#1e293b' },

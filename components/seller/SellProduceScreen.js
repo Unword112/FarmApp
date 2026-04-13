@@ -75,7 +75,7 @@ export default function SellProduceScreen({ navigation }) {
         <View style={{ height: 20 }} />
       </ScrollView>
 
-      <SellerBottomNav active="SellProduce" navigation={navigation} />
+      <SellerBottomNav activeTab="SellProduce" navigation={navigation} />
     </View>
   );
 }

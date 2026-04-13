@@ -103,7 +103,7 @@ export default function SellerHomeScreen({ navigation }) {
         ))}
         <View style={{ height: 16 }} />
       </ScrollView>
-      <SellerBottomNav active="SellerHome" navigation={navigation} />
+      <SellerBottomNav activeTab="SellerHome" navigation={navigation} />
     </View>
   );
 }

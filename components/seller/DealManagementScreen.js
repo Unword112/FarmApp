@@ -100,7 +100,7 @@ export default function DealManagementScreen({ navigation }) {
         <View style={{ height: 16 }} />
       </ScrollView>
 
-      <SellerBottomNav active="DealManagement" navigation={navigation} />
+      <SellerBottomNav activeTab="DealManagement" navigation={navigation} />
     </View>
   );
 }

@@ -85,7 +85,7 @@ export default function LiveSetupScreen({ navigation }) {
         <View style={{ height: 16 }} />
       </ScrollView>
 
-      <SellerBottomNav active="LiveSetup" navigation={navigation} />
+      <SellerBottomNav activeTab="LiveSetup" navigation={navigation} />
     </View>
   );
 }

@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 
 import { Image } from 'expo-image';
+import { Video, ResizeMode } from 'expo-av';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, FontAwesome6 } from '@expo/vector-icons';
 
@@ -18,6 +19,24 @@ const SocialScreen = ({ route, navigation }) => {
   const [loading, setLoading] = useState(true);
 
   const { post, onLikeUpdate } = route?.params || {};
+
+  const [localComments, setLocalComments] = useState(post.comments || []);
+  const [commentText, setCommentText] = useState('');
+
+  const handleSendComment = () => {
+    if (commentText.trim() === '') return;
+
+    const newComment = {
+      id: Date.now().toString(),
+      author: 'John Jidee',
+      avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=John',
+      time: 'Just now',
+      text: commentText
+    };
+
+    setLocalComments([...localComments, newComment]);
+    setCommentText('');
+  };
 
   const [localIsLiked, setLocalIsLiked] = useState(post.isLiked || false);
   const [localLikes, setLocalLikes] = useState(post.likes);
@@ -61,8 +80,17 @@ const SocialScreen = ({ route, navigation }) => {
             </View>
           </View>
           <Text style={styles.postContent}>{post.content}</Text>
-          {post.postImage && (
-            <Image source={{ uri: post.postImage }} style={styles.postImage} />
+          {post.postMedia && (
+            post.mediaType === 'video' ? (
+              <Video
+                source={{ uri: post.postMedia }}
+                style={styles.postImage}
+                useNativeControls
+                resizeMode={ResizeMode.COVER}
+              />
+            ) : (
+              <Image source={{ uri: post.postMedia }} style={styles.postImage} />
+            )
           )}
           <View style={styles.statsRow}>
             <TouchableOpacity
@@ -97,7 +125,7 @@ const SocialScreen = ({ route, navigation }) => {
         {/* Dynamic Comments Section */}
         <View style={styles.commentSection}>
           <Text style={styles.sectionLabel}>Comments</Text>
-          {post.comments && post.comments.map((comment) => (
+          {localComments.map((comment) => (
             <View key={comment.id} style={styles.commentCard}>
               <View style={styles.commentHeader}>
                 <Image
@@ -124,8 +152,13 @@ const SocialScreen = ({ route, navigation }) => {
         <TextInput
           placeholder="Write a comment..."
           style={styles.commentInput}
+          value={commentText}
+          onChangeText={setCommentText}
         />
-        <TouchableOpacity style={styles.sendBtn}>
+        <TouchableOpacity 
+          onPress={handleSendComment}
+          disabled={commentText.trim() === '' }
+          style={styles.sendBtn}>
           <Text style={styles.sendBtnText}>Send</Text>
         </TouchableOpacity>
       </View>
