@@ -4,6 +4,7 @@ import SellerBottomNav from '../shared/SellerBottomNav';
 import { Ionicons } from '@expo/vector-icons';
 import Entypo from '@expo/vector-icons/Entypo';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { useUser } from '../../context/UserContext';
 
 const GREEN = '#4CAF50';
 const GRAY = '#888';
@@ -19,16 +20,18 @@ const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const heights = [30, 60, 100, 70, 50, 40, 20];
 
 export default function SellerHomeScreen({ navigation }) {
+  const { currentUser } = useUser();
+
   return (
     <View style={styles.safe}>
       <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.headerLeft}>
-            <Image source={{ uri: 'https://i.pravatar.cc/150?img=52' }} style={styles.avatar} />
+            <Image source={{ uri: currentUser?.avatar_url || 'https://i.pravatar.cc/150?img=52' }} style={styles.avatar} />
             <View>
               <Text style={styles.greeting}>Welcome back,</Text>
-              <Text style={styles.name}>Farmer John Jidee!</Text>
+              <Text style={styles.name}>Farmer {currentUser?.full_name || 'John Jidee'}!</Text>
             </View>
           </View>
           <TouchableOpacity style={styles.bell}>

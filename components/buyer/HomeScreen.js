@@ -8,9 +8,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 
 import BuyerBottomNav from '../shared/BuyerBottomNav';
-
 import { PostSkeleton } from '../shared/PostSkeleton';
-
+import { useUser } from '../../context/UserContext';
 import {
   VEGETABLE_DATA,
   LIVE_FARM_TOURS,
@@ -24,10 +23,9 @@ const BG = '#F5F5F5';
 
 export default function HomeScreen({ route, navigation }) {
   const [loading, setLoading] = useState(true);
+  const { currentUser } = useUser();
 
-  const user = route?.params?.currentUser || USER_DATA[0]
-
-  console.log(user)
+  const user = currentUser || route?.params?.currentUser || USER_DATA[0];
 
   useEffect(() => {
     VEGETABLE_DATA.slice(0, 5).forEach(item => {
@@ -51,14 +49,14 @@ export default function HomeScreen({ route, navigation }) {
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <Image
-              source={user.avatar}
+              source={user.avatar_url ? { uri: user.avatar_url } : user.avatar}
               style={styles.avatar}
               cachePolicy="memory-disk"
               onLoadEnd={() => setLoading(false)}
             />
             <View>
               <Text style={styles.greeting}>Good morning,</Text>
-              <Text style={styles.name}>Hello, {user.fullName}!</Text>
+              <Text style={styles.name}>Hello, {user.full_name || user.fullName}!</Text>
             </View>
           </View>
           <TouchableOpacity style={styles.bell}>

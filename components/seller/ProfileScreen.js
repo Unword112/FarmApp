@@ -1,11 +1,13 @@
-import React from 'react';
-import { View, Text, Image, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, Image, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
 import SellerBottomNav from '../shared/SellerBottomNav';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import EvilIcons from '@expo/vector-icons/EvilIcons';
 import AntDesign from '@expo/vector-icons/AntDesign';
+import { useUser } from '../../context/UserContext';
+import { supabase } from '../../lib/supabase';
 
 const GREEN = '#4CAF50';
 const GRAY = '#888';
@@ -24,7 +26,59 @@ function SectionCard({ icon, title, children }) {
   );
 }
 
-export default function SellerProfileScreen({ navigation }) {
+export default function SellerProfileScreen({ navigation, route }) {
+  const { currentUser } = useUser();
+  const [user, setUser] = useState(currentUser || route.params?.currentUser || null);
+  const [farm, setFarm] = useState(null);
+  const [sellerProfile, setSellerProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (currentUser?.id) {
+      fetchUser(currentUser.id);
+      fetchFarm(currentUser.id);
+      fetchSellerProfile(currentUser.id);
+    }
+  }, [currentUser]);
+
+  const fetchUser = async (id) => {
+    setLoading(true);
+    const { data, error } = await supabase
+      .from('users')
+      .select('*')
+      .eq('id', id)
+      .single();
+    if (!error && data) setUser(data);
+    setLoading(false);
+  };
+
+  const fetchFarm = async (id) => {
+    const { data, error } = await supabase
+      .from('farms')
+      .select('name, description, location, contact_phone')
+      .eq('seller_id', id)
+      .limit(1)
+      .maybeSingle();
+    if (!error && data) setFarm(data);
+  };
+
+  const fetchSellerProfile = async (id) => {
+    const { data, error } = await supabase
+      .from('seller_profiles')
+      .select('bank_name, bank_account, language, farm_size, preferred_payment')
+      .eq('user_id', id)
+      .maybeSingle();
+    if (!error && data) setSellerProfile(data);
+  };
+
+  if (loading) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+        <ActivityIndicator size="large" color={GREEN} />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.safe}>
       <ScrollView style={styles.scroll} contentContainerStyle={{ paddingBottom: 100 }} showsVerticalScrollIndicator={false}>
@@ -37,7 +91,7 @@ export default function SellerProfileScreen({ navigation }) {
         {/* Toggle */}
         <View style={styles.toggleWrapper}>
           <View style={styles.toggleContainer}>
-            <TouchableOpacity onPress={() => navigation.navigate('BuyerProfile')}>
+            <TouchableOpacity onPress={() => navigation.navigate('BuyerProfile', { currentUser: user })}>
               <Text style={styles.toggleUnselected}>Buyer</Text>
             </TouchableOpacity>
             <View style={styles.toggleSelected}>
@@ -48,9 +102,9 @@ export default function SellerProfileScreen({ navigation }) {
 
         {/* Avatar */}
         <View style={styles.avatarSection}>
-          <Image source={{ uri: 'https://i.pravatar.cc/150?img=52' }} style={styles.avatar} />
-          <Text style={styles.name}>John Jidee</Text>
-          <Text style={styles.phone}>+91 98765 43210</Text>
+          <Image source={{ uri: user?.avatar_url || 'https://i.pravatar.cc/150?img=52' }} style={styles.avatar} />
+          <Text style={styles.name}>{user?.full_name || '-'}</Text>
+          <Text style={styles.phone}>{user?.phone || '-'}</Text>
           <View style={styles.verifiedBadge}>
             <Text style={styles.verifiedText}>Verified Farmer ✓</Text>
           </View>
@@ -63,11 +117,15 @@ export default function SellerProfileScreen({ navigation }) {
         {/* Farm Details */}
         <SectionCard icon={<MaterialCommunityIcons name="bicycle-cargo" size={24} color="#17cf26" />} title="Farm Details">
           <Text style={styles.label}>Farm Name</Text>
-          <Text style={styles.value}>John Chawrai</Text>
+          <Text style={styles.value}>{farm?.name || '-'}</Text>
           <Text style={styles.label}>Location</Text>
-          <Text style={styles.value}>123 Rice Field Lane, Mae Rim District,{'\n'}Chiang Mai, 50180, Thailand</Text>
+          <Text style={styles.value}>{farm?.location || '-'}</Text>
+          <Text style={styles.label}>Description</Text>
+          <Text style={styles.value}>{farm?.description || '-'}</Text>
+          <Text style={styles.label}>Contact Phone</Text>
+          <Text style={styles.value}>{farm?.contact_phone || '-'}</Text>
           <Text style={styles.label}>Land Size</Text>
-          <Text style={styles.value}>12 Acres</Text>
+          <Text style={styles.value}>{sellerProfile?.farm_size || '-'}</Text>
         </SectionCard>
 
         {/* Payment Info */}
@@ -75,10 +133,10 @@ export default function SellerProfileScreen({ navigation }) {
           <Text style={styles.label}>Bank Account</Text>
           <View style={styles.bankRow}>
             <AntDesign name="lock" size={24} color="black" />
-            <Text style={styles.value}>HDFC Bank •••• 8921</Text>
+            <Text style={styles.value}>{sellerProfile?.bank_name && sellerProfile?.bank_account ? `${sellerProfile.bank_name} •••• ${sellerProfile.bank_account.slice(-4)}` : '-'}</Text>
           </View>
-          <Text style={styles.label}>UPI ID</Text>
-          <Text style={styles.value}>bapurao@okhdfcbank</Text>
+          <Text style={styles.label}>วิธีชำระเงิน</Text>
+          <Text style={styles.value}>{sellerProfile?.preferred_payment || '-'}</Text>
           <TouchableOpacity style={styles.outlineBtn}>
             <Text style={styles.outlineBtnText}>Manage Payments</Text>
           </TouchableOpacity>
@@ -97,6 +155,8 @@ export default function SellerProfileScreen({ navigation }) {
         <TouchableOpacity style={styles.logoutBtn} onPress={() => navigation.navigate('Login')}>
           <Text style={styles.logoutText}>Log Out  ↪</Text>
         </TouchableOpacity>
+
+        <Text style={styles.version}>App Version 1.0.0</Text>
       </ScrollView>
       <SellerBottomNav activeTab="SellerProfile" navigation={navigation} />
     </View>
@@ -124,7 +184,6 @@ const styles = StyleSheet.create({
   editBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
   card: { backgroundColor: '#fff', borderRadius: 16, padding: 16, marginVertical: 8, elevation: 2, shadowColor: '#000', shadowOpacity: 0.05 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
-  cardIcon: { fontSize: 22, marginRight: 8 },
   cardIconWrapper: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#e6faea', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   cardTitle: { fontSize: 17, fontWeight: '700', color: '#1A1A1A' },
   label: { fontSize: 12, color: GRAY, marginTop: 10 },
@@ -137,4 +196,5 @@ const styles = StyleSheet.create({
   chevron: { fontSize: 24, color: GRAY },
   logoutBtn: { borderWidth: 1.5, borderColor: BORDER, borderRadius: 30, paddingVertical: 14, alignItems: 'center', marginVertical: 8, backgroundColor: '#fff' },
   logoutText: { color: '#E53935', fontWeight: '700', fontSize: 15 },
+  version: { textAlign: 'center', color: GRAY, fontSize: 12, marginBottom: 16 },
 });
