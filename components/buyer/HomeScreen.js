@@ -10,6 +10,7 @@ import { Image } from 'expo-image';
 import BuyerBottomNav from '../shared/BuyerBottomNav';
 
 import { PostSkeleton } from '../shared/PostSkeleton';
+import { useUser } from '../../context/UserContext';
 
 import {
   VEGETABLE_DATA,
@@ -25,9 +26,13 @@ const BG = '#F5F5F5';
 export default function HomeScreen({ route, navigation }) {
   const [loading, setLoading] = useState(true);
 
-  const user = route?.params?.currentUser || USER_DATA[0]
+  const { currentUser } = useUser();
+  const userDisplay = {
+    fullName: currentUser?.full_name || 'Unkonw',
+    avatar: currentUser?.avatar_url || 'https://api.dicebear.com/7.x/avataaars/svg?seed=Happy',
+  };
 
-  console.log(user)
+  console.log(userDisplay)
 
   useEffect(() => {
     VEGETABLE_DATA.slice(0, 5).forEach(item => {
@@ -39,8 +44,9 @@ export default function HomeScreen({ route, navigation }) {
     RECOMMENDED_FARMS.forEach(farm => {
       if (farm.image) Image.prefetch(farm.image);
     });
-    if (user.avatar) Image.prefetch(user.avatar);
-  }, []);
+    
+    if (userDisplay.avatar) Image.prefetch(userDisplay.avatar);
+  }, [currentUser]);
 
   return (
     <View style={styles.safe}>
@@ -51,14 +57,14 @@ export default function HomeScreen({ route, navigation }) {
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <Image
-              source={user.avatar}
+              source={{ uri: userDisplay.avatar}}
               style={styles.avatar}
               cachePolicy="memory-disk"
               onLoadEnd={() => setLoading(false)}
             />
             <View>
               <Text style={styles.greeting}>Good morning,</Text>
-              <Text style={styles.name}>Hello, {user.fullName}!</Text>
+              <Text style={styles.name}>Hello, {userDisplay.fullName}!</Text>
             </View>
           </View>
           <TouchableOpacity style={styles.bell}>
@@ -151,7 +157,7 @@ export default function HomeScreen({ route, navigation }) {
         ))}
         <View style={{ height: 100 }} />
       </ScrollView>
-      <BuyerBottomNav navigation={navigation} activeTab="Home" currentUser={user} />
+      <BuyerBottomNav navigation={navigation} activeTab="Home" currentUser={currentUser} />
     </View>
   );
 }

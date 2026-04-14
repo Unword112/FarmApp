@@ -86,7 +86,7 @@ const PostItem = ({ post, navigation, handleToggleLike, scrollY }) => {
         <View style={styles.articleFooter}>
           <View style={styles.reactionGroup}>
             <TouchableOpacity
-              onPress={() => handleToggleLike(post.id)}
+              onPress={() => handleToggleLike(post.id, post.likes, post.isLiked)}
               style={{ flexDirection: 'row', alignItems: 'center' }}
             >
               <Ionicons
@@ -136,6 +136,7 @@ const DiscussionScreen = ({ route, navigation }) => {
   const [loading, setLoading] = useState(true);
   const [selectedTag, setSelectedTag] = useState('New!');
   const [scrollY, setScrollY] = useState(0);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const parseTimeAgo = (createdAt) => {
     if (!createdAt) return 'Just now';
@@ -173,10 +174,9 @@ const DiscussionScreen = ({ route, navigation }) => {
     }
   };
 
-  const fetchPosts = async () => {
+  const fetchPosts = async (query = '') => {
     setLoading(true);
-
-    const { data, error } = await supabase
+    let supabaseQuery = supabase
       .from('community_posts')
       .select(`
         *,
@@ -184,6 +184,12 @@ const DiscussionScreen = ({ route, navigation }) => {
         comments (id)
       `)
       .order('created_at', { ascending: false });
+
+    if (query.trim() !== '') {
+      supabaseQuery = supabaseQuery.ilike('content', `%${query}%`);
+    }
+
+    const { data, error } = await supabaseQuery;
 
     if (error) {
       console.error("Fetch Error:", error);
@@ -195,7 +201,7 @@ const DiscussionScreen = ({ route, navigation }) => {
         userName: p.users ? p.users.full_name : 'Unknown User',
         userImage: p.users ? p.users.avatar_url : `https://api.dicebear.com/7.x/avataaars/svg?seed=${p.user_id}`,
         timeAgo: parseTimeAgo(p.created_at), // 
-        commentsCount: p.comments ? p.comments.length : 0 
+        commentsCount: p.comments ? p.comments.length : 0
       }));
       setPosts(formattedData);
     }
@@ -205,14 +211,27 @@ const DiscussionScreen = ({ route, navigation }) => {
   useEffect(() => {
     fetchPosts();
 
-    const subscription = supabase
-      .channel('public:community_posts')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'community_posts' }, () => {
-        fetchPosts();
-      })
-      .subscribe();
+    supabase.removeChannel(supabase.channel('community-updates'));
 
-    return () => supabase.removeChannel(subscription);
+    const communityChannel = supabase
+      .channel('community-updates')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'community_posts' },
+        (payload) => {
+          console.log('Change detected!', payload);
+          fetchPosts();
+        }
+      )
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          console.log('✅ Realtime connected!');
+        }
+      });
+
+    return () => {
+      supabase.removeChannel(communityChannel);
+    };
   }, []);
 
   return (
@@ -239,6 +258,12 @@ const DiscussionScreen = ({ route, navigation }) => {
               style={styles.searchInput}
               placeholder="Search tips, trends, or pests..."
               placeholderTextColor="#94a3b8"
+              value={searchQuery}
+              onChangeText={(text) => {
+                setSearchQuery(text);
+                fetchPosts(text); // ค้นหาทันทีที่พิมพ์
+              }}
+              returnKeyType="search" // เปลี่ยนปุ่มบนคีย์บอร์ดเป็นรูปแว่นขยาย
             />
           </View>
 

@@ -8,20 +8,29 @@ import {
   ScrollView,
   Image,
   Alert,
-  Linking
+  Linking,
+  ActivityIndicator
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { Video, ResizeMode } from 'expo-av';
 import { Ionicons } from '@expo/vector-icons';
+import { supabase } from '../../lib/supabase';
+
+// ✅ 1. Import useUser เข้ามาเพื่อดึงข้อมูลคนล็อกอิน
+import { useUser } from '../../context/UserContext'; 
 
 const TAG_OPTIONS = ['Tips', 'Market Trends', 'Pest Control', 'Group Order'];
 
 const CreatePostScreen = ({ route, navigation }) => {
+  // ✅ 2. ดึง currentUser ออกมาจาก Context
+  const { currentUser } = useUser(); 
+
   const [postText, setPostText] = useState("");
   const [mediaUri, setMediaUri] = useState(null);
   const [mediaType, setMediaType] = useState(null);
   const [selectedTag, setSelectedTag] = useState(TAG_OPTIONS[0]);
+  const [isPosting, setIsPosting] = useState(false);
 
   const pickMedia = async (type) => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -32,10 +41,7 @@ const CreatePostScreen = ({ route, navigation }) => {
         'แอปจำเป็นต้องเข้าถึงคลังภาพของคุณเพื่ออัปโหลดรูป/วิดีโอ กรุณาเปิดสิทธิ์ในตั้งค่า',
         [
           { text: 'ยกเลิก', style: 'cancel' },
-          {
-            text: 'เปิดการตั้งค่า',
-            onPress: () => Linking.openSettings()
-          }
+          { text: 'เปิดการตั้งค่า', onPress: () => Linking.openSettings() }
         ]
       );
       return;
@@ -44,39 +50,105 @@ const CreatePostScreen = ({ route, navigation }) => {
     let result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: type === 'video' ? ImagePicker.MediaTypeOptions.Videos : ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
-      quality: 1,
+      quality: 0.7, 
     });
+    
     if (!result.canceled) {
       setMediaUri(result.assets[0].uri);
       setMediaType(result.assets[0].type);
     }
   };
 
-  const handlePost = () => {
+  const handlePost = async () => {
     if (postText.trim() === "" && !mediaUri) return;
-    const newPostData = {
-      id: Date.now().toString(),
-      userName: 'John Jidee',
-      userImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=John',
-      timeAgo: 'Just now',
-      content: postText,
-      postMedia: mediaUri,
-      mediaType: mediaType,
-      likes: 0,
-      isLiked: false,
-      tag: selectedTag,
-      comments: []
-    };
-    navigation.navigate('Discussion', { newPost: newPostData });
+    
+    // ✅ 3. เช็คก่อนว่ามีข้อมูลผู้ใช้ที่ล็อกอินอยู่ไหม
+    if (!currentUser || !currentUser.id) {
+      Alert.alert('แจ้งเตือน', 'กรุณาเข้าสู่ระบบก่อนทำการโพสต์');
+      return;
+    }
+
+    setIsPosting(true); 
+    let publicMediaUrl = null;
+
+    if (mediaUri) {
+      try {
+        const response = await fetch(mediaUri);
+        const blob = await response.blob();
+
+        const fileExt = mediaUri.split('.').pop() || (mediaType === 'video' ? 'mp4' : 'jpg');
+        const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
+        const fileContentType = mediaType === 'video' ? 'video/mp4' : 'image/jpeg';
+
+        const { error: uploadError } = await supabase.storage
+          .from('post-media')
+          .upload(fileName, blob, {
+            contentType: fileContentType,
+          });
+
+        if (uploadError) {
+          console.error("Upload Error:", uploadError);
+          Alert.alert('อัปโหลดไฟล์ไม่สำเร็จ', uploadError.message);
+          setIsPosting(false);
+          return;
+        }
+
+        const { data: publicUrlData } = supabase.storage
+          .from('post-media')
+          .getPublicUrl(fileName);
+
+        publicMediaUrl = publicUrlData.publicUrl;
+
+      } catch (error) {
+        console.error("Processing Error:", error);
+        Alert.alert('เกิดข้อผิดพลาด', 'ไม่สามารถเตรียมไฟล์เพื่ออัปโหลดได้');
+        setIsPosting(false);
+        return;
+      }
+    }
+
+    // ✅ 4. ใช้ ID ของผู้ใช้จริงจาก Context
+    const { error: insertError } = await supabase
+      .from('community_posts')
+      .insert([
+        {
+          content: postText,
+          tag: selectedTag,
+          media_url: publicMediaUrl, 
+          media_type: mediaType || 'image',
+          user_id: currentUser.id, // 👈 ดึง id มาใช้ตรงๆ เลย
+          likes: 0
+        }
+      ]);
+
+    setIsPosting(false); 
+
+    if (!insertError) {
+      navigation.navigate('Discussion');
+    } else {
+      console.error("Insert Error:", insertError);
+      Alert.alert('ไม่สามารถโพสต์ได้', insertError.message);
+    }
   };
 
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}><Ionicons name="close" size={28} color="#64748b" /></TouchableOpacity>
+        <TouchableOpacity onPress={() => navigation.goBack()} disabled={isPosting}>
+          <Ionicons name="close" size={28} color="#64748b" />
+        </TouchableOpacity>
         <Text style={styles.headerTitle}>Create Post</Text>
-        <TouchableOpacity style={styles.postButton} onPress={handlePost}>
-          <Text style={styles.postButtonText}>Post</Text>
+        
+        <TouchableOpacity 
+          style={[styles.postButton, isPosting && { backgroundColor: '#94a3b8' }]} 
+          onPress={handlePost}
+          disabled={isPosting} 
+        >
+          {isPosting ? (
+            <ActivityIndicator size="small" color="#ffffff" />
+          ) : (
+            <Text style={styles.postButtonText}>Post</Text>
+          )}
         </TouchableOpacity>
       </View>
 
@@ -88,6 +160,7 @@ const CreatePostScreen = ({ route, navigation }) => {
             multiline
             value={postText}
             onChangeText={setPostText}
+            editable={!isPosting} 
           />
           {mediaUri && (
             <View style={styles.previewContainer}>
@@ -103,17 +176,27 @@ const CreatePostScreen = ({ route, navigation }) => {
                 <Image 
                   source={{ uri: mediaUri }} 
                   style={styles.previewMedia} 
-                  />
+                />
               )}
-              <TouchableOpacity style={styles.removeBtn} onPress={() => setMediaUri(null)}><Text style={{ color: '#fff' }}>✕</Text></TouchableOpacity>
+              {!isPosting && (
+                <TouchableOpacity style={styles.removeBtn} onPress={() => setMediaUri(null)}>
+                  <Text style={{ color: '#fff' }}>✕</Text>
+                </TouchableOpacity>
+              )}
             </View>
           )}
           <View style={styles.mediaRow}>
-            <TouchableOpacity style={styles.mediaBtn} onPress={() => pickMedia('image')}><Ionicons name="image" size={20} color="#11d432" /><Text style={styles.mediaText}>Photo</Text></TouchableOpacity>
-            <TouchableOpacity style={styles.mediaBtn} onPress={() => pickMedia('video')}><Ionicons name="videocam" size={20} color="#11d432" /><Text style={styles.mediaText}>Video</Text></TouchableOpacity>
+            <TouchableOpacity style={styles.mediaBtn} onPress={() => pickMedia('image')} disabled={isPosting}>
+              <Ionicons name="image" size={20} color={isPosting ? "#94a3b8" : "#11d432"} />
+              <Text style={[styles.mediaText, isPosting && { color: '#94a3b8' }]}>Photo</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.mediaBtn} onPress={() => pickMedia('video')} disabled={isPosting}>
+              <Ionicons name="videocam" size={20} color={isPosting ? "#94a3b8" : "#11d432"} />
+              <Text style={[styles.mediaText, isPosting && { color: '#94a3b8' }]}>Video</Text>
+            </TouchableOpacity>
           </View>
         </View>
-        {/* 3. หมวดหมู่ Tag ตามดีไซน์ */}
+        
         <View style={styles.tagSection}>
           <View style={styles.tagHeaderRow}>
             <Ionicons name="pricetag" size={18} color="#11d432" />
@@ -124,24 +207,16 @@ const CreatePostScreen = ({ route, navigation }) => {
             {TAG_OPTIONS.map((tag) => (
               <TouchableOpacity
                 key={tag}
-                style={[
-                  styles.tagBadge,
-                  selectedTag === tag && styles.tagBadgeActive // เปลี่ยนสีถ้าถูกเลือก
-                ]}
+                style={[styles.tagBadge, selectedTag === tag && styles.tagBadgeActive]}
                 onPress={() => setSelectedTag(tag)}
+                disabled={isPosting}
               >
-                <Text style={[
-                  styles.tagText,
-                  selectedTag === tag && styles.tagTextActive
-                ]}>
-                  {tag}
-                </Text>
+                <Text style={[styles.tagText, selectedTag === tag && styles.tagTextActive]}>{tag}</Text>
               </TouchableOpacity>
             ))}
           </ScrollView>
         </View>
 
-        {/* 4. กล่องแนะนำด้านล่าง */}
         <View style={styles.infoBox}>
           <View style={styles.infoTitleRow}>
             <Ionicons name="information-circle" size={20} color="#11d432" />
@@ -175,30 +250,11 @@ const styles = StyleSheet.create({
   tagHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12, paddingHorizontal: 4 },
   sectionTitle: { fontSize: 16, fontWeight: '700', color: '#1e293b' },
   tagScroll: { gap: 10, paddingBottom: 5 },
-  tagBadge: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#e2e8f0'
-  },
-  tagBadgeActive: {
-    backgroundColor: '#e7faea',
-    borderColor: '#e7faea'
-  },
+  tagBadge: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, backgroundColor: '#fff', borderWidth: 1, borderColor: '#e2e8f0' },
+  tagBadgeActive: { backgroundColor: '#e7faea', borderColor: '#e7faea' },
   tagText: { color: '#475569', fontWeight: '600' },
   tagTextActive: { color: '#11d432' },
-
-  // --- Styles สำหรับ Info Box ---
-  infoBox: {
-    marginTop: 24,
-    backgroundColor: '#f3fcf4',
-    padding: 16,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#c4f3ce'
-  },
+  infoBox: { marginTop: 24, backgroundColor: '#f3fcf4', padding: 16, borderRadius: 16, borderWidth: 1, borderColor: '#c4f3ce' },
   infoTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
   infoTitle: { fontSize: 14, fontWeight: '700', color: '#1e293b' },
   infoDesc: { fontSize: 13, color: '#475569', lineHeight: 20, paddingLeft: 28 },

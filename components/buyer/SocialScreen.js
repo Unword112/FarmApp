@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   StyleSheet,
   Text,
@@ -6,6 +6,8 @@ import {
   ScrollView,
   TextInput,
   TouchableOpacity,
+  ActivityIndicator,
+  Alert
 } from 'react-native';
 
 import { Image } from 'expo-image';
@@ -13,69 +15,142 @@ import { Video, ResizeMode } from 'expo-av';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, FontAwesome6 } from '@expo/vector-icons';
 
+import { supabase } from '../../lib/supabase';
+import { useUser } from '../../context/UserContext';
 import { PostSkeleton } from '../shared/PostSkeleton';
 
 const SocialScreen = ({ route, navigation }) => {
-  const [loading, setLoading] = useState(true);
-
+  const { currentUser } = useUser();
   const { post, onLikeUpdate } = route?.params || {};
 
-  const [localComments, setLocalComments] = useState(post.comments || []);
+  const [loading, setLoading] = useState(true);
+  const [localComments, setLocalComments] = useState([]);
   const [commentText, setCommentText] = useState('');
-
-  const handleSendComment = () => {
-    if (commentText.trim() === '') return;
-
-    const newComment = {
-      id: Date.now().toString(),
-      author: 'John Jidee',
-      avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=John',
-      time: 'Just now',
-      text: commentText
-    };
-
-    setLocalComments([...localComments, newComment]);
-    setCommentText('');
-  };
+  const [isSending, setIsSending] = useState(false);
 
   const [localIsLiked, setLocalIsLiked] = useState(post.isLiked || false);
-  const [localLikes, setLocalLikes] = useState(post.likes);
+  const [localLikes, setLocalLikes] = useState(post.likes || 0);
 
-  const handleLikePress = () => {
+  const fetchComments = async () => {
+    const { data, error } = await supabase
+      .from('comments')
+      .select(`
+        *,
+        users (full_name, avatar_url)
+      `)
+      .eq('post_id', post.id)
+      .order('created_at', { ascending: true }); // เรียงจากเก่าไปใหม่ตามลำดับการคุย
 
+    if (error) {
+      console.error("Fetch Comments Error:", error);
+    } else {
+      const formattedComments = data.map(c => ({
+        id: c.id,
+        text: c.text,
+        author: c.users ? c.users.full_name : 'Unknown',
+        avatar: c.users ? c.users.avatar_url : `https://api.dicebear.com/7.x/avataaars/svg?seed=${c.user_id}`,
+        time: new Date(c.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      }));
+      setLocalComments(formattedComments);
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    fetchComments();
+
+    const commentSubscription = supabase
+      .channel(`comments-${post.id}`)
+      .on(
+        'postgres_changes',
+        { 
+          event: 'INSERT', 
+          schema: 'public', 
+          table: 'comments', 
+          filter: `post_id=eq.${post.id}` 
+        },
+        () => {
+          fetchComments();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(commentSubscription);
+    };
+  }, [post.id]);
+
+ const handleSendComment = async () => {
+    if (commentText.trim() === '' || isSending) return;
+
+    if (!currentUser) {
+      Alert.alert('แจ้งเตือน', 'กรุณาเข้าสู่ระบบก่อนแสดงความคิดเห็น');
+      return;
+    }
+
+    setIsSending(true);
+    const { error } = await supabase
+      .from('comments')
+      .insert([
+        {
+          post_id: post.id,
+          user_id: currentUser.id,
+          text: commentText.trim(),
+        }
+      ]);
+
+    if (error) {
+      console.error("Insert Comment Error:", error);
+      Alert.alert('ผิดพลาด', 'ไม่สามารถส่งข้อความได้');
+    } else {
+      setCommentText('');
+      fetchComments(); 
+    }
+    setIsSending(false);
+  };
+
+  const handleLikePress = async () => {
     const newLikedState = !localIsLiked;
-    setLocalIsLiked(newLikedState);
-    setLocalLikes(newLikedState ? localLikes + 1 : localLikes - 1);
+    const newLikesCount = newLikedState ? localLikes + 1 : localLikes - 1;
 
-    if (onLikeUpdate) {
-      onLikeUpdate(post.id);
+    setLocalIsLiked(newLikedState);
+    setLocalLikes(newLikesCount);
+
+    const { error } = await supabase
+      .from('community_posts')
+      .update({ likes: newLikesCount })
+      .eq('id', post.id);
+
+    if (error) {
+      setLocalIsLiked(!newLikedState);
+      setLocalLikes(localLikes);
+    } else if (onLikeUpdate) {
+      onLikeUpdate(post.id, newLikesCount, newLikedState);
     }
   };
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Header Navigation */}
+      {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Text style={styles.backIcon}>← Back</Text>
+          <Ionicons name="chevron-back" size={24} color="#17CF26" />
+          <Text style={styles.backIcon}>Back</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Post Detail</Text>
         <View style={{ width: 60 }} />
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        {loading && <PostSkeleton />}
         {/* Main Post Section */}
         <View style={styles.mainPost}>
           <View style={styles.authorRow}>
             <Image
               source={{ uri: post.userImage }}
               style={styles.avatar}
-              cachePolicy="memory-disk"
-              onLoadEnd={() => setLoading(false)}
             />
             <View>
-              <Text style={styles.authorName}>{post.userName} {post.isVerified && '✅'}</Text>
+              <Text style={styles.authorName}>{post.userName} {post.isVerified && <Ionicons name="checkmark-circle" size={14} color="#17CF26" />}</Text>
               <Text style={styles.timeText}>{post.timeAgo}</Text>
             </View>
           </View>
@@ -87,16 +162,14 @@ const SocialScreen = ({ route, navigation }) => {
                 style={styles.postImage}
                 useNativeControls
                 resizeMode={ResizeMode.COVER}
+                isMuted={false}
               />
             ) : (
-              <Image source={{ uri: post.postMedia }} style={styles.postImage} />
+              <Image source={{ uri: post.postMedia }} style={styles.postImage} contentFit="cover" />
             )
           )}
           <View style={styles.statsRow}>
-            <TouchableOpacity
-              onPress={handleLikePress}
-              style={{ flexDirection: 'row', alignItems: 'center' }}
-            >
+            <TouchableOpacity onPress={handleLikePress} style={styles.statItem}>
               <Ionicons
                 name={localIsLiked ? "heart" : "heart-outline"}
                 size={20}
@@ -106,60 +179,52 @@ const SocialScreen = ({ route, navigation }) => {
                 {localLikes} Likes
               </Text>
             </TouchableOpacity>
-            <TouchableOpacity style={{ flexDirection: 'row', marginTop: 3 }}>
+            <View style={styles.statItem}>
               <FontAwesome6 name="message" size={16} color="gray" />
-              <Text style={styles.statsText}>{post.comments ? post.comments.length : 0} Comments</Text>
-            </TouchableOpacity>
-            {post.tag === 'Group Order' &&
-              <TouchableOpacity
-                onPress={() => navigation.navigate('GroupCheckout')}
-                style={{ flexDirection: 'row', marginTop: 3, marginLeft: 20 }}
-              >
-                <Text style={styles.groupOrderActionText}>
-                  Order With Other</Text>
-                <Ionicons name="arrow-forward" size={16} color="#17CF26" />
-              </TouchableOpacity>}
+              <Text style={styles.statsText}>{localComments.length} Comments</Text>
+            </View>
           </View>
         </View>
 
-        {/* Dynamic Comments Section */}
+        {/* Comments Section */}
         <View style={styles.commentSection}>
-          <Text style={styles.sectionLabel}>Comments</Text>
-          {localComments.map((comment) => (
-            <View key={comment.id} style={styles.commentCard}>
-              <View style={styles.commentHeader}>
-                <Image
-                  source={{ uri: comment.avatar }}
-                  style={styles.commentAvatar}
-                />
-                <View style={styles.commentMeta}>
-                  <Text style={styles.commentAuthor}>{comment.author}</Text>
-                  <Text style={styles.commentTime}>{comment.time}</Text>
+          <Text style={styles.sectionLabel}>Comments ({localComments.length})</Text>
+          
+          {loading ? (
+            <ActivityIndicator color="#17CF26" style={{ marginTop: 20 }} />
+          ) : localComments.length > 0 ? (
+            localComments.map((comment) => (
+              <View key={comment.id} style={styles.commentCard}>
+                <View style={styles.commentHeader}>
+                  <Image source={{ uri: comment.avatar }} style={styles.commentAvatar} />
+                  <View style={styles.commentMeta}>
+                    <Text style={styles.commentAuthor}>{comment.author}</Text>
+                    <Text style={styles.commentTime}>{comment.time}</Text>
+                  </View>
                 </View>
+                <Text style={styles.commentText}>{comment.text}</Text>
               </View>
-              <Text style={styles.commentText}>{comment.text}</Text>
-              <View style={styles.commentActions}>
-                <TouchableOpacity><Text style={styles.actionText}>Like</Text></TouchableOpacity>
-                <TouchableOpacity><Text style={styles.actionText}>Reply</Text></TouchableOpacity>
-              </View>
-            </View>
-          ))}
+            ))
+          ) : (
+            <Text style={styles.noComments}>No comments yet. Be the first!</Text>
+          )}
         </View>
       </ScrollView>
 
-      {/* Input Field at Bottom */}
+      {/* Input Field */}
       <View style={styles.inputWrapper}>
         <TextInput
           placeholder="Write a comment..."
           style={styles.commentInput}
           value={commentText}
           onChangeText={setCommentText}
+          multiline
         />
         <TouchableOpacity 
           onPress={handleSendComment}
-          disabled={commentText.trim() === '' }
-          style={styles.sendBtn}>
-          <Text style={styles.sendBtnText}>Send</Text>
+          disabled={commentText.trim() === '' || isSending}
+          style={[styles.sendBtn, (commentText.trim() === '' || isSending) && { opacity: 0.5 }]}>
+          {isSending ? <ActivityIndicator size="small" color="#fff" /> : <Text style={styles.sendBtnText}>Send</Text>}
         </TouchableOpacity>
       </View>
     </SafeAreaView>
