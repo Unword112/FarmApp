@@ -7,11 +7,11 @@ const GRAY = '#888';
 const BORDER = '#E0E0E0';
 
 const NAV_ITEMS = [
-  { label: 'SellerHome', iconName: 'home-outline', activeIcon: 'home', route: 'SellerHome' },
-  { label: 'LiveSetup', iconName: 'radio-outline', activeIcon: 'radio', route: 'LiveSetup' },
-  { label: 'SellProduce', iconName: 'pricetag-outline', activeIcon: 'pricetag', route: 'SellProduce', isCenter: true },
+  { label: 'Home', iconName: 'home-outline', activeIcon: 'home', route: 'SellerHome' },
+  { label: 'Live', iconName: 'radio-outline', activeIcon: 'radio', route: 'LiveSetup' },
+  { label: 'Sell', iconName: 'pricetag-outline', activeIcon: 'pricetag', route: 'SellProduce', isCenter: true },
   { label: 'DealManagement', iconName: 'receipt-outline', activeIcon: 'receipt', route: 'DealManagement' },
-  { label: 'SellerProfile', iconName: 'person-outline', activeIcon: 'person', route: 'SellerProfile' },
+  { label: 'Profile', iconName: 'person-outline', activeIcon: 'person', route: 'SellerProfile' },
 ];
 
 export default function SellerBottomNav({ activeTab, navigation }) {
@@ -20,7 +20,7 @@ export default function SellerBottomNav({ activeTab, navigation }) {
       <View style={styles.bar}>
         {NAV_ITEMS.map((item) => {
           if (item.isCenter) return <View key={item.label} style={{ width: 75 }} />;
-          const isActive = activeTab === item.label;
+          const isActive = activeTab === item.route;
           return (
             <TouchableOpacity key={item.label} style={styles.navItem} onPress={() => navigation.navigate(item.route)}>
               <Ionicons name={isActive ? item.activeIcon : item.iconName} size={24} color={isActive ? '#17cf26' : '#94a3b8'} />
@@ -46,7 +46,7 @@ const styles = StyleSheet.create({
   wrapper: { position: 'absolute', bottom: 0, width: '100%', alignItems: 'center' },
   bar: { width: '100%', height: 70, backgroundColor: '#fff', flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', borderTopWidth: 1, borderTopColor: '#f1f5f9', elevation: 20, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 10 },
   navItem: { flex: 1, alignItems: 'center' },
-  navLabel: { fontSize: 10, fontWeight: 'bold', color: '#94a3b8', marginTop: 4 },
+  navLabel: { fontSize: 8, fontWeight: 'bold', color: '#94a3b8', marginTop: 4 },
   activeLabel: { color: '#17cf26', fontWeight: '700' },
   sellBtn: { position: 'absolute', top: -30, alignItems: 'center', zIndex: 10 },
   marketCircle: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#17cf26', justifyContent: 'center', alignItems: 'center', elevation: 8 },
