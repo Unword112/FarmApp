@@ -232,6 +232,7 @@ const DiscussionScreen = ({ route, navigation }) => {
     return () => {
       supabase.removeChannel(communityChannel);
     };
+
   }, []);
 
   return (
@@ -464,4 +465,8 @@ const styles = StyleSheet.create({
   fabText: { fontSize: 24 },
 });
 
+<<<<<<< HEAD
 export default DiscussionScreen;
+=======
+export default DiscussionScreen;
+>>>>>>> bef238f5363509b957daa0c492b29fca9aa6d74d

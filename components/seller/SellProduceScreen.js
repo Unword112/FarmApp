@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Modal } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Modal, Image } from 'react-native';
 import SellerBottomNav from '../shared/SellerBottomNav';
 import AntDesign from '@expo/vector-icons/AntDesign';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import * as ImagePicker from 'expo-image-picker';
 
 const GREEN = '#4CAF50';
 const GRAY = '#888';
@@ -19,6 +20,24 @@ export default function SellProduceScreen({ navigation }) {
   const [selectedDiscount, setSelectedDiscount] = useState(null);
   const [customDiscount, setCustomDiscount] = useState('');
   const [showCustomModal, setShowCustomModal] = useState(false);
+  const [imageUri, setImageUri] = useState(null);
+
+  const pickImage = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      alert('จำเป็นต้องอนุญาตการเข้าถึงรูปภาพ');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [4, 3],
+      quality: 0.8,
+    });
+    if (!result.canceled) {
+      setImageUri(result.assets[0].uri);
+    }
+  };
 
   return (
     <View style={styles.safe}>
@@ -132,14 +151,20 @@ export default function SellProduceScreen({ navigation }) {
         </Modal>
 
         {/* Drop Photo */}
-        <View style={styles.dropBox}>
+        <TouchableOpacity style={styles.dropBox} onPress={pickImage}>
           <View style={styles.dropInner}>
-            <View style={styles.dropIconCircle}>
-              <AntDesign name="download" size={24} color="white" />
-            </View>
-            <Text style={styles.dropLabel}>Drop Photo</Text>
+            {imageUri ? (
+              <Image source={{ uri: imageUri }} style={styles.dropImage} />
+            ) : (
+              <>
+                <View style={styles.dropIconCircle}>
+                  <AntDesign name="download" size={24} color="white" />
+                </View>
+                <Text style={styles.dropLabel}>แตะเพื่อเลือกรูป</Text>
+              </>
+            )}
           </View>
-        </View>
+        </TouchableOpacity>
 
         {/* Submit */}
         <TouchableOpacity style={styles.submitBtn} onPress={() => navigation.navigate('SaleConfirmed')}>
@@ -171,6 +196,7 @@ const styles = StyleSheet.create({
   dropIconCircle: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#333', alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
   dropIcon: { fontSize: 28, color: '#fff' },
   dropLabel: { fontSize: 15, color: '#444', fontWeight: '500' },
+  dropImage: { width: '100%', height: 140, borderRadius: 12, resizeMode: 'cover' },
   submitBtn: { backgroundColor: GREEN, borderRadius: 30, paddingVertical: 16, alignItems: 'center', marginBottom: 10 },
   submitBtnText: { color: '#fff', fontWeight: '700', fontSize: 16 },
   secureNote: { textAlign: 'center', color: GRAY, fontSize: 13 },

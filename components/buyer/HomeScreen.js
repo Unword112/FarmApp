@@ -8,7 +8,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 
 import BuyerBottomNav from '../shared/BuyerBottomNav';
-
 import { PostSkeleton } from '../shared/PostSkeleton';
 import { useUser } from '../../context/UserContext';
 
@@ -25,8 +24,8 @@ const BG = '#F5F5F5';
 
 export default function HomeScreen({ route, navigation }) {
   const [loading, setLoading] = useState(true);
-
   const { currentUser } = useUser();
+
   const userDisplay = {
     fullName: currentUser?.full_name || 'Unkonw',
     avatar: currentUser?.avatar_url || 'https://api.dicebear.com/7.x/avataaars/svg?seed=Happy',
@@ -58,6 +57,7 @@ export default function HomeScreen({ route, navigation }) {
           <View style={styles.headerLeft}>
             <Image
               source={{ uri: userDisplay.avatar}}
+
               style={styles.avatar}
               cachePolicy="memory-disk"
               onLoadEnd={() => setLoading(false)}
@@ -65,6 +65,7 @@ export default function HomeScreen({ route, navigation }) {
             <View>
               <Text style={styles.greeting}>Good morning,</Text>
               <Text style={styles.name}>Hello, {userDisplay.fullName}!</Text>
+
             </View>
           </View>
           <TouchableOpacity style={styles.bell}>
