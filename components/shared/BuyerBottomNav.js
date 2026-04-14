@@ -40,7 +40,7 @@ const styles = StyleSheet.create({
   wrapper: { position: 'absolute', bottom: 0, width: '100%', alignItems: 'center' },
   bar: { width: '100%', height: 70, backgroundColor: '#fff', flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', borderTopWidth: 1, borderTopColor: '#f1f5f9', elevation: 20, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 10 },
   navItem: { flex: 1, alignItems: 'center' },
-  navLabel: { fontSize: 10, fontWeight: 'bold', color: '#94a3b8', marginTop: 4 },
+  navLabel: { fontSize: 8, fontWeight: 'bold', color: '#94a3b8', marginTop: 4 },
   activeLabel: { color: '#17cf26', fontWeight: '700' },
   marketBtn: { position: 'absolute', top: -30, alignItems: 'center', zIndex: 10 },
   marketCircle: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#17cf26', justifyContent: 'center', alignItems: 'center', elevation: 8 },

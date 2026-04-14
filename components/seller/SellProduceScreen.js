@@ -1,9 +1,13 @@
-import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Modal, Image } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Modal, Image, Alert, ActivityIndicator } from 'react-native';
 import SellerBottomNav from '../shared/SellerBottomNav';
 import AntDesign from '@expo/vector-icons/AntDesign';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import * as ImagePicker from 'expo-image-picker';
+import * as FileSystem from 'expo-file-system/legacy';
+import { decode } from 'base64-arraybuffer';
+import { useUser } from '../../context/UserContext';
+import { supabase } from '../../lib/supabase';
 
 const GREEN = '#4CAF50';
 const GRAY = '#888';
@@ -12,20 +16,37 @@ const BG = '#F5F5F5';
 const DISCOUNT_OPTIONS = [5, 10, 15, 20];
 
 export default function SellProduceScreen({ navigation }) {
+  const { currentUser } = useUser();
   const [vegType, setVegType] = useState('');
   const [qty, setQty] = useState('');
   const [harvestDate, setHarvestDate] = useState('');
-  const [price, setPrice] = useState('0.00');
+  const [price, setPrice] = useState('');
+  const [description, setDescription] = useState('');
   const [applyGroupOrder, setApplyGroupOrder] = useState(false);
   const [selectedDiscount, setSelectedDiscount] = useState(null);
   const [customDiscount, setCustomDiscount] = useState('');
   const [showCustomModal, setShowCustomModal] = useState(false);
   const [imageUri, setImageUri] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [farmId, setFarmId] = useState(null);
+
+  useEffect(() => {
+    if (currentUser?.id) fetchFarmId(currentUser.id);
+  }, [currentUser]);
+
+  const fetchFarmId = async (userId) => {
+    const { data } = await supabase
+      .from('farms')
+      .select('id')
+      .eq('seller_id', userId)
+      .maybeSingle();
+    if (data) setFarmId(data.id);
+  };
 
   const pickImage = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
-      alert('จำเป็นต้องอนุญาตการเข้าถึงรูปภาพ');
+      Alert.alert('แจ้งเตือน', 'จำเป็นต้องอนุญาตการเข้าถึงรูปภาพ');
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -34,8 +55,68 @@ export default function SellProduceScreen({ navigation }) {
       aspect: [4, 3],
       quality: 0.8,
     });
-    if (!result.canceled) {
-      setImageUri(result.assets[0].uri);
+    if (!result.canceled) setImageUri(result.assets[0].uri);
+  };
+
+  const handleSubmit = async () => {
+    if (!vegType.trim() || !price || !qty) {
+      Alert.alert('แจ้งเตือน', 'กรุณากรอกชื่อสินค้า ราคา และปริมาณ');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      let imageUrl = null;
+      if (imageUri) {
+        const ext = imageUri.split('.').pop().split('?')[0] || 'jpg';
+        const fileName = `${currentUser.id}_${Date.now()}.${ext}`;
+        const base64 = await FileSystem.readAsStringAsync(imageUri, {
+          encoding: 'base64',
+        });
+        console.log('uploading...', fileName);
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from('product-images')
+          .upload(fileName, decode(base64), { contentType: `image/${ext}` });
+        console.log('upload result:', JSON.stringify(uploadData), JSON.stringify(uploadError));
+        if (!uploadError) {
+          const { data: urlData } = supabase.storage
+            .from('product-images')
+            .getPublicUrl(fileName);
+          imageUrl = urlData.publicUrl;
+          console.log('image url:', imageUrl);
+        }
+      }
+
+      const discountValue = selectedDiscount === 'custom'
+        ? parseFloat(customDiscount) || 0
+        : selectedDiscount || 0;
+
+      const { error } = await supabase.from('products').insert({
+        farm_id: farmId,
+        name: vegType.trim(),
+        description: description.trim(),
+        price: parseFloat(price),
+        price_unit: 'kg',
+        category: 'Vegetables',
+        image_url: imageUrl,
+        quantity: parseFloat(qty),
+        harvest_date: harvestDate || null,
+        is_group_order: applyGroupOrder,
+        discount_percent: discountValue,
+        is_active: true,
+      });
+
+      if (error) throw error;
+      navigation.navigate('SaleConfirmed', {
+        name: vegType.trim(),
+        qty,
+        price,
+        imageUri,
+        harvestDate,
+      });
+    } catch (err) {
+      Alert.alert('เกิดข้อผิดพลาด', err.message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -80,6 +161,12 @@ export default function SellProduceScreen({ navigation }) {
         <Text style={styles.label}>Price per kg</Text>
         <View style={styles.inputBox}>
           <TextInput placeholder="0.00" placeholderTextColor={GRAY} value={price} onChangeText={setPrice} keyboardType="decimal-pad" style={styles.input} />
+        </View>
+
+        {/* Description */}
+        <Text style={styles.label}>Description</Text>
+        <View style={styles.inputBox}>
+          <TextInput placeholder="รายละเอียดสินค้า" placeholderTextColor={GRAY} value={description} onChangeText={setDescription} style={styles.input} />
         </View>
 
         {/* Apply Group Order */}
@@ -167,8 +254,11 @@ export default function SellProduceScreen({ navigation }) {
         </TouchableOpacity>
 
         {/* Submit */}
-        <TouchableOpacity style={styles.submitBtn} onPress={() => navigation.navigate('SaleConfirmed')}>
-          <Text style={styles.submitBtnText}>List Produce for Sale  →</Text>
+        <TouchableOpacity style={styles.submitBtn} onPress={handleSubmit} disabled={submitting}>
+          {submitting
+            ? <ActivityIndicator color="#fff" />
+            : <Text style={styles.submitBtnText}>List Produce for Sale  →</Text>
+          }
         </TouchableOpacity>
         <Text style={styles.secureNote}>  Secure transaction guaranteed</Text>
 
