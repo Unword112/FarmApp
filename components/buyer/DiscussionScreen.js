@@ -15,7 +15,7 @@ import { Ionicons, FontAwesome6 } from '@expo/vector-icons';
 
 import BottomNavBarBuyer from '../shared/BuyerBottomNav';
 
-import { COMMUNITY_POSTS } from '../../data';
+import { supabase } from '../../lib/supabase';
 import { PostSkeleton } from '../shared/PostSkeleton';
 
 const PostItem = ({ post, navigation, handleToggleLike, scrollY }) => {
@@ -70,13 +70,13 @@ const PostItem = ({ post, navigation, handleToggleLike, scrollY }) => {
                 isLooping
                 shouldPlay={shouldPlay}
                 isMuted={true}
-                onLoad={() => setIsMediaLoading(false)} 
+                onLoad={() => setIsMediaLoading(false)}
               />
             ) : (
               <Image
                 source={{ uri: post.postMedia }}
                 style={styles.contentImage}
-                onLoadEnd={() => setIsMediaLoading(false)} 
+                onLoadEnd={() => setIsMediaLoading(false)}
               />
             )}
           </View>
@@ -103,7 +103,7 @@ const PostItem = ({ post, navigation, handleToggleLike, scrollY }) => {
               style={{ flexDirection: 'row', paddingLeft: 5 }}>
               <FontAwesome6 name="message" size={16} color="#475569" />
               <Text style={styles.reactionIcon}>
-                {post.comments ? post.comments.length : 0}
+                {post.commentsCount || 0}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity style={{ flexDirection: 'row', paddingLeft: 3 }}>
@@ -132,88 +132,92 @@ const PostItem = ({ post, navigation, handleToggleLike, scrollY }) => {
 };
 
 const DiscussionScreen = ({ route, navigation }) => {
-  const [posts, setPosts] = useState(COMMUNITY_POSTS);
+  const [posts, setPosts] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [selectedTag, setSelectedTag] = useState('New!');
   const [scrollY, setScrollY] = useState(0);
 
-  const parseTimeAgo = (timeString) => {
-    if (!timeString || timeString === 'Just now') return 0;
+  const parseTimeAgo = (createdAt) => {
+    if (!createdAt) return 'Just now';
 
-    const timeParts = timeString.match(/(\d+)\s*([a-zA-Z]+)/);
-    if (!timeParts) return 0;
+    const now = new Date();
+    const postDate = new Date(createdAt);
+    const diffInSeconds = Math.floor((now - postDate) / 1000);
 
-    const value = parseInt(timeParts[1], 10);
-    const unit = timeParts[2].toLowerCase();
+    if (diffInSeconds < 60) return 'Just now';
+    const diffInMinutes = Math.floor(diffInSeconds / 60);
+    if (diffInMinutes < 60) return `${diffInMinutes} mins ago`;
+    const diffInHours = Math.floor(diffInMinutes / 60);
+    if (diffInHours < 24) return `${diffInHours} hours ago`;
+    const diffInDays = Math.floor(diffInHours / 24);
+    if (diffInDays < 7) return `${diffInDays} days ago`;
 
-    if (unit.startsWith('m')) return value;                 // นาที (m, mins, minutes)
-    if (unit.startsWith('h')) return value * 60;            // ชั่วโมง (h, hours)
-    if (unit.startsWith('d')) return value * 24 * 60;       // วัน (d, days)
-    if (unit.startsWith('w')) return value * 7 * 24 * 60;   // สัปดาห์ (w, weeks)
-
-    return value;
+    return postDate.toLocaleDateString();
   };
 
   const filteredPosts = posts.filter(post => {
     if (selectedTag === 'New!') return true;
     return post.tag === selectedTag;
-  }).sort((a, b) => {
-    if (selectedTag === 'New!') {
-      return parseTimeAgo(a.timeAgo) - parseTimeAgo(b.timeAgo);
-    } return 0;
-  })
+  });
 
-  console.log(filteredPosts)
+  const handleToggleLike = async (postId, currentLikes, isLiked) => {
+    const newLikes = isLiked ? currentLikes - 1 : currentLikes + 1;
 
-  const handleToggleLike = (postId) => {
-    setPosts(currentPosts => currentPosts.map(post => {
-      if (post.id === postId) {
-        const liked = !post.isLiked;
-        return {
-          ...post,
-          isLiked: liked,
-          likes: liked ? post.likes + 1 : post.likes - 1
-        };
-      }
-      return post;
-    }));
+    const { error } = await supabase
+      .from('community_posts')
+      .update({ likes: newLikes })
+      .eq('id', postId);
+
+    if (!error) {
+      setPosts(prev => prev.map(p => p.id === postId ? { ...p, likes: newLikes, isLiked: !isLiked } : p));
+    }
   };
 
-  const handleCommentUpdate = (postId, newComment) => {
-  setPosts(currentPosts => currentPosts.map(post => {
-    if (post.id === postId) {
-      return {
-        ...post,
-        comments: [...(post.comments || []), newComment]
-      };
+  const fetchPosts = async () => {
+    setLoading(true);
+
+    const { data, error } = await supabase
+      .from('community_posts')
+      .select(`
+        *,
+        users (full_name, avatar_url),
+        comments (id)
+      `)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error("Fetch Error:", error);
+    } else if (data) {
+      const formattedData = data.map(p => ({
+        ...p,
+        postMedia: p.media_url,
+        mediaType: p.media_type,
+        userName: p.users ? p.users.full_name : 'Unknown User',
+        userImage: p.users ? p.users.avatar_url : `https://api.dicebear.com/7.x/avataaars/svg?seed=${p.user_id}`,
+        timeAgo: parseTimeAgo(p.created_at), // 
+        commentsCount: p.comments ? p.comments.length : 0 
+      }));
+      setPosts(formattedData);
     }
-    return post;
-  }));
-};
+    setLoading(false);
+  };
 
   useEffect(() => {
-    if (route.params?.newPost) {
-      const incomingPost = route.params.newPost;
+    fetchPosts();
 
-      setPosts((currentPosts) => {
-        const isDuplicate = currentPosts.find(p => p.id === incomingPost.id);
-        if (isDuplicate) {
-          return currentPosts;
-        }
+    const subscription = supabase
+      .channel('public:community_posts')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'community_posts' }, () => {
+        fetchPosts();
+      })
+      .subscribe();
 
-        return [incomingPost, ...currentPosts];
-      });
-      navigation.setParams({ newPost: undefined });
-    }
-
-    COMMUNITY_POSTS.forEach((post) => {
-      if (post.postImage) Image.prefetch(post.postImage);
-      if (post.userImage) Image.prefetch(post.userImage);
-    });
-  }, [route.params?.newPost]);
+    return () => supabase.removeChannel(subscription);
+  }, []);
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView 
+      <ScrollView
         onScroll={(e) => setScrollY(e.nativeEvent.contentOffset.y)}
         scrollEventThrottle={16}
         contentContainerStyle={styles.scrollContent}>
@@ -302,16 +306,19 @@ const DiscussionScreen = ({ route, navigation }) => {
 
         {/* --- Main Feed Section --- */}
         <View style={styles.mainSubsection}>
-          {filteredPosts.map((post) => (
-            <PostItem
-              key={post.id}
-              post={post}
-              navigation={navigation}
-              handleToggleLike={handleToggleLike}
-              scrollY={scrollY}
-            />
-          ))}
-
+          {loading ? (
+            [1, 2, 3].map(i => <PostSkeleton key={i} />)
+          ) : (
+            filteredPosts.map((post) => (
+              <PostItem
+                key={post.id}
+                post={post}
+                navigation={navigation}
+                handleToggleLike={handleToggleLike}
+                scrollY={scrollY}
+              />
+            ))
+          )}
         </View>
       </ScrollView>
 
@@ -433,6 +440,3 @@ const styles = StyleSheet.create({
 });
 
 export default DiscussionScreen;
-
-const Green = "17CF26";
-const Gray = "475569";
