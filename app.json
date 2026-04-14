@@ -27,7 +27,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
+        "foregroundImage": "./assets/logo-vfresh.png",
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true
