@@ -29,10 +29,14 @@ function SectionCard({ icon, title, children }) {
 export default function ProfileScreen({ navigation, route }) {
   const { currentUser } = useUser();
   const [user, setUser] = useState(currentUser || route.params?.currentUser || null);
+  const [buyerProfile, setBuyerProfile] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (currentUser?.id) fetchUser(currentUser.id);
+    if (currentUser?.id) {
+      fetchUser(currentUser.id);
+      fetchBuyerProfile(currentUser.id);
+    }
   }, [currentUser]);
 
   const fetchUser = async (id) => {
@@ -44,6 +48,18 @@ export default function ProfileScreen({ navigation, route }) {
       .single();
     if (!error && data) setUser(data);
     setLoading(false);
+  };
+
+
+  const fetchBuyerProfile = async (id) => {
+    const { data, error } = await supabase
+      .from('buyer_profiles')
+      .select('bank_name, bank_account, preferred_payment, addresses(label, address_type, location, phone)')
+      .eq('user_id', id)
+      .maybeSingle();
+    console.log('buyerProfile data:', JSON.stringify(data));
+    console.log('buyerProfile error:', error);
+    if (!error && data) setBuyerProfile(data);
   };
 
   if (loading) {
@@ -79,7 +95,7 @@ export default function ProfileScreen({ navigation, route }) {
         <View style={styles.avatarSection}>
           <Image source={{ uri: user?.avatar_url || 'https://i.pravatar.cc/150?img=52' }} style={styles.avatar} />
           <Text style={styles.name}>{user?.full_name || 'John Jidee'}</Text>
-          <Text style={styles.phone}>+91 98765 43210</Text>
+          <Text style={styles.phone}>{user?.phone || '-'}</Text>
           <TouchableOpacity style={styles.editBtn}>
             <EvilIcons name="pencil" size={24} color="white" />
             <Text style={styles.editBtnText}>Edit Profile</Text>
@@ -88,10 +104,14 @@ export default function ProfileScreen({ navigation, route }) {
 
         {/* Shipping Address */}
         <SectionCard icon={<Entypo name="address" size={24} color="#17cf26" />} title="Shipping Address">
-          <Text style={styles.label}>Farm Name</Text>
-          <Text style={styles.value}>John Jidee</Text>
-          <Text style={styles.label}>Location</Text>
-          <Text style={styles.value}>123 Rice Field Lane, Mae Rim District,{'\n'}Chiang Mai, 50180, Thailand</Text>
+          <Text style={styles.label}>ชื่อผู้รับ</Text>
+          <Text style={styles.value}>{user?.full_name || '-'}</Text>
+          <Text style={styles.label}>ประเภทที่อยู่</Text>
+          <Text style={styles.value}>{buyerProfile?.addresses?.address_type || '-'}</Text>
+          <Text style={styles.label}>ที่อยู่</Text>
+          <Text style={styles.value}>{buyerProfile?.addresses?.location || '-'}</Text>
+          <Text style={styles.label}>เบอร์โทร</Text>
+          <Text style={styles.value}>{buyerProfile?.addresses?.phone || user?.phone || '-'}</Text>
         </SectionCard>
 
         {/* Payment Info */}
@@ -99,10 +119,10 @@ export default function ProfileScreen({ navigation, route }) {
           <Text style={styles.label}>Bank Account</Text>
           <View style={styles.bankRow}>
             <AntDesign name="lock" size={24} color="black" />
-            <Text style={styles.value}>HDFC Bank •••• 8921</Text>
+            <Text style={styles.value}>{buyerProfile?.bank_name && buyerProfile?.bank_account ? `${buyerProfile.bank_name} •••• ${buyerProfile.bank_account.slice(-4)}` : '-'}</Text>
           </View>
-          <Text style={styles.label}>UPI ID</Text>
-          <Text style={styles.value}>bapurao@okhdfcbank</Text>
+          <Text style={styles.label}>วิธีชำระเงิน</Text>
+          <Text style={styles.value}>{buyerProfile?.preferred_payment || '-'}</Text>
           <TouchableOpacity style={styles.outlineBtn}>
             <Text style={styles.outlineBtnText}>Manage Payments</Text>
           </TouchableOpacity>
