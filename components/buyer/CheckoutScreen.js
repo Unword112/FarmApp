@@ -127,7 +127,6 @@ export default function CheckoutScreen({ route, navigation }) {
           )}
         </View>
 
-        {/* Group Order Promotion */}
         <View style={[styles.section, styles.groupCard]}>
           <Text style={styles.groupNeighbors}>
             พบเพื่อนบ้าน 3 คนในละแวกนี้สนใจสินค้าเดียวกับคุณ!
@@ -145,7 +144,9 @@ export default function CheckoutScreen({ route, navigation }) {
           </View>
           <TouchableOpacity
             style={styles.joinBtn}
-            onPress={() => navigation.navigate("GroupCheckout")}
+            onPress={() =>
+              navigation.navigate("GroupCheckout", { cartItems: items })
+            }
           >
             <Ionicons
               name="people-outline"
