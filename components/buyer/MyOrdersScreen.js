@@ -18,6 +18,7 @@ const getStatusInfo = (status) => {
     case 'to_ship': return { text: 'กำลังเตรียมจัดส่ง', color: '#2563EB', bg: '#DBEAFE' }; // ฟ้า
     case 'shipped': return { text: 'อยู่ระหว่างจัดส่ง', color: '#166534', bg: '#DCFCE7' }; // เขียว
     case 'returned': return { text: 'คืนสินค้า/ยกเลิก', color: '#DC2626', bg: '#FEE2E2' }; // แดง
+    case 'completed': return { text: 'ได้รับสินค้าแล้ว', color: '#059669', bg: '#D1FAE5' }; // เขียวเข้ม
     default: return { text: 'ไม่ทราบสถานะ', color: GRAY, bg: '#F3F4F6' };
   }
 };
@@ -62,12 +63,16 @@ export default function MyOrdersScreen({ navigation }) {
           total_price,
           status,
           created_at,
-          products (
+          products!fk_orders_product (
             id,
             name,
             description,
             image_url,
-            farm_id
+            farm_id,
+            farms!fk_products_farm (
+              id,
+              name
+            )
           )
         `)
         .eq('buyer_id', userId)
@@ -80,7 +85,7 @@ export default function MyOrdersScreen({ navigation }) {
           const statusInfo = getStatusInfo(o.status);
           return {
             id: o.id,
-            farm: `รหัสฟาร์ม ${o.products?.farm_id ? o.products.farm_id.substring(0, 5) : 'ไม่ระบุ'}`,
+            farm: o.products?.farms?.name || 'ไม่ระบุฟาร์ม',
             status: statusInfo.text,
             statusColor: statusInfo.color,
             statusBg: statusInfo.bg,
