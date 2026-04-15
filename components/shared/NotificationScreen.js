@@ -4,6 +4,7 @@ import {
   StyleSheet, RefreshControl,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { supabase } from '../../lib/supabase';
 import { useUser } from '../../context/UserContext';
 
 const GREEN = '#1ECA5B';
@@ -27,7 +28,7 @@ const timeAgo = (dateStr) => {
 };
 
 export default function NotificationScreen({ navigation }) {
-  const { notifications, unreadCount, markAllRead, markOneRead, refreshNotifications } = useUser();
+  const { currentUser, notifications, unreadCount, markAllRead, markOneRead, refreshNotifications } = useUser();
   const [refreshing, setRefreshing] = React.useState(false);
 
   const handleRefresh = async () => {
@@ -41,7 +42,39 @@ export default function NotificationScreen({ navigation }) {
     if (notif.type === 'order_status' && notif.reference_id) {
       navigation.navigate('OrderDetails', { orderId: notif.reference_id });
     } else if (notif.type === 'message' && notif.reference_id) {
-      navigation.navigate('MyOrders');
+      // reference_id = conversation_id — ดึงข้อมูลเพื่อนำทางไปหน้าแชทที่ถูกต้อง
+      const { data: conv } = await supabase
+        .from('conversations')
+        .select(`
+          id, buyer_id, seller_id,
+          products(name, image_url, price, price_unit, farms!products_farm_id_fkey(name)),
+          buyer:users!conversations_buyer_id_fkey(id, full_name, avatar_url),
+          seller:users!conversations_seller_id_fkey(id, full_name, avatar_url)
+        `)
+        .eq('id', notif.reference_id)
+        .single();
+
+      if (conv) {
+        const isBuyer = conv.buyer_id === currentUser?.id;
+        if (isBuyer) {
+          navigation.navigate('BuyerChat', {
+            product: conv.products,
+            conversationId: conv.id,
+            sellerInfo: {
+              ...conv.seller,
+              farmName: conv.products?.farms?.name,
+            },
+          });
+        } else {
+          navigation.navigate('SellerChat', {
+            conversationId: conv.id,
+            buyerInfo: conv.buyer,
+            product: conv.products,
+          });
+        }
+      } else {
+        navigation.navigate('Conversations');
+      }
     }
   };
 

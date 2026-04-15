@@ -36,7 +36,7 @@ export default function ConversationsScreen({ navigation }) {
           buyer_id,
           seller_id,
           product_id,
-          products(name, image_url),
+          products(name, image_url, price, price_unit, farms!products_farm_id_fkey(name)),
           buyer:users!conversations_buyer_id_fkey(id, full_name, avatar_url),
           seller:users!conversations_seller_id_fkey(id, full_name, avatar_url),
           messages(id, content, created_at, sender_id)
@@ -59,6 +59,7 @@ export default function ConversationsScreen({ navigation }) {
             sellerId: c.seller_id,
             otherUser: otherUser || { full_name: 'ผู้ใช้', avatar_url: null },
             product: c.products,
+            farmName: c.products?.farms?.name || null,
             lastMsg,
           };
         }).sort((a, b) => {
@@ -91,7 +92,7 @@ export default function ConversationsScreen({ navigation }) {
       navigation.navigate('BuyerChat', {
         product: conv.product || { name: 'สินค้า', farm_id: conv.sellerId },
         conversationId: conv.id,
-        sellerInfo: conv.otherUser,
+        sellerInfo: { ...conv.otherUser, farmName: conv.farmName },
       });
     } else {
       navigation.navigate('SellerChat', {
@@ -146,7 +147,9 @@ export default function ConversationsScreen({ navigation }) {
               <View style={styles.convInfo}>
                 <View style={styles.convTopRow}>
                   <Text style={styles.convName} numberOfLines={1}>
-                    {conv.otherUser?.full_name || 'ผู้ใช้'}
+                    {conv.buyerId === currentUser.id
+                      ? (conv.farmName || conv.otherUser?.full_name || 'ฟาร์ม')
+                      : (conv.otherUser?.full_name || 'ผู้ซื้อ')}
                   </Text>
                   <Text style={styles.convTime}>{timeAgo(conv.lastMsg?.created_at)}</Text>
                 </View>
