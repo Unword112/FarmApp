@@ -115,7 +115,7 @@ export default function SellerHomeScreen({ navigation }) {
             <Text style={styles.shipmentStatus}>{s.status}  ›</Text>
           </TouchableOpacity>
         ))}
-        <View style={{ height: 16 }} />
+        <View style={{ height: 100 }} />
       </ScrollView>
       <SellerBottomNav activeTab="SellerHome" navigation={navigation} />
     </SafeAreaView>

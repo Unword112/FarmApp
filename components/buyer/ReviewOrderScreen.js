@@ -49,6 +49,11 @@ export default function ReviewOrderScreen({ route, navigation }) {
         status: "pending",
         address_id: address?.id || null,
         group_id: groupId,
+        // snapshot ข้อมูลสินค้า ณ เวลาที่ซื้อ
+        product_name:  item.name,
+        product_price: item.price,
+        product_image: item.image_url || null,
+        product_unit:  item.price_unit || null,
       }));
 
       const { data, error } = await supabase

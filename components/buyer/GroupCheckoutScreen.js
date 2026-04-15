@@ -44,10 +44,15 @@ export default function GroupCheckoutScreen({ route, navigation }) {
         buyer_id: currentUser.id,
         product_id: item.id,
         quantity: item.selectedQuantity || 1,
-        total_price: (item.price * (item.selectedQuantity || 1)) * 0.85, // ราคาหลังลด 15%
+        total_price: (item.price * (item.selectedQuantity || 1)) * 0.85,
         status: 'pending',
         group_id: groupId,
         is_group: true,
+        // snapshot ข้อมูลสินค้า ณ เวลาที่ซื้อ
+        product_name:  item.name,
+        product_price: item.price,
+        product_image: item.image_url || null,
+        product_unit:  item.price_unit || null,
       }));
 
       const { data, error } = await supabase

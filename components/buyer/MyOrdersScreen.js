@@ -64,6 +64,7 @@ export default function MyOrdersScreen({ navigation }) {
           created_at,
           group_id,
           is_group,
+          product_name, product_price, product_image, product_unit,
           products!fk_orders_product (
             id,
             name,
@@ -87,7 +88,6 @@ export default function MyOrdersScreen({ navigation }) {
         data.forEach(o => {
           const farmId = o.products?.farm_id || 'unknown';
           const key = o.group_id ? `${o.group_id}_${farmId}` : o.id;
-          // group order pending = รอสมาชิกร่วมกลุ่ม, ปกติ = รอยืนยัน
           const statusInfo = (o.is_group && o.status === 'pending')
             ? { text: 'รอสมาชิกร่วมกลุ่ม', color: '#D97706', bg: '#FEF3C7' }
             : getStatusInfo(o.status);
@@ -107,15 +107,14 @@ export default function MyOrdersScreen({ navigation }) {
               items: [],
             });
           }
-          // เพิ่ม item เข้า group
           const group = groupMap.get(key);
           group.items.push({
             id: o.id,
-            product: o.products?.name || 'สินค้าไม่มีชื่อ',
+            product: o.products?.name || o.product_name || 'สินค้าไม่มีชื่อ',
             subtitle: o.products?.description || '',
             qty: o.quantity,
             price: parseFloat(o.total_price).toFixed(2),
-            img: o.products?.image_url || 'https://via.placeholder.com/100',
+            img: o.products?.image_url || o.product_image || 'https://via.placeholder.com/100',
           });
           // รวมราคาทั้งหมดใน group
           if (o.id !== group.id) {

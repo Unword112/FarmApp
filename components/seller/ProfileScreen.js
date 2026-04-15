@@ -81,7 +81,7 @@ export default function SellerProfileScreen({ navigation, route }) {
   }
 
   return (
-    <View style={styles.safe}>
+    <SafeAreaView style={styles.safe}>
       <ScrollView style={styles.scroll} contentContainerStyle={{ paddingBottom: 100 }} showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View style={styles.header}>
@@ -160,7 +160,7 @@ export default function SellerProfileScreen({ navigation, route }) {
         <Text style={styles.version}>App Version 1.0.0</Text>
       </ScrollView>
       <SellerBottomNav activeTab="SellerProfile" navigation={navigation} />
-    </View>
+    </SafeAreaView>
   );
 }
 

@@ -143,7 +143,7 @@ export default function LiveSetupScreen({ navigation }) {
             <Text style={styles.startBtnText}>START LIVE NOW 📡</Text>
           )}
         </TouchableOpacity>
-        <View style={{ height: 16 }} />
+        <View style={{ height: 100 }} />
       </ScrollView>
 
       <SellerBottomNav activeTab="LiveSetup" navigation={navigation} />
