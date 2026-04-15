@@ -26,11 +26,16 @@ export default function ChatScreen({ route, navigation }) {
   const [loading, setLoading] = useState(true);
   const welcomeText = `สวัสดีค่ะ สนใจรับ ${product.name} สอบถามเพิ่มเติมได้เลยนะคะ`;
   const [sending, setSending] = useState(false);
-  const [conversationId, setConversationId] = useState(null);
-  const [sellerInfo, setSellerInfo] = useState(null);
+  const [conversationId, setConversationId] = useState(route?.params?.conversationId || null);
+  const [sellerInfo, setSellerInfo] = useState(route?.params?.sellerInfo || null);
   const scrollRef = useRef(null);
 
   useEffect(() => {
+    // If conversationId passed directly (from inbox), skip initConversation
+    if (route?.params?.conversationId) {
+      setLoading(false);
+      return;
+    }
     if (currentUser?.id && product?.farm_id) {
       initConversation();
     } else {
@@ -43,7 +48,7 @@ export default function ChatScreen({ route, navigation }) {
     fetchMessages();
 
     const channel = supabase
-      .channel(`messages:${conversationId}`)
+      .channel(`messages:${conversationId}:${Date.now()}`)
       .on('postgres_changes', {
         event: 'INSERT',
         schema: 'public',

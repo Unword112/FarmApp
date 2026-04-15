@@ -29,32 +29,9 @@ const CATEGORIES = [
   "Processed goods",
 ];
 
-const MOCK_NOTIFICATIONS = [
-  {
-    id: "1",
-    title: "📢 เปิดหารค่าส่ง!",
-    desc: "อ้อยคั้นน้ำสุพรรณบุรี50 ขาดอีก 50 kg ด่วน!",
-    time: "10 นาทีที่แล้ว",
-    isRead: false,
-  },
-  {
-    id: "2",
-    title: "📦 ออเดอร์กำลังจัดส่ง",
-    desc: "ออเดอร์ #OD1234 ของคุณกำลังเดินทาง",
-    time: "2 ชั่วโมงที่แล้ว",
-    isRead: true,
-  },
-  {
-    id: "3",
-    title: "🔴 Live สดเริ่มแล้ว",
-    desc: "ฟาร์มลุงปรีดี เริ่มไลฟ์สดแล้ว แวะไปดูเลย!",
-    time: "1 วันที่แล้ว",
-    isRead: true,
-  },
-];
 
 export default function MarketplaceScreen({ navigation }) {
-  const { cart, setCart } = useUser();
+  const { cart, setCart, unreadCount } = useUser();
 
   const [activeCategory, setActiveCategory] = useState("All");
   const [products, setProducts] = useState([]);
@@ -64,7 +41,6 @@ export default function MarketplaceScreen({ navigation }) {
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [isProductModalVisible, setIsProductModalVisible] = useState(false);
   const [modalQuantity, setModalQuantity] = useState(1);
-  const [isNotifVisible, setIsNotifVisible] = useState(false);
 
   useEffect(() => {
     fetchProducts();
@@ -305,58 +281,27 @@ export default function MarketplaceScreen({ navigation }) {
         </Pressable>
       </Modal>
 
-      <Modal
-        animationType="fade"
-        transparent={true}
-        visible={isNotifVisible}
-        onRequestClose={() => setIsNotifVisible(false)}
-      >
-        <Pressable
-          style={styles.notifOverlay}
-          onPress={() => setIsNotifVisible(false)}
-        >
-          <Pressable style={styles.notifBox}>
-            <Text style={styles.notifHeader}>การแจ้งเตือน</Text>
-            {MOCK_NOTIFICATIONS.map((notif) => (
-              <View
-                key={notif.id}
-                style={[styles.notifItem, !notif.isRead && styles.notifUnread]}
-              >
-                <View style={styles.notifIconCircle}>
-                  <Ionicons
-                    name={
-                      notif.isRead ? "notifications-outline" : "notifications"
-                    }
-                    size={20}
-                    color={GREEN}
-                  />
-                </View>
-                <View style={styles.notifTextContent}>
-                  <Text style={styles.notifTitle}>{notif.title}</Text>
-                  <Text style={styles.notifDesc} numberOfLines={2}>
-                    {notif.desc}
-                  </Text>
-                  <Text style={styles.notifTime}>{notif.time}</Text>
-                </View>
-                {!notif.isRead && <View style={styles.unreadDot} />}
-              </View>
-            ))}
-          </Pressable>
-        </Pressable>
-      </Modal>
 
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Marketplace</Text>
         <View style={styles.headerIcons}>
           <TouchableOpacity
             style={styles.iconBtn}
-            onPress={() => setIsNotifVisible(true)}
+            onPress={() => navigation.navigate('Conversations')}
+          >
+            <Ionicons name="chatbubble-ellipses" size={24} color="#374151" />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.iconBtn}
+            onPress={() => navigation.navigate('Notifications')}
           >
             <View>
               <Ionicons name="notifications" size={24} color="#374151" />
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>1</Text>
-              </View>
+              {unreadCount > 0 && (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
+                </View>
+              )}
             </View>
           </TouchableOpacity>
           <TouchableOpacity
@@ -581,59 +526,4 @@ const styles = StyleSheet.create({
   },
   modalAddBtnText: { color: "#fff", fontSize: 17, fontWeight: "bold" },
 
-  notifOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.3)",
-    paddingTop: 90,
-    alignItems: "center",
-  },
-  notifBox: {
-    width: "90%",
-    backgroundColor: "#fff",
-    borderRadius: 16,
-    padding: 16,
-    shadowColor: "#000",
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
-    elevation: 5,
-  },
-  notifHeader: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: "#111827",
-    marginBottom: 12,
-  },
-  notifItem: {
-    flexDirection: "row",
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderColor: "#F3F4F6",
-    alignItems: "center",
-  },
-  notifUnread: {
-    backgroundColor: "#F0FDF4",
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    marginHorizontal: -8,
-  },
-  notifIconCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "#E8F5E9",
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 12,
-  },
-  notifTextContent: { flex: 1 },
-  notifTitle: { fontSize: 14, fontWeight: "700", color: "#111827" },
-  notifDesc: { fontSize: 12, color: GRAY, marginTop: 2 },
-  notifTime: { fontSize: 10, color: "#9CA3AF", marginTop: 4 },
-  unreadDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: GREEN,
-    marginLeft: 8,
-  },
 });

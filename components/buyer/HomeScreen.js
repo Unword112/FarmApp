@@ -24,7 +24,7 @@ const BG = '#F5F5F5';
 
 export default function HomeScreen({ route, navigation }) {
   const [loading, setLoading] = useState(true);
-  const { currentUser } = useUser();
+  const { currentUser, unreadCount } = useUser();
 
   const userDisplay = {
     fullName: currentUser?.full_name || 'Unkonw',
@@ -68,8 +68,16 @@ export default function HomeScreen({ route, navigation }) {
 
             </View>
           </View>
-          <TouchableOpacity style={styles.bell}>
+          <TouchableOpacity style={styles.bell} onPress={() => navigation.navigate('Conversations')}>
+            <Ionicons name="chatbubble-ellipses" size={24} color="gray" />
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.bell, { marginLeft: 8 }]} onPress={() => navigation.navigate('Notifications')}>
             <Ionicons name="notifications" size={24} color="gray" />
+            {unreadCount > 0 && (
+              <View style={styles.bellBadge}>
+                <Text style={styles.bellBadgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
+              </View>
+            )}
           </TouchableOpacity>
         </View>
 
@@ -172,6 +180,8 @@ const styles = StyleSheet.create({
   greeting: { fontSize: 12, color: GRAY },
   name: { fontSize: 16, fontWeight: 'bold', color: '#1A1A1A' },
   bell: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  bellBadge: { position: 'absolute', top: -4, right: -4, backgroundColor: '#FF3B30', borderRadius: 10, minWidth: 18, height: 18, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 4 },
+  bellBadgeText: { color: '#fff', fontSize: 10, fontWeight: 'bold' },
   searchBar: { margin: 16, backgroundColor: '#fff', borderRadius: 30, paddingHorizontal: 20, paddingVertical: 12, shadowColor: '#000', shadowOpacity: 0.05, elevation: 2 },
   searchText: { color: GRAY, fontSize: 14 },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginHorizontal: 16, marginBottom: 10 },
