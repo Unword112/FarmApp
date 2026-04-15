@@ -20,7 +20,7 @@ const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const heights = [30, 60, 100, 70, 50, 40, 20];
 
 export default function SellerHomeScreen({ navigation }) {
-  const { currentUser } = useUser();
+  const { currentUser, unreadCount } = useUser();
 
   return (
     <View style={styles.safe}>
@@ -40,6 +40,11 @@ export default function SellerHomeScreen({ navigation }) {
             </TouchableOpacity>
             <TouchableOpacity style={styles.bell} onPress={() => navigation.navigate('Notifications')}>
               <Ionicons name="notifications" size={24} color="gray" />
+              {unreadCount > 0 && (
+                <View style={styles.bellBadge}>
+                  <Text style={styles.bellBadgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
+                </View>
+              )}
             </TouchableOpacity>
           </View>
         </View>
@@ -125,6 +130,8 @@ const styles = StyleSheet.create({
   greeting: { fontSize: 13, color: GRAY },
   name: { fontSize: 16, fontWeight: 'bold', color: '#1A1A1A' },
   bell: { width: 44, height: 44, borderRadius: 22, backgroundColor: BG, alignItems: 'center', justifyContent: 'center' },
+  bellBadge: { position: 'absolute', top: -2, right: -2, backgroundColor: '#FF3B30', borderRadius: 10, minWidth: 18, height: 18, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 4 },
+  bellBadgeText: { color: '#fff', fontSize: 10, fontWeight: 'bold' },
   summaryCard: { backgroundColor: '#fff', margin: 12, borderRadius: 16, padding: 16, elevation: 2 },
   summaryTitle: { fontSize: 14, color: GRAY, marginBottom: 10, textAlign: 'center' },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14 },

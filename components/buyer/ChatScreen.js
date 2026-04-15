@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   View, Text, Image, TouchableOpacity, ScrollView,
   TextInput, StyleSheet, KeyboardAvoidingView, Platform, Alert, ActivityIndicator
@@ -83,46 +83,33 @@ export default function ChatScreen({ route, navigation }) {
 
       setSellerInfo({
         id: farm.seller_id,
-        name: seller?.full_name || farm.name || 'เจ้าของฟาร์ม',
-        avatar: seller?.avatar_url || null,
+        farmName: farm.name || 'ฟาร์ม',
+        full_name: seller?.full_name || farm.name || 'เจ้าของฟาร์ม',
+        avatar_url: seller?.avatar_url || null,
       });
 
-      // หา conversation เดิม
-      const { data: existing } = await supabase
+      // หา/สร้าง conversation ด้วย upsert เพื่อป้องกัน duplicate key error
+      const { data: conv, error: convErr } = await supabase
         .from('conversations')
+        .upsert(
+          { buyer_id: currentUser.id, seller_id: farm.seller_id, product_id: product.id },
+          { onConflict: 'buyer_id,seller_id,product_id' },
+        )
         .select('id')
-        .eq('buyer_id', currentUser.id)
-        .eq('seller_id', farm.seller_id)
-        .eq('product_id', product.id)
-        .maybeSingle();
+        .single();
 
-      if (existing) {
-        setConversationId(existing.id);
-      } else {
-        // สร้าง conversation ใหม่
-        const { data: created, error: convErr } = await supabase
-          .from('conversations')
-          .insert({
-            buyer_id: currentUser.id,
-            seller_id: farm.seller_id,
-            product_id: product.id,
-          })
-          .select('id')
-          .single();
+      if (convErr) throw new Error(`สร้างแชทไม่สำเร็จ: ${convErr.message}`);
 
-        if (convErr) throw new Error(`สร้างแชทไม่สำเร็จ: ${convErr.message}`);
-
-        if (created?.id) {
-          // แสดง welcome message ทันที (local)
-          setMessages([{
-            id: 'welcome',
-            sender_id: farm.seller_id,
-            content: welcomeText,
-            media_url: null,
-            created_at: new Date().toISOString(),
-          }]);
-          setConversationId(created.id);
-        }
+      if (conv?.id) {
+        // แสดง welcome message ทันที (local) เฉพาะถ้าเพิ่งสร้างใหม่
+        setMessages([{
+          id: 'welcome',
+          sender_id: farm.seller_id,
+          content: welcomeText,
+          media_url: null,
+          created_at: new Date().toISOString(),
+        }]);
+        setConversationId(conv.id);
       }
     } catch (err) {
       console.error('Error init conversation:', err);
@@ -239,12 +226,12 @@ export default function ChatScreen({ route, navigation }) {
     <KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.navigate('Marketplace')}>
+        <TouchableOpacity onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color="#1A1A1A" />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
           <Text style={styles.headerName}>
-            {sellerInfo?.name || 'เจ้าของฟาร์ม'}
+            {sellerInfo?.farmName || sellerInfo?.full_name || 'เจ้าของฟาร์ม'}
           </Text>
           <Text style={styles.headerStatus}>ผู้ขาย</Text>
         </View>

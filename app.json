@@ -19,7 +19,7 @@
       "expo-video"
     ],
     "splash": {
-      "image": "./assets/splash-icon.png",
+      "image": "./assets/logo-vfresh.png",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
