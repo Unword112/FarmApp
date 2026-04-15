@@ -81,6 +81,7 @@ export default function DealManagementScreen({ navigation }) {
         .from('orders')
         .select(`
           id, quantity, total_price, status, created_at, group_id,
+          product_name, product_price, product_image, product_unit,
           products!fk_orders_product (name, image_url, price_unit),
           users!fk_orders_buyer (id, full_name, avatar_url)
         `)
@@ -92,7 +93,7 @@ export default function DealManagementScreen({ navigation }) {
 
       // จัดกลุ่มตาม group_id + buyer — ต่าง buyer ต้องแยกการ์ด
       const groupMap = new Map();
-      (data || []).filter(o => o.products).forEach(o => {
+      (data || []).forEach(o => {
         const buyerId = o.users?.id || 'unknown';
         const key = o.group_id ? `${o.group_id}_${buyerId}` : o.id;
 
@@ -110,9 +111,9 @@ export default function DealManagementScreen({ navigation }) {
         const g = groupMap.get(key);
         g.items.push({
           id: o.id,
-          name: o.products?.name || '-',
-          image_url: o.products?.image_url,
-          price_unit: o.products?.price_unit || '',
+          name: o.products?.name || o.product_name || '-',
+          image_url: o.products?.image_url || o.product_image,
+          price_unit: o.products?.price_unit || o.product_unit || '',
           quantity: o.quantity,
           total_price: parseFloat(o.total_price),
         });
@@ -339,7 +340,7 @@ export default function DealManagementScreen({ navigation }) {
             );
           })
         )}
-        <View style={{ height: 20 }} />
+        <View style={{ height: 100 }} />
       </ScrollView>
 
       <SellerBottomNav activeTab="DealManagement" navigation={navigation} />

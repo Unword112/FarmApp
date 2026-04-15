@@ -27,7 +27,7 @@ export default function LoginScreen({ navigation }) {
 
     setLoading(true);
     const isEmail = input.includes('@');
-    
+
     const { error } = await supabase.auth.signInWithOtp({
       [isEmail ? 'email' : 'phone']: input.trim(),
     });
@@ -42,41 +42,25 @@ export default function LoginScreen({ navigation }) {
   };
 
   const handleLogin = async () => {
-    /*if (!input.trim() || !code.trim()) {
-      Alert.alert('แจ้งเตือน', 'กรุณากรอกข้อมูลให้ครบถ้วน');
+    if (!input.trim()) {
+      Alert.alert('แจ้งเตือน', 'กรุณากรอกอีเมลหรือเบอร์โทร');
       return;
     }
-
     setLoading(true);
-    const isEmail = input.includes('@');
-
-    // ยืนยันรหัส OTP
-    const { data, error } = await supabase.auth.verifyOtp({
-      [isEmail ? 'email' : 'phone']: input.trim(),
-      token: code.trim(),
-      type: 'email',
-    });
-
-    if (error) {
-      setLoading(false);
-      Alert.alert('ผิดพลาด', 'รหัส OTP ไม่ถูกต้องหรือหมดอายุ');
-      return;
-    }*/
 
     const { data: profile } = await supabase
       .from('users')
       .select('*')
       .or(`email.eq.${input.trim()},phone.eq.${input.trim()}`)
-      //.eq('id', data.user.id)
       .single();
 
     setLoading(false);
-    
+
     if (profile) {
       setCurrentUser(profile);
       navigation.navigate('BuyerHome');
     } else {
-      navigation.navigate('SignUp', { userId: data.user.id });
+      Alert.alert('ไม่พบผู้ใช้', 'ไม่พบอีเมลหรือเบอร์โทรนี้ในระบบ');
     }
   };
 

@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useCallback } from "react";
+import { useFocusEffect } from "@react-navigation/native";
 import {
   View,
   Text,
@@ -10,7 +11,7 @@ import {
   Pressable,
   TextInput,
 } from "react-native";
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import BuyerBottomNav from "../shared/BuyerBottomNav";
@@ -33,6 +34,7 @@ const CATEGORIES = [
 
 export default function MarketplaceScreen({ navigation }) {
   const { cart, setCart, unreadCount } = useUser();
+  const insets = useSafeAreaInsets();
 
   const [activeCategory, setActiveCategory] = useState("All");
   const [products, setProducts] = useState([]);
@@ -43,29 +45,34 @@ export default function MarketplaceScreen({ navigation }) {
   const [isProductModalVisible, setIsProductModalVisible] = useState(false);
   const [modalQuantity, setModalQuantity] = useState(1);
 
-  useEffect(() => {
-    fetchProducts();
-  }, [activeCategory]);
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      const fetchProducts = async () => {
+        setLoading(true);
+        try {
+          let query = supabase
+            .from("products")
+            .select("*, farms!products_farm_id_fkey(name)")
+            .eq("is_active", true);
 
-  const fetchProducts = async () => {
-    setLoading(true);
-    try {
-      let query = supabase
-        .from("products")
-        .select("*, farms!products_farm_id_fkey(name)");
-
-      if (activeCategory !== "All") {
-        query = query.eq("category", activeCategory);
-      }
-      const { data, error } = await query;
-      if (error) throw error;
-      if (data) setProducts(data);
-    } catch (error) {
-      console.error("Error fetching products:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+          if (activeCategory !== "All") {
+            query = query.eq("category", activeCategory);
+          }
+          const { data, error } = await query;
+          if (cancelled) return;
+          if (error) throw error;
+          if (data) setProducts(data);
+        } catch (error) {
+          console.error("Error fetching products:", error);
+        } finally {
+          if (!cancelled) setLoading(false);
+        }
+      };
+      fetchProducts();
+      return () => { cancelled = true; };
+    }, [activeCategory])
+  );
 
   const openProductDetail = (product) => {
     setSelectedProduct(product);
@@ -89,8 +96,8 @@ export default function MarketplaceScreen({ navigation }) {
   });
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
+    <View style={styles.safe}>
+      <ScrollView style={[styles.scroll, { marginTop: insets.top + 108 }]} showsVerticalScrollIndicator={false}>
         <View style={styles.categoryRow}>
           {CATEGORIES.map((cat) => (
             <TouchableOpacity
@@ -283,7 +290,7 @@ export default function MarketplaceScreen({ navigation }) {
       </Modal>
 
 
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <Text style={styles.headerTitle}>Marketplace</Text>
         <View style={styles.headerIcons}>
           <TouchableOpacity
@@ -321,7 +328,7 @@ export default function MarketplaceScreen({ navigation }) {
         </View>
       </View>
 
-      <View style={styles.searchBar}>
+      <View style={[styles.searchBar, { top: insets.top + 56 }]}>
         <Ionicons
           name="search"
           size={20}
@@ -338,7 +345,7 @@ export default function MarketplaceScreen({ navigation }) {
       </View>
 
       <BuyerBottomNav navigation={navigation} activeTab="Market" />
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -376,7 +383,6 @@ const styles = StyleSheet.create({
 
   searchBar: {
     position: "absolute",
-    top: 96,
     left: 16,
     right: 16,
     backgroundColor: "#F3F4F6",
@@ -389,7 +395,7 @@ const styles = StyleSheet.create({
   },
   searchInput: { flex: 1, fontSize: 14, color: "#1F2937", height: 24 },
 
-  scroll: { flex: 1, marginTop: 155 },
+  scroll: { flex: 1 },
   categoryRow: {
     flexDirection: "row",
     paddingHorizontal: 16,

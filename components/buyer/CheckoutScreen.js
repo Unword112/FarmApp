@@ -22,7 +22,7 @@ const BG = "#F9FAFB";
 export default function CheckoutScreen({ route, navigation }) {
   const { cartItems } = route.params || { cartItems: [] };
 
-  const { currentUser } = useUser();
+  const { currentUser, setCart } = useUser();
 
   const [payment, setPayment] = useState("promptpay");
   // เพิ่ม State สำหรับจัดการรูปแบบการจัดส่ง (ค่าเริ่มต้นคือ จัดส่งมาตรฐาน)
@@ -67,6 +67,12 @@ export default function CheckoutScreen({ route, navigation }) {
     } finally {
       setLoadingAddress(false);
     }
+  };
+
+  const removeItem = (index) => {
+    const updated = items.filter((_, i) => i !== index);
+    setItems(updated);
+    setCart(updated);
   };
 
   const calculateSubtotal = () => {
@@ -116,10 +122,18 @@ export default function CheckoutScreen({ route, navigation }) {
                   </Text>
                   <Text style={styles.itemPrice}>{item.price} ฿</Text>
                 </View>
-                <View style={styles.qtyBox}>
-                  <Text style={styles.qtyText}>
-                    จำนวน: {item.selectedQuantity || 1}
-                  </Text>
+                <View style={styles.itemRight}>
+                  <TouchableOpacity
+                    style={styles.removeBtn}
+                    onPress={() => removeItem(index)}
+                  >
+                    <Ionicons name="trash-outline" size={16} color="#EF4444" />
+                  </TouchableOpacity>
+                  <View style={styles.qtyBox}>
+                    <Text style={styles.qtyText}>
+                      x{item.selectedQuantity || 1}
+                    </Text>
+                  </View>
                 </View>
               </View>
             ))
@@ -443,6 +457,12 @@ const styles = StyleSheet.create({
   itemName: { fontSize: 15, fontWeight: "700", color: "#1A1A1A" },
   itemSubtitle: { fontSize: 12, color: GRAY, marginTop: 2 },
   itemPrice: { fontSize: 15, fontWeight: "700", color: GREEN, marginTop: 4 },
+  itemRight: { alignItems: 'center', gap: 6 },
+  removeBtn: {
+    width: 30, height: 30, borderRadius: 15,
+    backgroundColor: '#FEF2F2',
+    alignItems: 'center', justifyContent: 'center',
+  },
   qtyBox: {
     backgroundColor: "#F3F4F6",
     paddingHorizontal: 10,

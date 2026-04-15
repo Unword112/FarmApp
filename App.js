@@ -40,6 +40,7 @@ import SellerHomeScreen from './components/seller/HomeScreen';
 import LiveSetupScreen from './components/seller/LiveSetupScreen';
 import LiveStreamingScreen from './components/seller/LiveStreamingScreen';
 import SellProduceScreen from './components/seller/SellProduceScreen';
+import ManageProductsScreen from './components/seller/ManageProductsScreen';
 import DealManagementScreen from './components/seller/DealManagementScreen';
 import SaleConfirmedScreen from './components/seller/SaleConfirmedScreen';
 import SellerChatScreen from './components/seller/ChatScreen';
@@ -89,6 +90,7 @@ export default function App() {
         <Stack.Screen name="LiveSetup" component={LiveSetupScreen} />
         <Stack.Screen name="LiveStreaming" component={LiveStreamingScreen} />
         <Stack.Screen name="SellProduce" component={SellProduceScreen} />
+        <Stack.Screen name="ManageProducts" component={ManageProductsScreen} />
         <Stack.Screen name="DealManagement" component={DealManagementScreen} />
         <Stack.Screen name="SaleConfirmed" component={SaleConfirmedScreen} />
         <Stack.Screen name="SellerChat" component={SellerChatScreen} />
