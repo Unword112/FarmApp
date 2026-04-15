@@ -10,6 +10,7 @@ import {
   Pressable,
   TextInput,
 } from "react-native";
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import BuyerBottomNav from "../shared/BuyerBottomNav";
@@ -88,7 +89,7 @@ export default function MarketplaceScreen({ navigation }) {
   });
 
   return (
-    <View style={styles.safe}>
+    <SafeAreaView style={styles.safe}>
       <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.categoryRow}>
           {CATEGORIES.map((cat) => (
@@ -337,7 +338,7 @@ export default function MarketplaceScreen({ navigation }) {
       </View>
 
       <BuyerBottomNav navigation={navigation} activeTab="Market" />
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -352,7 +353,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 16,
-    paddingTop: 50,
     paddingBottom: 8,
     backgroundColor: "#fff",
     zIndex: 10,

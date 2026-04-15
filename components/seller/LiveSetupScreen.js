@@ -3,6 +3,7 @@ import {
   View, Text, TouchableOpacity, TextInput, Image,
   StyleSheet, ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import SellerBottomNav from '../shared/SellerBottomNav';
 import { supabase } from '../../lib/supabase';
 import { useUser } from '../../context/UserContext';
@@ -66,7 +67,7 @@ export default function LiveSetupScreen({ navigation }) {
   };
 
   return (
-    <View style={styles.safe}>
+    <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Live Setup</Text>
       </View>
@@ -146,13 +147,13 @@ export default function LiveSetupScreen({ navigation }) {
       </ScrollView>
 
       <SellerBottomNav activeTab="LiveSetup" navigation={navigation} />
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#F5F5F5' },
-  header: { paddingTop: 44, paddingBottom: 12, alignItems: 'center', backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#E0E0E0' },
+  header: { paddingBottom: 12, alignItems: 'center', backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#E0E0E0' },
   headerTitle: { fontSize: 18, fontWeight: '700', color: '#1A1A1A' },
   scroll: { flex: 1 },
   preview: { margin: 16, borderRadius: 16, overflow: 'hidden', height: 260 },

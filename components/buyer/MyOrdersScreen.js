@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, Image, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator, Alert } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import BuyerBottomNav from '../shared/BuyerBottomNav';
 import { supabase } from '../../lib/supabase';
@@ -170,7 +171,7 @@ export default function MyOrdersScreen({ navigation }) {
   });
 
   return (
-    <View style={styles.safe}>
+    <SafeAreaView style={styles.safe}>
       {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>รายการสั่งซื้อของฉัน</Text>
@@ -268,13 +269,13 @@ export default function MyOrdersScreen({ navigation }) {
       )}
 
       <BuyerBottomNav navigation={navigation} activeTab="Orders" />
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: BG },
-  header: { paddingTop: 50, paddingBottom: 15, paddingHorizontal: 16, backgroundColor: '#fff', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
+  header: { paddingBottom: 15, paddingHorizontal: 16, backgroundColor: '#fff', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
   headerTitle: { fontSize: 18, fontWeight: '700', color: '#1A1A1A' },
   
   tabs: { flexDirection: 'row', backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
