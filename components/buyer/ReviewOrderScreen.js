@@ -1,99 +1,159 @@
-import React from 'react';
-import { View, Text, Image, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import React from "react";
+import {
+  View,
+  Text,
+  Image,
+  TouchableOpacity,
+  ScrollView,
+  StyleSheet,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 
-const GREEN = '#4CAF50';
-const GRAY = '#888';
-const BG = '#F5F5F5';
+const GREEN = "#1ECA5B";
+const GRAY = "#888";
+const BG = "#F9FAFB";
 
-export default function ReviewOrderScreen({ navigation }) {
+export default function ReviewOrderScreen({ route, navigation }) {
+  const { cartItems, address, total } = route.params || {
+    cartItems: [],
+    address: null,
+    total: 0,
+  };
+
   return (
     <View style={styles.safe}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.navigate('Checkout')}>
-          <Text style={styles.back}>←</Text>
+        <TouchableOpacity onPress={() => navigation.goBack()}>
+          <Ionicons name="arrow-back" size={24} color="#1A1A1A" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Review Order</Text>
-        <TouchableOpacity><Text style={{ fontSize: 22 }}>🛒</Text></TouchableOpacity>
+        <Text style={styles.headerTitle}>ตรวจสอบรายการ</Text>
+        <TouchableOpacity
+          onPress={() => navigation.navigate}
+        ></TouchableOpacity>
       </View>
 
       <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
-        {/* Order Summary */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionIcon}>🧺</Text>
-            <Text style={styles.sectionTitle}>Order Summary</Text>
+            <Ionicons
+              name="basket-outline"
+              size={20}
+              color={GREEN}
+              style={{ marginRight: 8 }}
+            />
+            <Text style={styles.sectionTitle}>สรุปรายการสั่งซื้อ</Text>
           </View>
-          {[
-            { name: 'ออ้อย', sub: 'ออ้อยคั้นน้ำสุพรรณบุรี50', price: '890.00', qty: 'Qty: 100', img: 'https://images.unsplash.com/photo-1548345680-f5475ea5df84?w=100' },
-            { name: 'กะหล่ำปลี', sub: '100kg', price: '2,300.00', qty: 'Qty: 100', img: 'https://images.unsplash.com/photo-1558818498-28c1e002b655?w=100', negotiated: true },
-          ].map((item) => (
-            <View key={item.name} style={styles.itemRow}>
-              <Image source={{ uri: item.img }} style={styles.itemImg} />
+
+          {cartItems.map((item, index) => (
+            <View key={`${item.id}-${index}`} style={styles.itemRow}>
+              <Image
+                source={{
+                  uri: item.image_url || "https://via.placeholder.com/100",
+                }}
+                style={styles.itemImg}
+              />
               <View style={styles.itemInfo}>
                 <Text style={styles.itemName}>{item.name}</Text>
-                <Text style={styles.itemSub}>{item.sub}</Text>
+                <Text style={styles.itemSub}>
+                  {item.description || "ไม่มีรายละเอียด"} • {item.price_unit}
+                </Text>
                 <View style={styles.itemPriceRow}>
-                  <Text style={styles.itemPrice}>{item.price}</Text>
-                  {item.negotiated && <Text style={{ fontSize: 16 }}>🤝</Text>}
+                  <Text style={styles.itemPrice}>{item.price} ฿</Text>
                 </View>
               </View>
-              <View style={styles.qtyBadge}><Text style={styles.qtyText}>{item.qty}</Text></View>
+              <View style={styles.qtyBadge}>
+                <Text style={styles.qtyText}>
+                  x{item.selectedQuantity || 1}
+                </Text>
+              </View>
             </View>
           ))}
         </View>
 
-        {/* Delivery Address */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionIcon}>🚚</Text>
-            <Text style={styles.sectionTitle}>Delivery Address</Text>
+            <Ionicons
+              name="bus-outline"
+              size={20}
+              color={GREEN}
+              style={{ marginRight: 8 }}
+            />
+            <Text style={styles.sectionTitle}>ที่อยู่จัดส่ง</Text>
           </View>
           <View style={styles.addressCard}>
-            <View style={styles.addrRow}>
-              <Text style={styles.addrIcon}>📍</Text>
-              <View style={styles.addrInfo}>
-                <Text style={styles.addrName}>Somchai Garden Farm</Text>
-                <Text style={styles.addrText}>123 Moo 4, T. Nong Ya, A. Mueang,{'\n'}Kanchanaburi, 71000</Text>
+            {address ? (
+              <View style={styles.addrRow}>
+                <Ionicons
+                  name="location-outline"
+                  size={20}
+                  color={GRAY}
+                  style={{ marginRight: 8 }}
+                />
+                <View style={styles.addrInfo}>
+                  <Text style={styles.addrName}>{address.label}</Text>
+                  <Text style={styles.addrText}>{address.location}</Text>
+                  <Text style={styles.addrPhone}>{address.phone}</Text>
+                </View>
+                <TouchableOpacity onPress={() => navigation.goBack()}>
+                  <Text style={styles.editText}>แก้ไข</Text>
+                </TouchableOpacity>
               </View>
-              <TouchableOpacity><Text style={styles.editText}>Edit</Text></TouchableOpacity>
-            </View>
+            ) : (
+              <Text style={styles.emptyText}>ไม่พบข้อมูลที่อยู่</Text>
+            )}
           </View>
         </View>
 
-        {/* Payment Method */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionIcon}>💰</Text>
-            <Text style={styles.sectionTitle}>Payment Method</Text>
+            <Ionicons
+              name="wallet-outline"
+              size={20}
+              color={GREEN}
+              style={{ marginRight: 8 }}
+            />
+            <Text style={styles.sectionTitle}>วิธีการชำระเงิน</Text>
           </View>
           <View style={styles.paymentRow}>
-            <View style={styles.ppBadge}><Text style={styles.ppText}>Prompt Pay</Text></View>
-            <Text style={styles.paymentTitle}>QR Payment</Text>
-            <Text style={{ color: GREEN, fontSize: 22 }}>✓</Text>
+            <View style={styles.ppBadge}>
+              <Text style={styles.ppText}>Prompt Pay</Text>
+            </View>
+            <Text style={styles.paymentTitle}>สแกน QR Code</Text>
+            <Ionicons name="checkmark-circle" size={22} color={GREEN} />
           </View>
           <View style={styles.qrBox}>
             <View style={styles.qrPlaceholder}>
-              <Text style={{ fontSize: 40 }}>📷</Text>
-              <Text style={styles.qrLabel}>Scan to Pay</Text>
+              <Ionicons name="qr-code" size={60} color="#333" />
+              <Text style={styles.qrLabel}>
+                สแกนเพื่อชำระเงิน {total.toFixed(2)} ฿
+              </Text>
             </View>
           </View>
         </View>
 
-        {/* Summary */}
         <View style={styles.section}>
-          <View style={styles.summaryRow}><Text style={styles.summaryLabel}>Subtotal</Text><Text style={styles.summaryValue}>3,190.00</Text></View>
-          <View style={styles.summaryRow}><Text style={styles.summaryLabel}>Delivery Fee</Text><Text style={[styles.summaryValue, { color: GREEN }]}>FREE</Text></View>
-          <View style={[styles.summaryRow, { marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#E0E0E0' }]}>
-            <Text style={styles.totalLabel}>Total Amount</Text>
-            <Text style={styles.totalValue}>1,395.00</Text>
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>ราคารวม</Text>
+            <Text style={styles.summaryValue}>{total.toFixed(2)} ฿</Text>
+          </View>
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>ค่าจัดส่ง</Text>
+            <Text style={[styles.summaryValue, { color: GREEN }]}>ฟรี</Text>
+          </View>
+          <View style={[styles.summaryRow, styles.totalRow]}>
+            <Text style={styles.totalLabel}>ยอดชำระสุทธิ</Text>
+            <Text style={styles.totalValue}>{total.toFixed(2)} ฿</Text>
           </View>
         </View>
         <View style={{ height: 100 }} />
       </ScrollView>
 
       <View style={styles.footer}>
-        <TouchableOpacity style={styles.confirmBtn} onPress={() => navigation.navigate('OrderStatus')}>
-          <Text style={styles.confirmText}>Confirm Order  →</Text>
+        <TouchableOpacity
+          style={styles.confirmBtn}
+          onPress={() => navigation.navigate('OrderStatus', { total: total })}
+        >
+          <Text style={styles.confirmText}>ยืนยันคำสั่งซื้อ →</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -102,43 +162,115 @@ export default function ReviewOrderScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: BG },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingTop: 44, paddingBottom: 12, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#E0E0E0' },
-  back: { fontSize: 24 },
-  headerTitle: { fontSize: 17, fontWeight: '700' },
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingTop: 50,
+    paddingBottom: 15,
+    backgroundColor: "#fff",
+    borderBottomWidth: 1,
+    borderBottomColor: "#F3F4F6",
+  },
+  headerTitle: { fontSize: 17, fontWeight: "700" },
   scroll: { flex: 1 },
-  section: { backgroundColor: '#fff', margin: 12, borderRadius: 16, padding: 16, elevation: 1 },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
-  sectionIcon: { fontSize: 20, marginRight: 8 },
-  sectionTitle: { fontSize: 17, fontWeight: '700', color: '#1A1A1A' },
-  itemRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
-  itemImg: { width: 72, height: 72, borderRadius: 10, marginRight: 12 },
+  section: {
+    backgroundColor: "#fff",
+    marginHorizontal: 16,
+    marginTop: 16,
+    borderRadius: 16,
+    padding: 16,
+    elevation: 1,
+  },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 14,
+  },
+  sectionTitle: { fontSize: 16, fontWeight: "700", color: "#1A1A1A" },
+  itemRow: { flexDirection: "row", alignItems: "center", marginBottom: 14 },
+  itemImg: { width: 64, height: 64, borderRadius: 10, marginRight: 12 },
   itemInfo: { flex: 1 },
-  itemName: { fontSize: 15, fontWeight: '700', color: '#1A1A1A' },
-  itemSub: { fontSize: 12, color: GRAY },
-  itemPriceRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
-  itemPrice: { fontSize: 16, fontWeight: '700', color: GREEN },
-  qtyBadge: { backgroundColor: '#F5F5F5', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 },
-  qtyText: { fontSize: 13, fontWeight: '600' },
-  addressCard: {},
-  addrRow: { flexDirection: 'row', alignItems: 'flex-start' },
-  addrIcon: { fontSize: 20, marginRight: 8 },
+  itemName: { fontSize: 14, fontWeight: "700", color: "#1A1A1A" },
+  itemSub: { fontSize: 11, color: GRAY },
+  itemPriceRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 4,
+  },
+  itemPrice: { fontSize: 14, fontWeight: "700", color: GREEN },
+  qtyBadge: {
+    backgroundColor: "#F3F4F6",
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  qtyText: { fontSize: 12, fontWeight: "700", color: "#333" },
+  addrRow: { flexDirection: "row", alignItems: "flex-start" },
   addrInfo: { flex: 1 },
-  addrName: { fontSize: 15, fontWeight: '700', color: '#1A1A1A', marginBottom: 4 },
-  addrText: { fontSize: 13, color: GRAY, lineHeight: 20 },
-  editText: { color: GREEN, fontWeight: '700', fontSize: 14 },
-  paymentRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 16 },
-  ppBadge: { backgroundColor: '#1565C0', borderRadius: 6, paddingHorizontal: 10, paddingVertical: 4 },
-  ppText: { color: '#fff', fontWeight: '700', fontSize: 12 },
-  paymentTitle: { fontSize: 15, fontWeight: '600', flex: 1 },
-  qrBox: { backgroundColor: '#F5F5F5', borderRadius: 12, padding: 20, alignItems: 'center' },
-  qrPlaceholder: { alignItems: 'center' },
-  qrLabel: { color: GRAY, fontSize: 13, marginTop: 8 },
-  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
-  summaryLabel: { fontSize: 14, color: GRAY },
-  summaryValue: { fontSize: 14, color: '#1A1A1A' },
-  totalLabel: { fontSize: 16, fontWeight: '700' },
-  totalValue: { fontSize: 16, fontWeight: '700', color: GREEN },
-  footer: { padding: 16, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#E0E0E0' },
-  confirmBtn: { backgroundColor: GREEN, borderRadius: 30, paddingVertical: 16, alignItems: 'center' },
-  confirmText: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  addrName: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#1A1A1A",
+    marginBottom: 4,
+  },
+  addrText: { fontSize: 12, color: GRAY, lineHeight: 18 },
+  addrPhone: { fontSize: 12, color: GRAY, marginTop: 4 },
+  editText: { color: GREEN, fontWeight: "700", fontSize: 13 },
+  paymentRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginBottom: 16,
+  },
+  ppBadge: {
+    backgroundColor: "#1565C0",
+    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  ppText: { color: "#fff", fontWeight: "700", fontSize: 10 },
+  paymentTitle: { fontSize: 14, fontWeight: "600", flex: 1 },
+  qrBox: {
+    backgroundColor: "#F9FAFB",
+    borderRadius: 12,
+    padding: 20,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#F3F4F6",
+  },
+  qrPlaceholder: { alignItems: "center" },
+  qrLabel: { color: GRAY, fontSize: 12, marginTop: 10, fontWeight: "600" },
+  summaryRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 8,
+  },
+  summaryLabel: { fontSize: 13, color: GRAY },
+  summaryValue: { fontSize: 13, color: "#1A1A1A", fontWeight: "600" },
+  totalRow: {
+    marginTop: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: "#F3F4F6",
+  },
+  totalLabel: { fontSize: 15, fontWeight: "700" },
+  totalValue: { fontSize: 16, fontWeight: "700", color: GREEN },
+  footer: {
+    padding: 20,
+    paddingBottom: 35,
+    backgroundColor: "#fff",
+    borderTopWidth: 1,
+    borderTopColor: "#F3F4F6",
+  },
+  confirmBtn: {
+    backgroundColor: GREEN,
+    borderRadius: 16,
+    paddingVertical: 18,
+    alignItems: "center",
+  },
+  confirmText: { color: "#fff", fontWeight: "800", fontSize: 16 },
+  emptyText: { textAlign: "center", color: GRAY, fontSize: 12 },
 });
