@@ -7,7 +7,7 @@ import SellerBottomNav from '../shared/SellerBottomNav';
 import { supabase } from '../../lib/supabase';
 import { useUser } from '../../context/UserContext';
 
-const GREEN = '#4CAF50';
+const GREEN = '#1e95d4';
 const GRAY = '#888';
 
 const products = [

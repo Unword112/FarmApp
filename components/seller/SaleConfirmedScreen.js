@@ -3,7 +3,7 @@ import { View, Text, Image, TouchableOpacity, StyleSheet, ScrollView } from 'rea
 import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
 import EvilIcons from '@expo/vector-icons/EvilIcons';
 
-const GREEN = '#4CAF50';
+const GREEN = '#1e95d4';
 const GRAY = '#888';
 
 export default function SaleConfirmedScreen({ navigation, route }) {
@@ -76,7 +76,7 @@ export default function SaleConfirmedScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#fff' },
   content: { alignItems: 'center', paddingHorizontal: 24, paddingTop: 60, paddingBottom: 40 },
-  outerCircle: { width: 130, height: 130, borderRadius: 65, backgroundColor: '#E8F5E9', alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
+  outerCircle: { width: 130, height: 130, borderRadius: 65, backgroundColor: '#b1e4e7', alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
   innerCircle: { width: 90, height: 90, borderRadius: 45, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
   checkIcon: { fontSize: 44, color: '#fff', fontWeight: '800' },
   title: { fontSize: 28, fontWeight: '800', color: '#1A1A1A', marginBottom: 8 },
@@ -85,13 +85,13 @@ const styles = StyleSheet.create({
   detailSectionLabel: { fontSize: 13, color: GRAY, marginBottom: 8 },
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 },
   itemImg: { width: 64, height: 64, borderRadius: 10 },
-  itemImgPlaceholder: { backgroundColor: '#E8F5E9', alignItems: 'center', justifyContent: 'center' },
+  itemImgPlaceholder: { backgroundColor: '#b1e4e7', alignItems: 'center', justifyContent: 'center' },
   itemName: { fontSize: 18, fontWeight: '700', color: '#1A1A1A' },
   itemQty: { fontSize: 14, color: GRAY, marginTop: 4 },
   divider: { height: 1, backgroundColor: '#E0E0E0', marginVertical: 12 },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 },
   price: { fontSize: 28, fontWeight: '800', color: GREEN },
-  paidBadge: { backgroundColor: '#E8F5E9', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 5 },
+  paidBadge: { backgroundColor: '#b1e4e7', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 5 },
   paidText: { color: GREEN, fontWeight: '700', fontSize: 13 },
   dateRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   dateText: { fontSize: 18, fontWeight: '700', color: '#1A1A1A' },

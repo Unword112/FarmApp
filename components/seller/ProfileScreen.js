@@ -9,7 +9,7 @@ import AntDesign from '@expo/vector-icons/AntDesign';
 import { useUser } from '../../context/UserContext';
 import { supabase } from '../../lib/supabase';
 
-const GREEN = '#4CAF50';
+const GREEN = '#1e95d4';
 const GRAY = '#888';
 const BG = '#F5F5F5';
 const BORDER = '#E0E0E0';
@@ -115,7 +115,7 @@ export default function SellerProfileScreen({ navigation, route }) {
         </View>
 
         {/* Farm Details */}
-        <SectionCard icon={<MaterialCommunityIcons name="bicycle-cargo" size={24} color="#17cf26" />} title="Farm Details">
+        <SectionCard icon={<MaterialCommunityIcons name="bicycle-cargo" size={24} color="#1e95d4" />} title="Farm Details">
           <Text style={styles.label}>Farm Name</Text>
           <Text style={styles.value}>{farm?.name || '-'}</Text>
           <Text style={styles.label}>Location</Text>
@@ -129,7 +129,7 @@ export default function SellerProfileScreen({ navigation, route }) {
         </SectionCard>
 
         {/* Payment Info */}
-        <SectionCard icon={<FontAwesome name="bank" size={24} color="#17cf26" />} title="Payment Info">
+        <SectionCard icon={<FontAwesome name="bank" size={24} color="#1e95d4" />} title="Payment Info">
           <Text style={styles.label}>Bank Account</Text>
           <View style={styles.bankRow}>
             <AntDesign name="lock" size={24} color="black" />
@@ -145,7 +145,7 @@ export default function SellerProfileScreen({ navigation, route }) {
         {/* Settings */}
         <TouchableOpacity style={[styles.card, styles.settingsRow]} onPress={() => navigation.navigate('SellerSettings')}>
           <View style={styles.rowCenter}>
-            <View style={styles.cardIconWrapper}><MaterialIcons name="settings" size={24} color="#17cf26" /></View>
+            <View style={styles.cardIconWrapper}><MaterialIcons name="settings" size={24} color="#1e95d4" /></View>
             <Text style={styles.cardTitle}>Settings</Text>
           </View>
           <Text style={styles.chevron}>›</Text>
@@ -178,13 +178,13 @@ const styles = StyleSheet.create({
   avatar: { width: 100, height: 100, borderRadius: 50, borderWidth: 3, borderColor: '#fff' },
   name: { fontSize: 20, fontWeight: 'bold', marginTop: 10, color: '#1A1A1A' },
   phone: { color: GRAY, fontSize: 14, marginTop: 4 },
-  verifiedBadge: { backgroundColor: '#E8F5E9', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 5, marginTop: 8, flexDirection: 'row', alignItems: 'center' },
+  verifiedBadge: { backgroundColor: '#b1e4e7', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 5, marginTop: 8, flexDirection: 'row', alignItems: 'center' },
   verifiedText: { color: GREEN, fontWeight: '600', fontSize: 13 },
   editBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: GREEN, borderRadius: 30, paddingVertical: 12, paddingHorizontal: 40, marginTop: 14 },
   editBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
   card: { backgroundColor: '#fff', borderRadius: 16, padding: 16, marginVertical: 8, elevation: 2, shadowColor: '#000', shadowOpacity: 0.05 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
-  cardIconWrapper: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#e6faea', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  cardIconWrapper: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#e0f3fb', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   cardTitle: { fontSize: 17, fontWeight: '700', color: '#1A1A1A' },
   label: { fontSize: 12, color: GRAY, marginTop: 10 },
   value: { fontSize: 18, fontWeight: '600', color: '#1A1A1A', marginTop: 2 },

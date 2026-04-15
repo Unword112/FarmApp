@@ -6,7 +6,7 @@ import FontAwesome from '@expo/vector-icons/FontAwesome';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
-const GREEN = '#4CAF50';
+const GREEN = '#1e95d4';
 const GRAY = '#888';
 const BG = '#F5F5F5';
 const RED = '#E53935';
@@ -52,7 +52,7 @@ export default function SellerSettingsScreen({ navigation }) {
         {/* Change Farm Detail */}
         <TouchableOpacity style={styles.card}>
           <View style={styles.cardRowFull}>
-            <View style={styles.iconBox}><MaterialCommunityIcons name="bicycle-cargo" size={24} color="#17cf26" /></View>
+            <View style={styles.iconBox}><MaterialCommunityIcons name="bicycle-cargo" size={24} color="#1e95d4" /></View>
             <View style={styles.cardInfo}>
               <Text style={styles.cardTitle}>Change Farm Detail</Text>
               <Text style={styles.cardSub}>Manage Farm Detail</Text>
@@ -64,7 +64,7 @@ export default function SellerSettingsScreen({ navigation }) {
         {/* Payment Info */}
         <TouchableOpacity style={styles.card}>
           <View style={styles.cardRowFull}>
-            <View style={styles.iconBox}><FontAwesome name="bank" size={24} color="#17cf26" /></View>
+            <View style={styles.iconBox}><FontAwesome name="bank" size={24} color="#1e95d4" /></View>
             <View style={styles.cardInfo}>
               <Text style={styles.cardTitle}>Payment Info</Text>
               <Text style={styles.cardSub}>Manage Payment</Text>
@@ -106,14 +106,14 @@ const styles = StyleSheet.create({
   card: { backgroundColor: '#fff', borderRadius: 16, padding: 16, marginBottom: 10, elevation: 1 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
   cardRowFull: { flexDirection: 'row', alignItems: 'center' },
-  iconBox: { width: 48, height: 48, borderRadius: 12, backgroundColor: '#e6faea', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  iconBox: { width: 48, height: 48, borderRadius: 12, backgroundColor: '#e0f3fb', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   cardInfo: { flex: 1 },
   cardTitle: { fontSize: 18, fontWeight: '700', color: '#1A1A1A' },
   cardSub: { fontSize: 15, color: GRAY, marginTop: 2 },
   chevron: { fontSize: 22, color: GRAY },
   langRow: { flexDirection: 'row', gap: 10 },
   langBtn: { flex: 1, borderWidth: 1.5, borderColor: '#E0E0E0', borderRadius: 10, paddingVertical: 12, alignItems: 'center', backgroundColor: BG },
-  langBtnActive: { borderColor: GREEN, backgroundColor: '#E8F5E9' },
+  langBtnActive: { borderColor: GREEN, backgroundColor: '#b1e4e7' },
   langText: { fontSize: 15, fontWeight: '600', color: '#000000' },
   langTextActive: { color: '#000000' },
   menuCard: { backgroundColor: '#fff', borderRadius: 16, overflow: 'hidden', elevation: 1 },
