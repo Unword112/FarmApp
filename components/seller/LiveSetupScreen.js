@@ -1,18 +1,69 @@
 import React, { useState } from 'react';
-import { View, Text, Image, TouchableOpacity, TextInput, ScrollView, StyleSheet } from 'react-native';
+import {
+  View, Text, TouchableOpacity, TextInput, Image,
+  StyleSheet, ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator
+} from 'react-native';
 import SellerBottomNav from '../shared/SellerBottomNav';
+import { supabase } from '../../lib/supabase';
+import { useUser } from '../../context/UserContext';
 
 const GREEN = '#4CAF50';
 const GRAY = '#888';
 
 const products = [
-  { id: 1, name: 'Organic Kale Bundle', price: '$4.50', img: 'https://images.unsplash.com/photo-1524179091875-bf99a9a6af57?w=200' },
-  { id: 2, name: 'Heirloom Tomatoes', price: '$6.00', img: 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=200' },
-  { id: 3, name: 'Mixed Greens', price: '$12.00', img: 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=200' },
+  { id: '1', name: 'Organic Kale', price: '฿85', img: 'https://images.unsplash.com/photo-1524179524541-1ac192ae94b5?w=300' },
+  { id: '2', name: 'Fresh Tomato', price: '฿45', img: 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=300' },
+  { id: '3', name: 'Farm Egg (10 pcs)', price: '฿120', img: 'https://images.unsplash.com/photo-1518562180175-34a163b1a9a6?w=300' },
 ];
 
 export default function LiveSetupScreen({ navigation }) {
   const [title, setTitle] = useState('');
+  const [loading, setLoading] = useState(false);
+  const { currentUser } = useUser();
+
+  const handleConfirmLive = async () => {
+    if (!title.trim()) {
+      Alert.alert('กรุณาใส่ชื่อไลฟ์', 'ตั้งชื่อไลฟ์เก๋ๆ เพื่อดึงดูดลูกค้าก่อนครับ 🌿');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { data: muxData, error: funcError } = await supabase.functions.invoke('create-live-stream');
+
+      if (funcError || !muxData) {
+        throw new Error(funcError?.message || 'ไม่สามารถขอข้อมูลไลฟ์จาก Mux ได้');
+      }
+
+      const streamKey = muxData.stream_key;
+      const playbackId = muxData.playback_ids[0].id;
+      const streamUrl = `https://stream.mux.com/${playbackId}.m3u8`;
+      
+      const { data: session, error: dbError } = await supabase
+        .from('live_sessions')
+        .insert([{
+          seller_id: currentUser.id,
+          title: title,
+          image_url: streamUrl,
+          is_live: true
+        }])
+        .select()
+        .single();
+
+      if (dbError) throw dbError;
+
+      navigation.navigate('LiveStreaming', { 
+        liveSession: session, 
+        streamKey: streamKey 
+      });
+
+    } catch (error) {
+      console.error(error);
+      Alert.alert('เกิดข้อผิดพลาด', error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <View style={styles.safe}>
@@ -21,7 +72,7 @@ export default function LiveSetupScreen({ navigation }) {
       </View>
 
       <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
-        {/* Preview */}
+        {/* Preview Section */}
         <View style={styles.preview}>
           <Image
             source={{ uri: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=600' }}
@@ -40,7 +91,7 @@ export default function LiveSetupScreen({ navigation }) {
             { icon: '🎤', label: 'Mic On' },
             { icon: '✨', label: 'Filters' },
           ].map((c) => (
-            <TouchableOpacity key={c.label} style={styles.controlBtn}>
+            <TouchableOpacity key={c.label} style={styles.controlBtn} disabled={loading}>
               <Text style={styles.controlIcon}>{c.icon}</Text>
               <Text style={styles.controlLabel}>{c.label}</Text>
             </TouchableOpacity>
@@ -57,14 +108,15 @@ export default function LiveSetupScreen({ navigation }) {
               value={title}
               onChangeText={setTitle}
               style={styles.titleText}
+              editable={!loading}
             />
           </View>
         </View>
 
-        {/* Products */}
+        {/* Products Section ✅ ตัวแปร products กลับมาแล้ว */}
         <View style={styles.productsSection}>
           <View style={styles.productsHeader}>
-            <Text style={styles.sectionLabel}>Select Products to Pin Form My Farm</Text>
+            <Text style={styles.sectionLabel}>Select Products to Pin</Text>
             <TouchableOpacity><Text style={styles.viewAll}>View All</Text></TouchableOpacity>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -78,9 +130,17 @@ export default function LiveSetupScreen({ navigation }) {
           </ScrollView>
         </View>
 
-        {/* Start Button */}
-        <TouchableOpacity style={styles.startBtn} onPress={() => navigation.navigate('SellerHome')}>
-          <Text style={styles.startBtnText}>START LIVE NOW  📡</Text>
+        {/* Start Button ✅ แก้ไขให้เรียก handleConfirmLive จริงๆ */}
+        <TouchableOpacity 
+          style={[styles.startBtn, loading && { backgroundColor: '#A5D6A7' }]} 
+          onPress={handleConfirmLive}
+          disabled={loading}
+        >
+          {loading ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.startBtnText}>START LIVE NOW 📡</Text>
+          )}
         </TouchableOpacity>
         <View style={{ height: 16 }} />
       </ScrollView>

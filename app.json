@@ -15,7 +15,8 @@
           "cameraPermission": "The app needs access to your camera to take photos of your farm.",
           "microphonePermission": "The app needs access to your microphone to record video with audio."
         }
-      ]
+      ],
+      "expo-video"
     ],
     "splash": {
       "image": "./assets/splash-icon.png",
