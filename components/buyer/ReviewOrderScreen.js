@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -6,8 +6,12 @@ import {
   TouchableOpacity,
   ScrollView,
   StyleSheet,
+  ActivityIndicator,
+  Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { supabase } from "../../lib/supabase";
+import { useUser } from "../../context/UserContext";
 
 const GREEN = "#1ECA5B";
 const GRAY = "#888";
@@ -18,6 +22,41 @@ export default function ReviewOrderScreen({ route, navigation }) {
     cartItems: [],
     address: null,
     total: 0,
+  };
+  const { currentUser } = useUser();
+  const [loading, setLoading] = useState(false);
+
+  const handleConfirmOrder = async () => {
+    if (!currentUser?.id) {
+      Alert.alert("ข้อผิดพลาด", "กรุณาเข้าสู่ระบบก่อนสั่งซื้อ");
+      return;
+    }
+    setLoading(true);
+    try {
+      const insertRows = cartItems.map((item) => ({
+        buyer_id: currentUser.id,
+        product_id: item.id,
+        quantity: item.selectedQuantity || 1,
+        total_price: item.price * (item.selectedQuantity || 1),
+        status: "pending",
+        address_id: address?.id || null,
+      }));
+
+      const { data, error } = await supabase
+        .from("orders")
+        .insert(insertRows)
+        .select("id");
+
+      if (error) throw error;
+
+      const firstOrderId = data?.[0]?.id || null;
+      navigation.navigate("OrderStatus", { total, orderId: firstOrderId });
+    } catch (err) {
+      console.error("Error creating order:", err);
+      Alert.alert("เกิดข้อผิดพลาด", "ไม่สามารถบันทึกคำสั่งซื้อได้ กรุณาลองใหม่");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -150,10 +189,15 @@ export default function ReviewOrderScreen({ route, navigation }) {
 
       <View style={styles.footer}>
         <TouchableOpacity
-          style={styles.confirmBtn}
-          onPress={() => navigation.navigate('OrderStatus', { total: total })}
+          style={[styles.confirmBtn, loading && { opacity: 0.7 }]}
+          onPress={handleConfirmOrder}
+          disabled={loading}
         >
-          <Text style={styles.confirmText}>ยืนยันคำสั่งซื้อ →</Text>
+          {loading ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.confirmText}>ยืนยันคำสั่งซื้อ →</Text>
+          )}
         </TouchableOpacity>
       </View>
     </View>

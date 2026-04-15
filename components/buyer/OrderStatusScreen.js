@@ -7,11 +7,12 @@ const GRAY = '#888';
 const BG = '#F9FAFB';
 
 export default function OrderStatusScreen({ route, navigation }) {
-  // รับยอดชำระที่ส่งมาจากหน้า ReviewOrder (ถ้าไม่มีให้เป็น 0)
-  const { total } = route?.params || { total: 0 };
-  
-  // สุ่มเลข Order Number 6 หลัก
-  const orderNumber = `#FF-${Math.floor(100000 + Math.random() * 900000)}`;
+  const { total, orderId } = route?.params || { total: 0, orderId: null };
+
+  // แสดง UUID แบบย่อ 8 ตัวแรก หรือ fallback
+  const orderNumber = orderId
+    ? `#${orderId.substring(0, 8).toUpperCase()}`
+    : `#FF-${Math.floor(100000 + Math.random() * 900000)}`;
 
   return (
     <View style={styles.safe}>
