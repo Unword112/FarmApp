@@ -25,41 +25,57 @@ export default function LoginScreen({ navigation }) {
     }
 
     setLoading(true);
-    const { data, error } = await supabase
-      .from('users')
-      .select('id, full_name, email, phone')
-      .or(`email.eq.${input.trim()},phone.eq.${input.trim()}`)
-      .single();
+    const isEmail = input.includes('@');
+    
+    const { error } = await supabase.auth.signInWithOtp({
+      [isEmail ? 'email' : 'phone']: input.trim(),
+    });
+
     setLoading(false);
 
-    if (error || !data) {
-      Alert.alert('ไม่พบข้อมูล', 'ไม่พบอีเมลหรือเบอร์โทรนี้ในระบบ');
+    if (error) {
+      Alert.alert('ผิดพลาด', error.message);
     } else {
-      Alert.alert('พบข้อมูลแล้ว', `ยินดีต้อนรับ ${data.full_name} \n(ระบบ OTP จะเปิดใช้งานเร็วๆ นี้)`);
+      Alert.alert('สำเร็จ', 'รหัส OTP ถูกส่งไปแล้ว กรุณาตรวจสอบข้อความของคุณ');
     }
   };
 
   const handleLogin = async () => {
-    if (!input.trim()) {
-      Alert.alert('แจ้งเตือน', 'กรุณากรอกอีเมลหรือเบอร์โทร');
+    if (!input.trim() || !code.trim()) {
+      Alert.alert('แจ้งเตือน', 'กรุณากรอกข้อมูลให้ครบถ้วน');
       return;
     }
 
     setLoading(true);
-    const { data, error } = await supabase
-      .from('users')
-      .select('*')
-      .or(`email.eq.${input.trim()},phone.eq.${input.trim()}`)
-      .single();
-    setLoading(false);
+    const isEmail = input.includes('@');
 
-    if (error || !data) {
-      Alert.alert('ไม่พบข้อมูล', 'ไม่พบอีเมลหรือเบอร์โทรนี้ในระบบ');
+    // ยืนยันรหัส OTP
+    const { data, error } = await supabase.auth.verifyOtp({
+      [isEmail ? 'email' : 'phone']: input.trim(),
+      token: code.trim(),
+      type: 'email',
+    });
+
+    if (error) {
+      setLoading(false);
+      Alert.alert('ผิดพลาด', 'รหัส OTP ไม่ถูกต้องหรือหมดอายุ');
       return;
     }
 
-    setCurrentUser(data);
-    navigation.navigate('BuyerHome', { currentUser: data });
+    const { data: profile } = await supabase
+      .from('users')
+      .select('*')
+      .eq('id', data.user.id)
+      .single();
+
+    setLoading(false);
+    
+    if (profile) {
+      setCurrentUser(profile);
+      navigation.navigate('BuyerHome');
+    } else {
+      navigation.navigate('SignUp', { userId: data.user.id });
+    }
   };
 
   return (
