@@ -1,47 +1,131 @@
-import React, { useState } from 'react';
-import { View, Text, Image, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, Image, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import BuyerBottomNav from '../shared/BuyerBottomNav';
+import { supabase } from '../../lib/supabase';
+import { useUser } from '../../context/UserContext';
 
-const GREEN = '#4CAF50';
+const GREEN = '#1ECA5B';
 const GRAY = '#888';
-const BG = '#F5F5F5';
+const BG = '#F9FAFB';
 
-const TABS = ['All', 'To Ship', 'To Receive', 'Completed'];
+const TABS = ['ทั้งหมด', 'ที่ต้องจัดส่ง', 'ที่ต้องได้รับ', 'สำเร็จ'];
 
-const orders = [
-  {
-    id: 1, farm: 'Green Valley Farm', farmIcon: '🚜',
-    status: 'Wait Group Order', statusColor: '#333', statusBg: '#E0E0E0',
-    product: 'ออ้อย', subtitle: 'ออ้อยคั้นน้ำสุพรรณบุรี50',
-    date: 'Jul 1, 2026', price: '$840.00',
-    img: 'https://images.unsplash.com/photo-1548345680-f5475ea5df84?w=100',
-    actions: ['Cancel', 'View'],
-  },
-  {
-    id: 2, farm: 'Meadow Brook Dairy', farmIcon: '🚜',
-    status: 'Processing', statusColor: '#E65100', statusBg: '#FFF3E0',
-    product: 'Fresh Whole Milk (4pk)', subtitle: '',
-    date: 'Oct 14, 2023', price: '$18.50',
-    img: 'https://images.unsplash.com/photo-1558818498-28c1e002b655?w=100',
-    actions: ['Confirm Receipt', 'Track'],
-  },
-  {
-    id: 3, farm: 'Sunnyside Apiary', farmIcon: '🐝',
-    status: 'Delivered', statusColor: GREEN, statusBg: '#E8F5E9',
-    product: 'Raw Wildflower Honey', subtitle: '',
-    date: 'Oct 10, 2023', price: '$12.00',
-    img: 'https://images.unsplash.com/photo-1558642452-9d2a7deb7f62?w=100',
-    actions: ['Order Again'],
-  },
-];
+// ฟังก์ชันแปลง Status จาก Database เป็นข้อมูล UI สีสันต่างๆ
+const getStatusInfo = (status) => {
+  switch (status) {
+    case 'pending': return { text: 'รอสมาชิกร่วมกลุ่ม', color: '#D97706', bg: '#FEF3C7' }; // ส้ม
+    case 'to_ship': return { text: 'กำลังเตรียมจัดส่ง', color: '#2563EB', bg: '#DBEAFE' }; // ฟ้า
+    case 'shipped': return { text: 'อยู่ระหว่างจัดส่ง', color: '#166534', bg: '#DCFCE7' }; // เขียว
+    case 'returned': return { text: 'คืนสินค้า/ยกเลิก', color: '#DC2626', bg: '#FEE2E2' }; // แดง
+    default: return { text: 'ไม่ทราบสถานะ', color: GRAY, bg: '#F3F4F6' };
+  }
+};
+
+// ฟังก์ชันกำหนดปุ่มตามสถานะ (เพิ่มปุ่ม "ดูรายละเอียด" ในทุกสถานะ)
+const getActionsForStatus = (status) => {
+  switch (status) {
+    case 'pending': return ['ยกเลิกคำสั่งซื้อ', 'ดูรายละเอียด'];
+    case 'to_ship': return ['ติดต่อผู้ขาย', 'ดูรายละเอียด'];
+    case 'shipped': return ['ติดตามพัสดุ', 'ดูรายละเอียด'];
+    case 'returned': return ['ซื้ออีกครั้ง', 'ดูรายละเอียด'];
+    default: return ['ดูรายละเอียด'];
+  }
+};
 
 export default function MyOrdersScreen({ navigation }) {
-  const [activeTab, setActiveTab] = useState('All');
+  const { currentUser } = useUser();
+  const [activeTab, setActiveTab] = useState('ทั้งหมด');
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchOrders();
+  }, [currentUser]);
+
+  const fetchOrders = async () => {
+    if (!currentUser || !currentUser.id) {
+      setLoading(false);
+      return;
+    }
+    await loadData(currentUser.id);
+  };
+
+  const loadData = async (userId) => {
+    setLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('orders')
+        .select(`
+          id,
+          quantity,
+          total_price,
+          status,
+          created_at,
+          products (
+            id,
+            name,
+            description,
+            image_url,
+            farm_id
+          )
+        `)
+        .eq('buyer_id', userId)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      if (data) {
+        const formattedOrders = data.map(o => {
+          const statusInfo = getStatusInfo(o.status);
+          return {
+            id: o.id,
+            farm: `รหัสฟาร์ม ${o.products?.farm_id ? o.products.farm_id.substring(0, 5) : 'ไม่ระบุ'}`,
+            status: statusInfo.text,
+            statusColor: statusInfo.color,
+            statusBg: statusInfo.bg,
+            product: o.products?.name || 'สินค้าไม่มีชื่อ',
+            subtitle: o.products?.description || '',
+            date: new Date(o.created_at).toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric' }),
+            price: parseFloat(o.total_price).toFixed(2),
+            qty: o.quantity,
+            img: o.products?.image_url || 'https://via.placeholder.com/100',
+            actions: getActionsForStatus(o.status),
+            dbStatus: o.status 
+          };
+        });
+        setOrders(formattedOrders);
+      }
+    } catch (error) {
+      console.error('Error fetching orders:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // ฟังก์ชันแยกการทำงานเมื่อกดปุ่มย่อยๆ ในการ์ด
+  const handleActionPress = (action, orderId) => {
+    if (action === 'ดูรายละเอียด') {
+      navigation.navigate('OrderDetails', { orderId: orderId });
+    } else {
+      console.log(`กดปุ่ม: ${action} สำหรับ Order ID: ${orderId}`);
+      // อนาคตสามารถเพิ่ม Logic อื่นๆ เช่น ยกเลิกออเดอร์ ทักแชทหาคนขาย ได้ที่นี่ครับ
+    }
+  };
+
+  const filteredOrders = orders.filter(order => {
+    if (activeTab === 'ทั้งหมด') return true;
+    if (activeTab === 'ที่ต้องจัดส่ง' && (order.dbStatus === 'to_ship' || order.dbStatus === 'pending')) return true;
+    if (activeTab === 'ที่ต้องได้รับ' && order.dbStatus === 'shipped') return true;
+    if (activeTab === 'สำเร็จ' && order.dbStatus === 'completed') return true; 
+    return false;
+  });
 
   return (
     <View style={styles.safe}>
+      {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>My Orders</Text>
+        <Text style={styles.headerTitle}>รายการสั่งซื้อของฉัน</Text>
       </View>
 
       {/* Tabs */}
@@ -54,52 +138,75 @@ export default function MyOrdersScreen({ navigation }) {
         ))}
       </View>
 
-      <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
-        {orders.map((order) => (
-          <TouchableOpacity key={order.id} style={styles.orderCard} onPress={() => navigation.navigate('OrderDetails')}>
-            {/* Farm header */}
-            <View style={styles.orderHeader}>
-              <Text style={styles.farmIcon}>{order.farmIcon}</Text>
-              <Text style={styles.farmName}>{order.farm}</Text>
-              <View style={[styles.statusBadge, { backgroundColor: order.statusBg }]}>
-                <Text style={[styles.statusText, { color: order.statusColor }]}>{order.status}</Text>
-              </View>
-            </View>
+      {/* Content */}
+      {loading ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={GREEN} />
+        </View>
+      ) : (
+        <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
+          {filteredOrders.length > 0 ? (
+            filteredOrders.map((order) => (
+              <TouchableOpacity 
+                key={order.id} 
+                style={styles.orderCard} 
+                activeOpacity={0.9}
+                onPress={() => navigation.navigate('OrderDetails', { orderId: order.id })}
+              >
+                <View style={styles.orderHeader}>
+                  <Ionicons name="storefront-outline" size={16} color={GRAY} style={styles.farmIcon} />
+                  <Text style={styles.farmName}>{order.farm}</Text>
+                  <View style={[styles.statusBadge, { backgroundColor: order.statusBg }]}>
+                    <Text style={[styles.statusText, { color: order.statusColor }]}>{order.status}</Text>
+                  </View>
+                </View>
 
-            {/* Product */}
-            <View style={styles.productRow}>
-              <Image source={{ uri: order.img }} style={styles.productImg} />
-              <View style={styles.productInfo}>
-                <Text style={styles.productName}>{order.product}</Text>
-                {order.subtitle ? <Text style={styles.productSub}>{order.subtitle}</Text> : null}
-                <Text style={styles.orderDate}>Ordered: {order.date}</Text>
-                <Text style={styles.orderPrice}>{order.price}</Text>
-              </View>
-            </View>
+                <View style={styles.productRow}>
+                  <Image source={{ uri: order.img }} style={styles.productImg} />
+                  <View style={styles.productInfo}>
+                    <Text style={styles.productName}>{order.product}</Text>
+                    {order.subtitle ? <Text style={styles.productSub} numberOfLines={1}>{order.subtitle}</Text> : null}
+                    <View style={styles.qtyRow}>
+                      <Text style={styles.orderDate}>{order.date}</Text>
+                      <Text style={styles.orderQty}>x{order.qty}</Text>
+                    </View>
+                    <Text style={styles.orderPrice}>{order.price} ฿</Text>
+                  </View>
+                </View>
 
-            {/* Actions */}
-            <View style={styles.actionsRow}>
-              {order.actions.map((action, i) => (
-                <TouchableOpacity
-                  key={action}
-                  style={[
-                    styles.actionBtn,
-                    action === 'Cancel' && styles.cancelBtn,
-                    i === 0 && order.actions.length === 1 && styles.fullBtn,
-                  ]}
-                >
-                  <Text style={[
-                    styles.actionText,
-                    action === 'Cancel' && styles.cancelText,
-                    action === 'Confirm Receipt' && styles.confirmText,
-                  ]}>{action}</Text>
-                </TouchableOpacity>
-              ))}
+                {/* ส่วนของปุ่มต่างๆ */}
+                <View style={styles.actionsRow}>
+                  {order.actions.map((action, i) => (
+                    <TouchableOpacity
+                      key={action}
+                      style={[
+                        styles.actionBtn,
+                        action === 'ยกเลิกคำสั่งซื้อ' && styles.cancelBtn,
+                        (action === 'ฉันได้รับสินค้าแล้ว' || action === 'ซื้ออีกครั้ง') && styles.primaryActionBtn,
+                        i === 0 && order.actions.length === 1 && styles.fullBtn, // ถ้ายาวปุ่มเดียวให้เต็มจอ
+                      ]}
+                      onPress={() => handleActionPress(action, order.id)}
+                    >
+                      <Text style={[
+                        styles.actionText,
+                        action === 'ยกเลิกคำสั่งซื้อ' && styles.cancelText,
+                        (action === 'ฉันได้รับสินค้าแล้ว' || action === 'ซื้ออีกครั้ง') && styles.primaryActionText,
+                      ]}>{action}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
+              </TouchableOpacity>
+            ))
+          ) : (
+            <View style={styles.emptyContainer}>
+              <Ionicons name="receipt-outline" size={60} color="#E5E7EB" />
+              <Text style={styles.emptyText}>ยังไม่มีรายการสั่งซื้อในสถานะนี้</Text>
             </View>
-          </TouchableOpacity>
-        ))}
-        <View style={{ height: 16 }} />
-      </ScrollView>
+          )}
+          <View style={{ height: 100 }} />
+        </ScrollView>
+      )}
 
       <BuyerBottomNav navigation={navigation} activeTab="Orders" />
     </View>
@@ -108,32 +215,44 @@ export default function MyOrdersScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: BG },
-  header: { paddingTop: 44, paddingBottom: 12, paddingHorizontal: 16, backgroundColor: '#fff', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#E0E0E0' },
-  headerTitle: { fontSize: 20, fontWeight: '700', color: '#1A1A1A' },
-  tabs: { flexDirection: 'row', backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#E0E0E0' },
-  tabItem: { flex: 1, alignItems: 'center', paddingVertical: 12 },
-  tabText: { fontSize: 13, color: GRAY },
+  header: { paddingTop: 50, paddingBottom: 15, paddingHorizontal: 16, backgroundColor: '#fff', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
+  headerTitle: { fontSize: 18, fontWeight: '700', color: '#1A1A1A' },
+  
+  tabs: { flexDirection: 'row', backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
+  tabItem: { flex: 1, alignItems: 'center', paddingVertical: 14 },
+  tabText: { fontSize: 13, color: GRAY, fontWeight: '500' },
   tabTextActive: { color: GREEN, fontWeight: '700' },
-  tabIndicator: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 2, backgroundColor: GREEN },
+  tabIndicator: { position: 'absolute', bottom: 0, left: '15%', right: '15%', height: 3, backgroundColor: GREEN, borderTopLeftRadius: 3, borderTopRightRadius: 3 },
+  
+  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   scroll: { flex: 1 },
-  orderCard: { backgroundColor: '#fff', margin: 12, borderRadius: 16, padding: 16, elevation: 2, shadowColor: '#000', shadowOpacity: 0.05 },
-  orderHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
-  farmIcon: { fontSize: 18, marginRight: 6 },
+  
+  orderCard: { backgroundColor: '#fff', marginHorizontal: 16, marginTop: 16, borderRadius: 16, padding: 16, elevation: 1, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 10 },
+  orderHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 12, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
+  farmIcon: { marginRight: 6 },
   farmName: { fontSize: 14, fontWeight: '700', color: '#1A1A1A', flex: 1 },
-  statusBadge: { borderRadius: 20, paddingHorizontal: 12, paddingVertical: 4 },
-  statusText: { fontSize: 12, fontWeight: '700' },
-  productRow: { flexDirection: 'row', marginBottom: 14 },
-  productImg: { width: 80, height: 80, borderRadius: 10, marginRight: 12 },
-  productInfo: { flex: 1 },
-  productName: { fontSize: 16, fontWeight: '700', color: '#1A1A1A' },
+  statusBadge: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 },
+  statusText: { fontSize: 11, fontWeight: '700' },
+  
+  productRow: { flexDirection: 'row', marginBottom: 16 },
+  productImg: { width: 75, height: 75, borderRadius: 12, marginRight: 12, backgroundColor: '#F3F4F6' },
+  productInfo: { flex: 1, justifyContent: 'center' },
+  productName: { fontSize: 15, fontWeight: '700', color: '#1A1A1A' },
   productSub: { fontSize: 12, color: GRAY, marginTop: 2 },
-  orderDate: { fontSize: 12, color: GRAY, marginTop: 4 },
-  orderPrice: { fontSize: 20, fontWeight: '800', color: '#1A1A1A', marginTop: 4 },
-  actionsRow: { flexDirection: 'row', gap: 10 },
-  actionBtn: { flex: 1, borderWidth: 1, borderColor: '#E0E0E0', borderRadius: 30, paddingVertical: 12, alignItems: 'center', backgroundColor: '#fff' },
-  cancelBtn: { backgroundColor: '#E53935', borderColor: '#E53935' },
-  fullBtn: { flex: 1, backgroundColor: BG },
-  actionText: { fontSize: 14, fontWeight: '600', color: '#1A1A1A' },
-  cancelText: { color: '#fff' },
-  confirmText: { color: GREEN },
+  qtyRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 },
+  orderDate: { fontSize: 11, color: GRAY },
+  orderQty: { fontSize: 12, color: '#4B5563', fontWeight: '600' },
+  orderPrice: { fontSize: 16, fontWeight: '800', color: GREEN, marginTop: 4 },
+  
+  actionsRow: { flexDirection: 'row', gap: 10, justifyContent: 'flex-end' },
+  actionBtn: { flex: 1, borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 20, paddingVertical: 10, alignItems: 'center', backgroundColor: '#fff' },
+  primaryActionBtn: { backgroundColor: GREEN, borderColor: GREEN },
+  cancelBtn: { backgroundColor: '#fff', borderColor: '#EF4444' },
+  fullBtn: { flex: 1 },
+  actionText: { fontSize: 13, fontWeight: '600', color: '#4B5563' },
+  primaryActionText: { color: '#fff' },
+  cancelText: { color: '#EF4444' },
+  
+  emptyContainer: { alignItems: 'center', justifyContent: 'center', marginTop: 80 },
+  emptyText: { color: GRAY, marginTop: 10, fontSize: 14 },
 });
