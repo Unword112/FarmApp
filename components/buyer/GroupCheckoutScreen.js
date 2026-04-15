@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { View, Text, Image, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, Image, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { supabase } from '../../lib/supabase';
+import { useUser } from '../../context/UserContext';
 
 const GREEN = '#1ECA5B'; 
 const GRAY = '#888';
@@ -11,15 +13,59 @@ const pickupPoints = [
   { id: 2, name: 'ศาลาประชาคมหมู่บ้าน', addr: 'หอประชุมใหญ่ เขต 5', count: '2 คนใกล้เคียง', selected: false },
 ];
 
+const generateGroupId = () =>
+  'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+  });
+
 export default function GroupCheckoutScreen({ route, navigation }) {
   const [selectedPoint, setSelectedPoint] = useState(1);
   const [payment, setPayment] = useState('promptpay');
+  const [loading, setLoading] = useState(false);
+  const { currentUser, setCart } = useUser();
 
   const { cartItems } = route?.params || { cartItems: [] };
 
   const subtotal = cartItems.reduce((sum, item) => sum + (parseFloat(item.price) * (item.selectedQuantity || 1)), 0);
-  const discountAmount = subtotal * 0.15; 
+  const discountAmount = subtotal * 0.15;
   const total = subtotal - discountAmount;
+
+  const handleConfirm = async () => {
+    if (!currentUser?.id) {
+      Alert.alert('ข้อผิดพลาด', 'กรุณาเข้าสู่ระบบก่อนสั่งซื้อ');
+      return;
+    }
+    setLoading(true);
+    try {
+      const groupId = generateGroupId();
+      const insertRows = cartItems.map((item) => ({
+        buyer_id: currentUser.id,
+        product_id: item.id,
+        quantity: item.selectedQuantity || 1,
+        total_price: (item.price * (item.selectedQuantity || 1)) * 0.85, // ราคาหลังลด 15%
+        status: 'pending',
+        group_id: groupId,
+        is_group: true,
+      }));
+
+      const { data, error } = await supabase
+        .from('orders')
+        .insert(insertRows)
+        .select('id');
+
+      if (error) throw error;
+
+      setCart([]);
+      const firstOrderId = data?.[0]?.id || null;
+      navigation.navigate('OrderStatus', { total, orderId: firstOrderId });
+    } catch (err) {
+      console.error('Error creating group order:', err);
+      Alert.alert('เกิดข้อผิดพลาด', 'ไม่สามารถบันทึกคำสั่งซื้อได้ กรุณาลองใหม่');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <View style={styles.safe}>
@@ -135,12 +181,19 @@ export default function GroupCheckoutScreen({ route, navigation }) {
       </ScrollView>
 
       <View style={styles.footer}>
-        <TouchableOpacity 
-          style={styles.confirmBtn} 
-          onPress={() => navigation.navigate('GroupOrderStatus', { total: total, isGroup: true })}
+        <TouchableOpacity
+          style={[styles.confirmBtn, loading && { opacity: 0.7 }]}
+          onPress={handleConfirm}
+          disabled={loading}
         >
-          <Text style={styles.confirmBtnText}>ยืนยันและเข้าร่วมกลุ่ม  </Text>
-          <Ionicons name="arrow-forward" size={18} color="#fff" />
+          {loading ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <>
+              <Text style={styles.confirmBtnText}>ยืนยันและเข้าร่วมกลุ่ม  </Text>
+              <Ionicons name="arrow-forward" size={18} color="#fff" />
+            </>
+          )}
         </TouchableOpacity>
       </View>
     </View>

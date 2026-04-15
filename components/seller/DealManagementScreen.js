@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View, Text, Image, TouchableOpacity, ScrollView,
   StyleSheet, ActivityIndicator, Alert, RefreshControl,
@@ -21,27 +21,27 @@ const TABS = ['pending', 'to_ship', 'shipped', 'completed', 'returned'];
 const TAB_LABELS = { pending: 'รอยืนยัน', to_ship: 'เตรียมส่ง', shipped: 'กำลังส่ง', completed: 'สำเร็จ', returned: 'คืน/ยกเลิก' };
 
 const STATUS_FLOW = {
-  pending:  { next: 'to_ship',  btnLabel: 'ยืนยันออเดอร์',   btnColor: '#2563EB' },
-  to_ship:  { next: 'shipped',  btnLabel: 'ยืนยันจัดส่งแล้ว', btnColor: GREEN },
-  shipped:  { next: 'completed', btnLabel: 'จัดส่งสำเร็จ',    btnColor: '#059669' },
+  pending: { next: 'to_ship',   btnLabel: 'ยืนยันออเดอร์',    btnColor: '#2563EB' },
+  to_ship: { next: 'shipped',   btnLabel: 'ยืนยันจัดส่งแล้ว', btnColor: GREEN },
+  shipped: { next: 'completed', btnLabel: 'จัดส่งสำเร็จ',     btnColor: '#059669' },
 };
 
 const STATUS_BADGE = {
-  pending:   { text: 'รอยืนยัน',         color: '#D97706', bg: '#FEF3C7' },
-  to_ship:   { text: 'เตรียมจัดส่ง',     color: '#2563EB', bg: '#DBEAFE' },
-  shipped:   { text: 'กำลังจัดส่ง',      color: '#166534', bg: '#DCFCE7' },
-  returned:  { text: 'คืน/ยกเลิก',       color: '#DC2626', bg: '#FEE2E2' },
-  completed: { text: 'สำเร็จ',           color: '#059669', bg: '#D1FAE5' },
+  pending:   { text: 'รอยืนยัน',     color: '#D97706', bg: '#FEF3C7' },
+  to_ship:   { text: 'เตรียมจัดส่ง', color: '#2563EB', bg: '#DBEAFE' },
+  shipped:   { text: 'กำลังจัดส่ง',  color: '#166534', bg: '#DCFCE7' },
+  returned:  { text: 'คืน/ยกเลิก',   color: '#DC2626', bg: '#FEE2E2' },
+  completed: { text: 'สำเร็จ',       color: '#059669', bg: '#D1FAE5' },
 };
 
 export default function DealManagementScreen({ navigation }) {
   const { currentUser } = useUser();
   const [activeTab, setActiveTab] = useState('pending');
-  const [orders, setOrders] = useState([]);
+  const [groups, setGroups] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [farmId, setFarmId] = useState(null);
-  const [updatingId, setUpdatingId] = useState(null); // track which order is being updated
+  const [updatingKey, setUpdatingKey] = useState(null);
 
   useEffect(() => {
     if (currentUser?.id) fetchFarmId(currentUser.id);
@@ -65,32 +65,60 @@ export default function DealManagementScreen({ navigation }) {
     else setLoading(true);
 
     try {
-      // ดึง product IDs ของฟาร์มนี้ก่อน เพื่อ filter orders
       const { data: productData } = await supabase
         .from('products')
         .select('id')
         .eq('farm_id', farmId);
 
       const productIds = productData?.map((p) => p.id) || [];
-
       if (productIds.length === 0) {
-        setOrders([]);
+        setGroups([]);
         return;
       }
 
       const { data, error } = await supabase
         .from('orders')
         .select(`
-          id, quantity, total_price, status, created_at,
+          id, quantity, total_price, status, created_at, group_id,
           products!fk_orders_product (name, image_url, price_unit),
-          users!fk_orders_buyer (full_name, avatar_url)
+          users!fk_orders_buyer (id, full_name, avatar_url)
         `)
         .eq('status', activeTab)
         .in('product_id', productIds)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setOrders(data?.filter((o) => o.products) || []);
+
+      // จัดกลุ่มตาม group_id + buyer — ต่าง buyer ต้องแยกการ์ด
+      const groupMap = new Map();
+      (data || []).filter(o => o.products).forEach(o => {
+        const buyerId = o.users?.id || 'unknown';
+        const key = o.group_id ? `${o.group_id}_${buyerId}` : o.id;
+
+        if (!groupMap.has(key)) {
+          groupMap.set(key, {
+            groupKey: key,
+            firstId: o.id,
+            status: o.status,
+            createdAt: o.created_at,
+            buyer: o.users,
+            totalPrice: 0,
+            items: [],
+          });
+        }
+        const g = groupMap.get(key);
+        g.items.push({
+          id: o.id,
+          name: o.products?.name || '-',
+          image_url: o.products?.image_url,
+          price_unit: o.products?.price_unit || '',
+          quantity: o.quantity,
+          total_price: parseFloat(o.total_price),
+        });
+        g.totalPrice += parseFloat(o.total_price);
+      });
+
+      setGroups(Array.from(groupMap.values()));
     } catch (err) {
       console.error('Error fetching orders:', err);
       Alert.alert('ข้อผิดพลาด', 'โหลดออเดอร์ไม่สำเร็จ');
@@ -100,66 +128,77 @@ export default function DealManagementScreen({ navigation }) {
     }
   };
 
-  const handleUpdateStatus = (order) => {
-    const flow = STATUS_FLOW[order.status];
+  const handleUpdateStatus = (group) => {
+    const flow = STATUS_FLOW[group.status];
     if (!flow) return;
-
     const nextBadge = STATUS_BADGE[flow.next];
     Alert.alert(
       'ยืนยันการเปลี่ยนสถานะ',
-      `เปลี่ยนสถานะออเดอร์ #${order.id.slice(0, 8).toUpperCase()} เป็น "${nextBadge?.text || flow.next}" ?`,
+      `เปลี่ยนสถานะออเดอร์ของ "${group.buyer?.full_name || 'ผู้ซื้อ'}" เป็น "${nextBadge?.text}" ?`,
       [
         { text: 'ยกเลิก', style: 'cancel' },
-        {
-          text: 'ยืนยัน',
-          onPress: () => updateStatus(order.id, flow.next),
-        },
+        { text: 'ยืนยัน', onPress: () => updateGroupStatus(group, flow.next) },
       ]
     );
   };
 
-  const handleCancelOrder = (order) => {
+  const handleCancelOrder = (group) => {
     Alert.alert(
       'ยกเลิกออเดอร์',
-      `ต้องการยกเลิกออเดอร์ #${order.id.slice(0, 8).toUpperCase()} ?`,
+      `ต้องการยกเลิกออเดอร์ของ "${group.buyer?.full_name || 'ผู้ซื้อ'}" จำนวน ${group.items.length} รายการ?`,
       [
         { text: 'ไม่ยกเลิก', style: 'cancel' },
-        { text: 'ยืนยันยกเลิก', style: 'destructive', onPress: () => updateStatus(order.id, 'returned') },
+        { text: 'ยืนยันยกเลิก', style: 'destructive', onPress: () => updateGroupStatus(group, 'returned') },
       ]
     );
   };
 
-  const updateStatus = async (orderId, newStatus) => {
-    setUpdatingId(orderId);
+  const updateGroupStatus = async (group, newStatus) => {
+    setUpdatingKey(group.groupKey);
     try {
+      const ids = group.items.map((i) => i.id);
       const { error } = await supabase
         .from('orders')
         .update({ status: newStatus })
-        .eq('id', orderId);
-
+        .in('id', ids);
       if (error) throw error;
       await fetchOrders();
     } catch (err) {
       console.error('Error updating status:', err);
       Alert.alert('ข้อผิดพลาด', 'อัปเดตสถานะไม่สำเร็จ กรุณาลองใหม่');
     } finally {
-      setUpdatingId(null);
+      setUpdatingKey(null);
     }
   };
 
-  const printOrder = async (order) => {
+  const printOrder = async (group) => {
+    const itemsHtml = group.items.map(i =>
+      `<tr>
+        <td>${i.name}</td>
+        <td style="text-align:center">${i.quantity} ${i.price_unit}</td>
+        <td style="text-align:right">฿${i.total_price.toFixed(2)}</td>
+      </tr>`
+    ).join('');
+
     const html = `
       <html><body style="font-family:sans-serif;padding:24px;">
         <h2 style="color:#4CAF50;">ใบสั่งซื้อ</h2>
-        <p><b>เลขออเดอร์:</b> ${order.id.slice(0, 8).toUpperCase()}</p>
-        <p><b>ผู้ซื้อ:</b> ${order.users?.full_name || '-'}</p>
+        <p><b>ผู้ซื้อ:</b> ${group.buyer?.full_name || '-'}</p>
+        <p><b>วันที่:</b> ${new Date(group.createdAt).toLocaleDateString('th-TH')}</p>
+        <p><b>สถานะ:</b> ${TAB_LABELS[group.status] || group.status}</p>
         <hr/>
-        <p><b>สินค้า:</b> ${order.products?.name || '-'}</p>
-        <p><b>ปริมาณ:</b> ${order.quantity} ${order.products?.price_unit || ''}</p>
-        <p><b>ราคารวม:</b> ฿${order.total_price}</p>
+        <table width="100%" cellpadding="6" style="border-collapse:collapse">
+          <thead>
+            <tr style="background:#f5f5f5">
+              <th style="text-align:left">สินค้า</th>
+              <th style="text-align:center">จำนวน</th>
+              <th style="text-align:right">ราคา</th>
+            </tr>
+          </thead>
+          <tbody>${itemsHtml}</tbody>
+        </table>
         <hr/>
-        <p><b>สถานะ:</b> ${TAB_LABELS[order.status] || order.status}</p>
-        <p><b>วันที่:</b> ${new Date(order.created_at).toLocaleDateString('th-TH')}</p>
+        <p style="text-align:right;font-size:18px"><b>รวม: ฿${group.totalPrice.toFixed(2)}</b></p>
       </body></html>
     `;
     const { uri } = await Print.printToFileAsync({ html });
@@ -173,11 +212,8 @@ export default function DealManagementScreen({ navigation }) {
     return `${Math.floor(diff / 1440)} วันที่แล้ว`;
   };
 
-  const badge = (status) => STATUS_BADGE[status] || { text: status, color: GRAY, bg: '#F3F4F6' };
-
   return (
     <View style={styles.safe}>
-      {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>จัดการออเดอร์</Text>
         <TouchableOpacity onPress={() => fetchOrders()}>
@@ -185,7 +221,6 @@ export default function DealManagementScreen({ navigation }) {
         </TouchableOpacity>
       </View>
 
-      {/* Tabs */}
       <View style={styles.tabs}>
         {TABS.map((tab) => (
           <TouchableOpacity key={tab} style={styles.tabItem} onPress={() => setActiveTab(tab)}>
@@ -206,29 +241,29 @@ export default function DealManagementScreen({ navigation }) {
       >
         {loading ? (
           <ActivityIndicator size="large" color={GREEN} style={{ marginTop: 60 }} />
-        ) : orders.length === 0 ? (
+        ) : groups.length === 0 ? (
           <View style={styles.emptyContainer}>
             <Ionicons name="receipt-outline" size={60} color="#E5E7EB" />
             <Text style={styles.emptyText}>ไม่มีออเดอร์ในหมวดนี้</Text>
           </View>
         ) : (
-          orders.map((order) => {
-            const flow = STATUS_FLOW[order.status];
-            const b = badge(order.status);
-            const isUpdating = updatingId === order.id;
+          groups.map((group) => {
+            const flow = STATUS_FLOW[group.status];
+            const b = STATUS_BADGE[group.status] || { text: group.status, color: GRAY, bg: '#F3F4F6' };
+            const isUpdating = updatingKey === group.groupKey;
 
             return (
-              <View key={order.id} style={styles.orderCard}>
-                {/* Card Header */}
+              <View key={group.groupKey} style={styles.orderCard}>
+                {/* Buyer Header */}
                 <View style={styles.orderHeader}>
                   <Image
-                    source={{ uri: order.users?.avatar_url || 'https://i.pravatar.cc/50' }}
+                    source={{ uri: group.buyer?.avatar_url || 'https://i.pravatar.cc/50' }}
                     style={styles.orderAvatar}
                   />
                   <View style={styles.orderInfo}>
-                    <Text style={styles.orderName}>{order.users?.full_name || 'ไม่ระบุชื่อ'}</Text>
+                    <Text style={styles.orderName}>{group.buyer?.full_name || 'ไม่ระบุชื่อ'}</Text>
                     <Text style={styles.orderMeta}>
-                      #{order.id.slice(0, 8).toUpperCase()} • {timeAgo(order.created_at)}
+                      {group.items.length} รายการ • {timeAgo(group.createdAt)}
                     </Text>
                   </View>
                   <View style={[styles.statusBadge, { backgroundColor: b.bg }]}>
@@ -236,40 +271,51 @@ export default function DealManagementScreen({ navigation }) {
                   </View>
                 </View>
 
-                {/* Product Row */}
-                <View style={styles.productRow}>
-                  {order.products?.image_url ? (
-                    <Image source={{ uri: order.products.image_url }} style={styles.productImg} />
-                  ) : (
-                    <Entypo name="box" size={32} color={GRAY} style={styles.productImg} />
-                  )}
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.productName}>{order.products?.name || '-'}</Text>
-                    <Text style={styles.productQty}>
-                      จำนวน: {order.quantity} {order.products?.price_unit || ''}
-                    </Text>
+                {/* Items */}
+                {group.items.map((item, idx) => (
+                  <View
+                    key={item.id}
+                    style={[styles.productRow, idx < group.items.length - 1 && styles.productRowDivider]}
+                  >
+                    {item.image_url ? (
+                      <Image source={{ uri: item.image_url }} style={styles.productImg} />
+                    ) : (
+                      <View style={[styles.productImg, styles.productImgPlaceholder]}>
+                        <Entypo name="box" size={22} color={GRAY} />
+                      </View>
+                    )}
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.productName}>{item.name}</Text>
+                      <Text style={styles.productQty}>
+                        จำนวน: {item.quantity} {item.price_unit}
+                      </Text>
+                    </View>
+                    <Text style={styles.itemPrice}>฿{item.total_price.toFixed(2)}</Text>
                   </View>
-                  <Text style={styles.orderPrice}>฿{parseFloat(order.total_price).toFixed(2)}</Text>
+                ))}
+
+                {/* Total */}
+                <View style={styles.totalRow}>
+                  <Text style={styles.totalLabel}>รวมทั้งหมด</Text>
+                  <Text style={styles.orderPrice}>฿{group.totalPrice.toFixed(2)}</Text>
                 </View>
 
-                {/* Action Buttons */}
+                {/* Actions */}
                 <View style={styles.orderActions}>
-                  {/* Cancel button (only for pending & to_ship) */}
-                  {(order.status === 'pending' || order.status === 'to_ship') && (
+                  {(group.status === 'pending' || group.status === 'to_ship') && (
                     <TouchableOpacity
                       style={styles.cancelBtn}
-                      onPress={() => handleCancelOrder(order)}
+                      onPress={() => handleCancelOrder(group)}
                       disabled={isUpdating}
                     >
                       <Text style={styles.cancelBtnText}>ยกเลิก</Text>
                     </TouchableOpacity>
                   )}
 
-                  {/* Main action button */}
                   {flow && (
                     <TouchableOpacity
                       style={[styles.actionBtn, { backgroundColor: flow.btnColor }, isUpdating && { opacity: 0.6 }]}
-                      onPress={() => handleUpdateStatus(order)}
+                      onPress={() => handleUpdateStatus(group)}
                       disabled={isUpdating}
                     >
                       {isUpdating ? (
@@ -280,10 +326,9 @@ export default function DealManagementScreen({ navigation }) {
                     </TouchableOpacity>
                   )}
 
-                  {/* Print button */}
                   <TouchableOpacity
                     style={styles.printBtn}
-                    onPress={() => printOrder(order)}
+                    onPress={() => printOrder(group)}
                     disabled={isUpdating}
                   >
                     <AntDesign name="printer" size={20} color="#333" />
@@ -331,11 +376,20 @@ const styles = StyleSheet.create({
   statusBadgeText: { fontSize: 11, fontWeight: '700' },
   productRow: {
     flexDirection: 'row', alignItems: 'center',
-    backgroundColor: BG, borderRadius: 10, padding: 10, marginBottom: 12,
+    backgroundColor: BG, borderRadius: 10, padding: 10, marginBottom: 4,
   },
+  productRowDivider: { marginBottom: 0, borderBottomWidth: 1, borderBottomColor: '#E5E7EB' },
   productImg: { width: 44, height: 44, borderRadius: 8, marginRight: 10 },
+  productImgPlaceholder: { backgroundColor: '#F3F4F6', alignItems: 'center', justifyContent: 'center' },
   productName: { fontSize: 14, fontWeight: '600', color: '#1A1A1A' },
   productQty: { fontSize: 12, color: GRAY, marginTop: 2 },
+  itemPrice: { fontSize: 14, fontWeight: '700', color: GREEN },
+  totalRow: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    borderTopWidth: 1, borderTopColor: '#F3F4F6',
+    paddingTop: 10, marginTop: 8, marginBottom: 12,
+  },
+  totalLabel: { fontSize: 13, color: GRAY },
   orderPrice: { fontSize: 16, fontWeight: '800', color: GREEN },
   orderActions: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   cancelBtn: {
