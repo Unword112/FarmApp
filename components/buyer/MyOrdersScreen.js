@@ -11,7 +11,6 @@ const BG = '#F9FAFB';
 
 const TABS = ['ทั้งหมด', 'ที่ต้องจัดส่ง', 'ที่ต้องได้รับ', 'สำเร็จ'];
 
-// ฟังก์ชันแปลง Status จาก Database เป็นข้อมูล UI สีสันต่างๆ
 const getStatusInfo = (status) => {
   switch (status) {
     case 'pending': return { text: 'รอสมาชิกร่วมกลุ่ม', color: '#D97706', bg: '#FEF3C7' }; // ส้ม
@@ -23,7 +22,6 @@ const getStatusInfo = (status) => {
   }
 };
 
-// ฟังก์ชันกำหนดปุ่มตามสถานะ (เพิ่มปุ่ม "ดูรายละเอียด" ในทุกสถานะ)
 const getActionsForStatus = (status) => {
   switch (status) {
     case 'pending': return ['ยกเลิกคำสั่งซื้อ', 'ดูรายละเอียด'];
@@ -179,7 +177,6 @@ export default function MyOrdersScreen({ navigation }) {
                   </View>
                 </View>
 
-                {/* ส่วนของปุ่มต่างๆ */}
                 <View style={styles.actionsRow}>
                   {order.actions.map((action, i) => (
                     <TouchableOpacity

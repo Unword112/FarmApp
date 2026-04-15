@@ -24,6 +24,9 @@ export default function CheckoutScreen({ route, navigation }) {
   const { currentUser } = useUser();
 
   const [payment, setPayment] = useState("promptpay");
+  // เพิ่ม State สำหรับจัดการรูปแบบการจัดส่ง (ค่าเริ่มต้นคือ จัดส่งมาตรฐาน)
+  const [shippingMethod, setShippingMethod] = useState("standard");
+  
   const [items, setItems] = useState(cartItems);
 
   const [userData, setUserData] = useState(null);
@@ -46,7 +49,6 @@ export default function CheckoutScreen({ route, navigation }) {
         .select("*")
         .eq("id", userId)
         .single();
-
       if (!userErr && userRes) setUserData(userRes);
 
       const { data: addrRes, error: addrErr } = await supabase
@@ -54,7 +56,6 @@ export default function CheckoutScreen({ route, navigation }) {
         .select("*")
         .eq("user_id", userId)
         .limit(1);
-
       if (!addrErr && addrRes && addrRes.length > 0) {
         setAddress(addrRes[0]);
       } else {
@@ -75,12 +76,11 @@ export default function CheckoutScreen({ route, navigation }) {
   };
 
   const subtotal = calculateSubtotal();
-  const shippingFee = 0;
+  const shippingFee = 0; 
   const total = subtotal + shippingFee;
 
   return (
     <View style={styles.safe}>
-      {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.navigate("Marketplace")}>
           <Ionicons name="arrow-back" size={24} color="#1A1A1A" />
@@ -127,6 +127,7 @@ export default function CheckoutScreen({ route, navigation }) {
           )}
         </View>
 
+        {/* Group Order Promotion Card */}
         <View style={[styles.section, styles.groupCard]}>
           <Text style={styles.groupNeighbors}>
             พบเพื่อนบ้าน 3 คนในละแวกนี้สนใจสินค้าเดียวกับคุณ!
@@ -227,7 +228,63 @@ export default function CheckoutScreen({ route, navigation }) {
           </View>
         </View>
 
-        {/* Payment */}
+        {/* รูปแบบการจัดส่ง (Shipping Method) */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>รูปแบบการจัดส่ง</Text>
+          <View style={{ marginTop: 12 }}>
+            {[
+              {
+                key: "standard",
+                icon: "bicycle-outline",
+                title: "จัดส่งมาตรฐานแบบปกติ",
+                sub: "จัดส่งตามรอบปกติ (ไม่เข้า Group Order)",
+              },
+              {
+                key: "preorder",
+                icon: "calendar-outline",
+                title: "สั่งซื้อล่วงหน้า (Pre-Order)",
+                sub: "จองสินค้า รอรอบเก็บเกี่ยว/ผลิตรอบถัดไป",
+              },
+            ].map((s) => (
+              <TouchableOpacity
+                key={s.key}
+                style={[
+                  styles.optionCard,
+                  shippingMethod === s.key && styles.optionCardActive,
+                ]}
+                onPress={() => setShippingMethod(s.key)}
+              >
+                <Ionicons
+                  name={s.icon}
+                  size={24}
+                  color={shippingMethod === s.key ? GREEN : GRAY}
+                  style={{ marginRight: 12 }}
+                />
+                <View style={styles.optionInfo}>
+                  <Text
+                    style={[
+                      styles.optionTitle,
+                      shippingMethod === s.key && { color: GREEN },
+                    ]}
+                  >
+                    {s.title}
+                  </Text>
+                  <Text style={styles.optionSub}>{s.sub}</Text>
+                </View>
+                <View
+                  style={[
+                    styles.radio,
+                    shippingMethod === s.key && styles.radioActive,
+                  ]}
+                >
+                  {shippingMethod === s.key && <View style={styles.radioDot} />}
+                </View>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+
+        {/* Payment Method */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>วิธีการชำระเงิน</Text>
           <View style={{ marginTop: 12 }}>
@@ -248,8 +305,8 @@ export default function CheckoutScreen({ route, navigation }) {
               <TouchableOpacity
                 key={p.key}
                 style={[
-                  styles.paymentOption,
-                  payment === p.key && styles.paymentOptionActive,
+                  styles.optionCard,
+                  payment === p.key && styles.optionCardActive,
                 ]}
                 onPress={() => setPayment(p.key)}
               >
@@ -259,16 +316,16 @@ export default function CheckoutScreen({ route, navigation }) {
                   color={payment === p.key ? GREEN : GRAY}
                   style={{ marginRight: 12 }}
                 />
-                <View style={styles.payInfo}>
+                <View style={styles.optionInfo}>
                   <Text
                     style={[
-                      styles.payTitle,
+                      styles.optionTitle,
                       payment === p.key && { color: GREEN },
                     ]}
                   >
                     {p.title}
                   </Text>
-                  <Text style={styles.paySub}>{p.sub}</Text>
+                  <Text style={styles.optionSub}>{p.sub}</Text>
                 </View>
                 <View
                   style={[
@@ -320,11 +377,13 @@ export default function CheckoutScreen({ route, navigation }) {
           ]}
           onPress={() => {
             if (items.length > 0) {
-              // ส่งข้อมูล cartItems, address และ total ไปยังหน้า ReviewOrder
+              // ส่งข้อมูลทั้งหมดรวมถึงรูปแบบการจัดส่งไปยังหน้า ReviewOrder
               navigation.navigate("ReviewOrder", {
                 cartItems: items,
                 address: address,
                 total: total,
+                shippingMethod: shippingMethod, // <--- แนบรูปแบบการจัดส่งไปที่นี่
+                paymentMethod: payment,
               });
             }
           }}
@@ -443,7 +502,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   addAddressBtnText: { color: "#fff", fontWeight: "bold", fontSize: 14 },
-  paymentOption: {
+  
+  optionCard: {
     flexDirection: "row",
     alignItems: "center",
     borderWidth: 1,
@@ -452,10 +512,11 @@ const styles = StyleSheet.create({
     padding: 16,
     marginBottom: 12,
   },
-  paymentOptionActive: { borderColor: GREEN, backgroundColor: "#F0FDF4" },
-  payInfo: { flex: 1 },
-  payTitle: { fontSize: 15, fontWeight: "700", color: "#1A1A1A" },
-  paySub: { fontSize: 12, color: GRAY, marginTop: 2 },
+  optionCardActive: { borderColor: GREEN, backgroundColor: "#F0FDF4" },
+  optionInfo: { flex: 1 },
+  optionTitle: { fontSize: 15, fontWeight: "700", color: "#1A1A1A" },
+  optionSub: { fontSize: 12, color: GRAY, marginTop: 2 },
+  
   radio: {
     width: 22,
     height: 22,
@@ -467,6 +528,7 @@ const styles = StyleSheet.create({
   },
   radioActive: { borderColor: GREEN },
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: GREEN },
+  
   summaryRow: {
     flexDirection: "row",
     justifyContent: "space-between",
