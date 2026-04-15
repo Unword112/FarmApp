@@ -19,7 +19,7 @@ export default function LoginScreen({ navigation }) {
   const { setCurrentUser } = useUser();
 
   const handleSendCode = async () => {
-    if (!input.trim()) {
+    /*if (!input.trim()) {
       Alert.alert('แจ้งเตือน', 'กรุณากรอกอีเมลหรือเบอร์โทร');
       return;
     }
@@ -37,11 +37,11 @@ export default function LoginScreen({ navigation }) {
       Alert.alert('ผิดพลาด', error.message);
     } else {
       Alert.alert('สำเร็จ', 'รหัส OTP ถูกส่งไปแล้ว กรุณาตรวจสอบข้อความของคุณ');
-    }
+    }*/
   };
 
   const handleLogin = async () => {
-    if (!input.trim() || !code.trim()) {
+    /*if (!input.trim() || !code.trim()) {
       Alert.alert('แจ้งเตือน', 'กรุณากรอกข้อมูลให้ครบถ้วน');
       return;
     }
@@ -60,12 +60,13 @@ export default function LoginScreen({ navigation }) {
       setLoading(false);
       Alert.alert('ผิดพลาด', 'รหัส OTP ไม่ถูกต้องหรือหมดอายุ');
       return;
-    }
+    }*/
 
     const { data: profile } = await supabase
       .from('users')
       .select('*')
-      .eq('id', data.user.id)
+      .or(`email.eq.${input.trim()},phone.eq.${input.trim()}`)
+      //.eq('id', data.user.id)
       .single();
 
     setLoading(false);
