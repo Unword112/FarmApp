@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, Image, TouchableOpacity, TextInput, ScrollView, StyleSheet } from 'react-native';
 import SellerBottomNav from '../shared/SellerBottomNav';
 
-const GREEN = '#4CAF50';
+const GREEN = '#1e95d4';
 const GRAY = '#888';
 
 const products = [

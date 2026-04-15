@@ -9,7 +9,7 @@ import { decode } from 'base64-arraybuffer';
 import { useUser } from '../../context/UserContext';
 import { supabase } from '../../lib/supabase';
 
-const GREEN = '#4CAF50';
+const GREEN = '#1e95d4';
 const GRAY = '#888';
 const BG = '#F5F5F5';
 

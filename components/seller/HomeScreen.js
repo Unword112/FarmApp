@@ -6,7 +6,7 @@ import Entypo from '@expo/vector-icons/Entypo';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useUser } from '../../context/UserContext';
 
-const GREEN = '#4CAF50';
+const GREEN = '#1e95d4';
 const GRAY = '#888';
 const BG = '#F5F5F5';
 
@@ -77,7 +77,7 @@ export default function SellerHomeScreen({ navigation }) {
             <Text style={styles.actionPrimaryText}>List New Product</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.actionSecondary}>
-            <MaterialIcons name="monitor" size={24} color="#17cf26" />
+            <MaterialIcons name="monitor" size={24} color="#1e95d4" />
             <Text style={styles.actionSecondaryText}>Market Prices</Text>
           </TouchableOpacity>
         </View>
@@ -91,7 +91,7 @@ export default function SellerHomeScreen({ navigation }) {
           <View style={styles.chart}>
             {days.map((day, i) => (
               <View key={i} style={styles.barWrapper}>
-                <View style={[styles.bar, { height: heights[i], backgroundColor: i === 2 ? GREEN : '#C8E6C9' }]} />
+                <View style={[styles.bar, { height: heights[i], backgroundColor: i === 2 ? GREEN : '#78cede' }]} />
                 <Text style={[styles.barLabel, i === 2 && { fontWeight: '700', color: '#1A1A1A' }]}>{day}</Text>
               </View>
             ))}
@@ -137,13 +137,13 @@ const styles = StyleSheet.create({
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14 },
   revenueRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   revenue: { fontSize: 32, fontWeight: '800', color: '#1A1A1A' },
-  growthBadge: { backgroundColor: '#E8F5E9', borderRadius: 12, paddingHorizontal: 8, paddingVertical: 4 },
+  growthBadge: { backgroundColor: '#b1e4e7', borderRadius: 12, paddingHorizontal: 8, paddingVertical: 4 },
   growthText: { color: GREEN, fontWeight: '700', fontSize: 12 },
   revenueLabel: { color: GRAY, fontSize: 13, marginTop: 4 },
   ordersBlock: { alignItems: 'flex-end' },
   ordersCount: { fontSize: 32, fontWeight: '800', color: '#1A1A1A' },
   ordersLabel: { color: GRAY, fontSize: 13 },
-  analyticsBtn: { backgroundColor: '#E8F5E9', borderRadius: 10, paddingVertical: 12, alignItems: 'center' },
+  analyticsBtn: { backgroundColor: '#b1e4e7', borderRadius: 10, paddingVertical: 12, alignItems: 'center' },
   analyticsText: { color: GREEN, fontWeight: '700', fontSize: 14 },
   actionRow: { flexDirection: 'row', marginHorizontal: 12, gap: 10, marginBottom: 4 },
   actionPrimary: { flex: 1, backgroundColor: GREEN, borderRadius: 16, padding: 16, alignItems: 'center', justifyContent: 'center' },

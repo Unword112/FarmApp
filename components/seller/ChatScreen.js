@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../../lib/supabase';
 import { useUser } from '../../context/UserContext';
 
-const GREEN = '#1ECA5B';
+const GREEN = '#1e95d4';
 const GRAY = '#888';
 
 export default function SellerChatScreen({ route, navigation }) {

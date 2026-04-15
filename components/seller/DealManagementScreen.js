@@ -13,7 +13,7 @@ import { supabase } from '../../lib/supabase';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 
-const GREEN = '#4CAF50';
+const GREEN = '#1e95d4';
 const GRAY = '#888';
 const BG = '#F5F5F5';
 
@@ -23,15 +23,15 @@ const TAB_LABELS = { pending: 'รอยืนยัน', to_ship: 'เตรี
 const STATUS_FLOW = {
   pending: { next: 'to_ship',   btnLabel: 'ยืนยันออเดอร์',    btnColor: '#2563EB' },
   to_ship: { next: 'shipped',   btnLabel: 'ยืนยันจัดส่งแล้ว', btnColor: GREEN },
-  shipped: { next: 'completed', btnLabel: 'จัดส่งสำเร็จ',     btnColor: '#059669' },
+  shipped: { next: 'completed', btnLabel: 'จัดส่งสำเร็จ',     btnColor: '#1478b0' },
 };
 
 const STATUS_BADGE = {
   pending:   { text: 'รอยืนยัน',     color: '#D97706', bg: '#FEF3C7' },
   to_ship:   { text: 'เตรียมจัดส่ง', color: '#2563EB', bg: '#DBEAFE' },
-  shipped:   { text: 'กำลังจัดส่ง',  color: '#166534', bg: '#DCFCE7' },
+  shipped:   { text: 'กำลังจัดส่ง',  color: '#0e6d9c', bg: '#ddf3fb' },
   returned:  { text: 'คืน/ยกเลิก',   color: '#DC2626', bg: '#FEE2E2' },
-  completed: { text: 'สำเร็จ',       color: '#059669', bg: '#D1FAE5' },
+  completed: { text: 'สำเร็จ',       color: '#1478b0', bg: '#ddf3fb' },
 };
 
 export default function DealManagementScreen({ navigation }) {
@@ -182,7 +182,7 @@ export default function DealManagementScreen({ navigation }) {
 
     const html = `
       <html><body style="font-family:sans-serif;padding:24px;">
-        <h2 style="color:#4CAF50;">ใบสั่งซื้อ</h2>
+        <h2 style="color:#1e95d4;">ใบสั่งซื้อ</h2>
         <p><b>ผู้ซื้อ:</b> ${group.buyer?.full_name || '-'}</p>
         <p><b>วันที่:</b> ${new Date(group.createdAt).toLocaleDateString('th-TH')}</p>
         <p><b>สถานะ:</b> ${TAB_LABELS[group.status] || group.status}</p>

@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-const GREEN = '#4CAF50';
+const GREEN = '#1e95d4';
 const GRAY = '#888';
 const BORDER = '#E0E0E0';
 
@@ -23,7 +23,7 @@ export default function SellerBottomNav({ activeTab, navigation }) {
           const isActive = activeTab === item.route;
           return (
             <TouchableOpacity key={item.label} style={styles.navItem} onPress={() => navigation.navigate(item.route)}>
-              <Ionicons name={isActive ? item.activeIcon : item.iconName} size={24} color={isActive ? '#17cf26' : '#94a3b8'} />
+              <Ionicons name={isActive ? item.activeIcon : item.iconName} size={24} color={isActive ? '#1e95d4' : '#94a3b8'} />
               <Text style={[styles.navLabel, isActive && styles.activeLabel]}>{item.label}</Text>
             </TouchableOpacity>
           );
@@ -47,9 +47,9 @@ const styles = StyleSheet.create({
   bar: { width: '100%', height: 70, backgroundColor: '#fff', flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', borderTopWidth: 1, borderTopColor: '#f1f5f9', elevation: 20, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 10 },
   navItem: { flex: 1, alignItems: 'center' },
   navLabel: { fontSize: 8, fontWeight: 'bold', color: '#94a3b8', marginTop: 4 },
-  activeLabel: { color: '#17cf26', fontWeight: '700' },
+  activeLabel: { color: '#1e95d4', fontWeight: '700' },
   sellBtn: { position: 'absolute', top: -30, alignItems: 'center', zIndex: 10 },
-  marketCircle: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#17cf26', justifyContent: 'center', alignItems: 'center', elevation: 8 },
-  marketCircleActive: { backgroundColor: '#059669' },
+  marketCircle: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#1e95d4', justifyContent: 'center', alignItems: 'center', elevation: 8 },
+  marketCircleActive: { backgroundColor: '#1478b0' },
   marketLabel: { fontSize: 11, fontWeight: '700', color: '#94a3b8', marginTop: 4 }
 });
