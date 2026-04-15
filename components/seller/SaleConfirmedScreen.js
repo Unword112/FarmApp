@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
 import EvilIcons from '@expo/vector-icons/EvilIcons';
 
@@ -10,7 +11,7 @@ export default function SaleConfirmedScreen({ navigation, route }) {
   const { name, qty, price, imageUri, harvestDate } = route.params || {};
 
   return (
-    <View style={styles.safe}>
+    <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* Check Icon */}
         <View style={styles.outerCircle}>
@@ -69,7 +70,7 @@ export default function SaleConfirmedScreen({ navigation, route }) {
           <Text style={styles.salesBtnText}>ลงประกาศอีกชิ้น</Text>
         </TouchableOpacity>
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 

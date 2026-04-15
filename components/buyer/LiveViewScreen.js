@@ -3,6 +3,7 @@ import {
   View, Text, TouchableOpacity, TextInput,
   StyleSheet, ScrollView, KeyboardAvoidingView, Platform
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import BuyerBottomNav from '../shared/BuyerBottomNav';
@@ -79,7 +80,8 @@ export default function LiveViewScreen({ route, navigation }) {
   };
 
   return (
-    <View style={styles.safe}>
+    <SafeAreaView style={styles.safe}>
+      <View style={styles.safe}>
       <VideoView
         style={styles.bg}
         player={player}
@@ -135,14 +137,15 @@ export default function LiveViewScreen({ route, navigation }) {
       </KeyboardAvoidingView>
 
       <BuyerBottomNav navigation={navigation} activeTab="Marketplace" />
-    </View>
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
  safe: { flex: 1, backgroundColor: '#000' },
   bg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
-  topBar: { flexDirection: 'row', alignItems: 'center', paddingTop: 50, paddingHorizontal: 16, justifyContent: 'space-between' },
+  topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, justifyContent: 'space-between' },
   farmInfo: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 30, padding: 6, paddingRight: 14 },
   farmAvatar: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: GREEN },
   farmName: { fontSize: 14, fontWeight: '700', color: '#fff', marginLeft: 8 },

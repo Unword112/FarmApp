@@ -8,6 +8,7 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from "react-native";
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "../../lib/supabase";
 
@@ -80,7 +81,7 @@ export default function CheckoutScreen({ route, navigation }) {
   const total = subtotal + shippingFee;
 
   return (
-    <View style={styles.safe}>
+    <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.navigate("Marketplace")}>
           <Ionicons name="arrow-back" size={24} color="#1A1A1A" />
@@ -393,7 +394,7 @@ export default function CheckoutScreen({ route, navigation }) {
           <Ionicons name="lock-closed" size={18} color="#fff" />
         </TouchableOpacity>
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -404,7 +405,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 16,
-    paddingTop: 50,
     paddingBottom: 15,
     backgroundColor: "#fff",
     borderBottomWidth: 1,

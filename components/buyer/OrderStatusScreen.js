@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
 const GREEN = '#1ECA5B'; // ปรับเป็นสีเขียว V-Fresh
@@ -15,7 +16,7 @@ export default function OrderStatusScreen({ route, navigation }) {
     : `#FF-${Math.floor(100000 + Math.random() * 900000)}`;
 
   return (
-    <View style={styles.safe}>
+    <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>สถานะคำสั่งซื้อ</Text>
       </View>
@@ -63,13 +64,13 @@ export default function OrderStatusScreen({ route, navigation }) {
           <Text style={styles.secondaryBtnText}>ดูรายการสั่งซื้อของฉัน</Text>
         </TouchableOpacity>
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: BG },
-  header: { paddingTop: 50, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: '#F3F4F6', alignItems: 'center', backgroundColor: '#fff' },
+  header: { paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: '#F3F4F6', alignItems: 'center', backgroundColor: '#fff' },
   headerTitle: { fontSize: 18, fontWeight: '700', color: '#1A1A1A' },
   content: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
   

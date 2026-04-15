@@ -9,17 +9,22 @@ export function UserProvider({ children }) {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const channelRef = useRef(null);
+  const pollingTimeoutRef = useRef(null);
 
   useEffect(() => {
     if (!currentUser?.id) {
       setNotifications([]);
       setUnreadCount(0);
+      if (pollingTimeoutRef.current) clearTimeout(pollingTimeoutRef.current);
       return;
     }
     fetchNotifications(currentUser.id);
     subscribeNotifications(currentUser.id);
+    // Fallback polling ทุก 10 วินาที เผื่อ real-time ช้า
+    startPolling(currentUser.id);
     return () => {
       if (channelRef.current) supabase.removeChannel(channelRef.current);
+      if (pollingTimeoutRef.current) clearTimeout(pollingTimeoutRef.current);
     };
   }, [currentUser?.id]);
 
@@ -48,8 +53,33 @@ export function UserProvider({ children }) {
         setNotifications(prev => [payload.new, ...prev]);
         setUnreadCount(prev => prev + 1);
       })
+      .on('postgres_changes', {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'notifications',
+        filter: `user_id=eq.${userId}`,
+      }, (payload) => {
+        setNotifications(prev =>
+          prev.map(n => n.id === payload.new.id ? payload.new : n)
+        );
+        setUnreadCount(prev => {
+          const oldUnread = payload.old.is_read;
+          const newUnread = payload.new.is_read;
+          if (oldUnread && !newUnread) return prev + 1;
+          if (!oldUnread && newUnread) return Math.max(0, prev - 1);
+          return prev;
+        });
+      })
       .subscribe();
     channelRef.current = channel;
+  };
+
+  const startPolling = (userId) => {
+    const poll = async () => {
+      await fetchNotifications(userId);
+      pollingTimeoutRef.current = setTimeout(poll, 10000); // ตรวจสอบทุก 10 วินาที
+    };
+    pollingTimeoutRef.current = setTimeout(poll, 10000);
   };
 
   const markAllRead = async () => {

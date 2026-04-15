@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Modal, Image, Alert, ActivityIndicator } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import SellerBottomNav from '../shared/SellerBottomNav';
 import AntDesign from '@expo/vector-icons/AntDesign';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
@@ -121,7 +122,7 @@ export default function SellProduceScreen({ navigation }) {
   };
 
   return (
-    <View style={styles.safe}>
+    <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Sell Your Produce</Text>
       </View>
@@ -266,7 +267,7 @@ export default function SellProduceScreen({ navigation }) {
       </ScrollView>
 
       <SellerBottomNav activeTab="SellProduce" navigation={navigation} />
-    </View>
+    </SafeAreaView>
   );
 }
 

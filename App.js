@@ -1,5 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer } from '@react-navigation/native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { UserProvider } from './context/UserContext';
 import { supabase } from './lib/supabase';
 
@@ -50,6 +51,7 @@ const Stack = createNativeStackNavigator();
 
 export default function App() {
   return (
+    <SafeAreaProvider>
     <UserProvider>
     <NavigationContainer>
       <StatusBar style="dark" />
@@ -96,5 +98,6 @@ export default function App() {
 
     </NavigationContainer>
     </UserProvider>
+    </SafeAreaProvider>
   );
 }
