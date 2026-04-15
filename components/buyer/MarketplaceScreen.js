@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, TouchableOpacity, ScrollView,
-  StyleSheet, ActivityIndicator, Modal, Pressable, TextInput // เพิ่ม TextInput ตรงนี้
+  StyleSheet, ActivityIndicator, Modal, Pressable, TextInput
 } from 'react-native';
 import { Image } from 'expo-image'; 
 import { Ionicons } from '@expo/vector-icons';
@@ -68,7 +68,7 @@ export default function MarketplaceScreen({ navigation }) {
     setIsProductModalVisible(false); 
   };
 
-  // ฟังก์ชันกรองสินค้าตามคำค้นหา (Search Filter)
+  // ฟังก์ชันกรองสินค้าตามคำค้นหา
   const displayProducts = products.filter(p => {
     if (!searchQuery) return true;
     const lowerCaseQuery = searchQuery.toLowerCase();
@@ -97,28 +97,39 @@ export default function MarketplaceScreen({ navigation }) {
           <ActivityIndicator size="large" color={GREEN} style={{ marginTop: 50 }} />
         ) : (
           <View style={styles.productsGrid}>
-            {/* นำ displayProducts มา map แทน products */}
             {displayProducts.map((p) => (
               <TouchableOpacity key={p.id} style={styles.productCard} activeOpacity={0.9} onPress={() => openProductDetail(p)}>
                 <Image source={{ uri: p.image_url || 'https://developers.elementor.com/docs/assets/img/elementor-placeholder-image.png' }} style={styles.productImg} contentFit="cover" />
                 <View style={styles.productInfo}>
                   <Text style={styles.productName} numberOfLines={1}>{p.name}</Text>
                   <Text style={styles.productSubtitle} numberOfLines={1}>{p.description || 'ไม่มีคำอธิบาย'}</Text>
+                  
                   <View style={styles.priceRow}>
                     <View style={styles.priceBlock}>
                       <Text style={styles.productPrice}>{p.price}</Text>
                       <Text style={styles.productUnit}>baht/{p.price_unit}</Text>
                     </View>
+                    
                     <View style={styles.actionRow}>
-                      <TouchableOpacity style={styles.actionBtn} onPress={() => openProductDetail(p)}>
+                      <TouchableOpacity 
+                        style={[styles.actionBtn, styles.chatBtn]} 
+                        onPress={() => navigation.navigate('BuyerChat', { product: p })}
+                      >
+                        <Ionicons name="chatbubble-ellipses-outline" size={16} color="#4B5563" />
+                      </TouchableOpacity>
+
+                      <TouchableOpacity 
+                        style={styles.actionBtn} 
+                        onPress={() => openProductDetail(p)}
+                      >
                         <Ionicons name="cart" size={16} color="#fff" />
                       </TouchableOpacity>
                     </View>
+
                   </View>
                 </View>
               </TouchableOpacity>
             ))}
-            {/* แสดงข้อความเมื่อค้นหาไม่เจอ */}
             {displayProducts.length === 0 && !loading && (
               <Text style={{ textAlign: 'center', width: '100%', marginTop: 20, color: GRAY }}>
                 ไม่พบสินค้าที่ค้นหา
@@ -165,7 +176,6 @@ export default function MarketplaceScreen({ navigation }) {
         </Pressable>
       </Modal>
 
-      {/* --- Notification Pop-up --- */}
       <Modal animationType="fade" transparent={true} visible={isNotifVisible} onRequestClose={() => setIsNotifVisible(false)}>
         <Pressable style={styles.notifOverlay} onPress={() => setIsNotifVisible(false)}>
           <Pressable style={styles.notifBox}>
@@ -187,12 +197,10 @@ export default function MarketplaceScreen({ navigation }) {
         </Pressable>
       </Modal>
 
-      {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Marketplace</Text>
         <View style={styles.headerIcons}>
           
-          {/* ปรับแก้โครงสร้างปุ่มแจ้งเตือนให้เหมือนรถเข็นเป๊ะๆ */}
           <TouchableOpacity style={styles.iconBtn} onPress={() => setIsNotifVisible(true)}>
             <View>
               <Ionicons name="notifications" size={24} color="#374151" />
@@ -200,7 +208,6 @@ export default function MarketplaceScreen({ navigation }) {
             </View>
           </TouchableOpacity>
 
-          {/* ปุ่มรถเข็น */}
           <TouchableOpacity style={styles.iconBtn} onPress={() => navigation.navigate('Checkout', { cartItems: cart })}>
             <View>
               <Ionicons name="cart" size={24} color="#374151" />
@@ -213,7 +220,6 @@ export default function MarketplaceScreen({ navigation }) {
         </View>
       </View>
 
-      {/* Search Bar เปลี่ยนเป็น TextInput */}
       <View style={styles.searchBar}>
         <Ionicons name="search" size={20} color={GRAY} style={{ marginRight: 8 }} />
         <TextInput 
@@ -221,7 +227,7 @@ export default function MarketplaceScreen({ navigation }) {
           placeholder="Search seeds, tools, or fertilizers..."
           placeholderTextColor={GRAY}
           value={searchQuery}
-          onChangeText={setSearchQuery} // อัปเดตข้อความทันทีที่พิมพ์
+          onChangeText={setSearchQuery}
         />
       </View>
 
@@ -239,9 +245,8 @@ const styles = StyleSheet.create({
   badge: { position: 'absolute', right: -4, top: -4, backgroundColor: '#FF3B30', borderRadius: 10, minWidth: 18, height: 18, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 4 },
   badgeText: { color: 'white', fontSize: 10, fontWeight: 'bold' },
   
-  // ปรับ Style ของ Search Bar ให้เหมาะกับ TextInput
   searchBar: { position: 'absolute', top: 96, left: 16, right: 16, backgroundColor: '#F3F4F6', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12, zIndex: 10, flexDirection: 'row', alignItems: 'center' },
-  searchInput: { flex: 1, fontSize: 14, color: '#1F2937', height: 24 }, // กำหนด height ให้ TextInput
+  searchInput: { flex: 1, fontSize: 14, color: '#1F2937', height: 24 },
   
   scroll: { flex: 1, marginTop: 155 },
   categoryRow: { flexDirection: 'row', paddingHorizontal: 16, paddingVertical: 12, gap: 10, flexWrap: 'wrap' },
@@ -259,10 +264,11 @@ const styles = StyleSheet.create({
   priceBlock: { flexDirection: 'column' },
   productPrice: { fontSize: 18, fontWeight: '800', color: GREEN }, 
   productUnit: { fontSize: 9, fontWeight: '700', color: GREEN, marginTop: -2 }, 
+  
   actionRow: { flexDirection: 'row', alignItems: 'center' },
   actionBtn: { width: 30, height: 30, borderRadius: 15, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
+  chatBtn: { backgroundColor: '#E5E7EB', marginRight: 6 }, // ปุ่มแชทสีเทา และเว้นระยะห่างจากปุ่มรถเข็น
 
-  // Product Modal Styles
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   modalContent: { backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, maxHeight: '85%' },
   modalHandle: { width: 40, height: 5, backgroundColor: '#E5E7EB', borderRadius: 5, alignSelf: 'center', marginBottom: 15 },
@@ -280,7 +286,6 @@ const styles = StyleSheet.create({
   modalAddBtn: { backgroundColor: GREEN, paddingVertical: 18, borderRadius: 16, alignItems: 'center', marginTop: 10 },
   modalAddBtnText: { color: '#fff', fontSize: 17, fontWeight: 'bold' },
 
-  // Notification Modal Styles
   notifOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.3)', paddingTop: 90, alignItems: 'center' },
   notifBox: { width: '90%', backgroundColor: '#fff', borderRadius: 16, padding: 16, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 10, elevation: 5 },
   notifHeader: { fontSize: 18, fontWeight: '700', color: '#111827', marginBottom: 12 },

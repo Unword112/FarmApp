@@ -1,160 +1,170 @@
 import React, { useState } from 'react';
-import { View, Text, Image, TouchableOpacity, ScrollView, TextInput, StyleSheet } from 'react-native';
+import { 
+  View, Text, Image, TouchableOpacity, ScrollView, 
+  TextInput, StyleSheet, KeyboardAvoidingView, Platform, Alert 
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons'; 
+import * as ImagePicker from 'expo-image-picker'; // 1. เพิ่มการ Import ImagePicker
 
-const GREEN = '#4CAF50';
-const DARK_GREEN = '#1B5E20';
+const GREEN = '#1ECA5B'; 
 const GRAY = '#888';
 
-const messages = [
-  { id: 1, sent: true, text: 'สวัสดีครับ มันฝรั่ง 100 กิโล ลดราคาได้อีกนิดไหมครับ? ผมจะรับไปขายต่อที่ตลาดครับ', time: '10:30 น.' },
-  {
-    id: 2, sent: false,
-    text: 'สวัสดีค่ะ ถ้าคุณสมชายรับครบ 100 กิโล ลดให้เหลือกิโลละ 23 บาท รวมเป็น 2,300 บาท สนใจไหมคะ?',
-    offer: { product: 'กะหล่ำปลี 100 กก.', price: '2,300', label: 'ราคาร้านเสนอ' },
-    time: '10:32 น.', read: true,
-  },
-  { id: 3, sent: true, text: 'ตกลงครับ', time: '10:35 น.' },
-];
+export default function ChatScreen({ route, navigation }) {
+  const product = route?.params?.product || {
+    name: 'ไม่ได้ระบุสินค้า',
+    price: '0.00',
+    price_unit: 'kg',
+    image_url: 'https://via.placeholder.com/100?text=No+Image',
+    farm_id: 'ไม่ระบุฟาร์ม'
+  };
 
-export default function ChatScreen({ navigation }) {
   const [msg, setMsg] = useState('');
+  const [messages, setMessages] = useState([
+    { 
+      id: 1, 
+      sent: false, 
+      text: `สวัสดีค่ะ สนใจรับ ${product.name} สอบถามเพิ่มเติมได้เลยนะคะ`, 
+      time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) 
+    }
+  ]);
+
+  // 2. ฟังก์ชันขอสิทธิ์และเลือกรูปภาพ
+  const pickImage = async () => {
+    // ขอสิทธิ์เข้าถึงคลังรูปภาพ
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    
+    if (status !== 'granted') {
+      Alert.alert('ขออภัย', 'เราต้องการสิทธิ์การเข้าถึงรูปภาพเพื่อส่งรูปในแชท');
+      return;
+    }
+
+    let result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [4, 3],
+      quality: 1,
+    });
+
+    if (!result.canceled) {
+      const imageMessage = {
+        id: Date.now(),
+        sent: true,
+        text: '', 
+        media_url: result.assets[0].uri, // เก็บ URI รูปภาพไว้แสดงผล 
+        time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
+      };
+      setMessages([...messages, imageMessage]);
+    }
+  };
+
+  const handleSend = () => {
+    if (msg.trim().length === 0) return;
+    const newMessage = {
+      id: Date.now(),
+      sent: true,
+      text: msg,
+      time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
+    };
+    setMessages([...messages, newMessage]);
+    setMsg('');
+  };
 
   return (
-    <View style={styles.safe}>
+    <KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.navigate('Social')}>
-          <Text style={styles.back}>←</Text>
+        <TouchableOpacity onPress={() => navigation.navigate('Marketplace')}>
+          <Ionicons name="arrow-back" size={24} color="#1A1A1A" />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
-          <Text style={styles.headerName}>คุณสมชาย (ผู้ซื้อ)</Text>
+          <Text style={styles.headerName}>ผู้ขายฟาร์ม {product.farm_id.substring(0,6)}...</Text>
           <Text style={styles.headerStatus}>กำลังออนไลน์</Text>
         </View>
         <TouchableOpacity style={styles.callBtn}>
-          <Text style={{ fontSize: 22 }}>📞</Text>
+          <Ionicons name="call" size={22} color={GREEN} />
         </TouchableOpacity>
       </View>
 
       {/* Product Interest Card */}
       <View style={styles.productCard}>
-        <Image source={{ uri: 'https://images.unsplash.com/photo-1558818498-28c1e002b655?w=100' }} style={styles.productImg} />
+        <Image source={{ uri: product.image_url }} style={styles.productImg} />
         <View style={styles.productInfo}>
           <Text style={styles.productLabel}>สินค้าที่สนใจ</Text>
-          <Text style={styles.productName}>กะหล่ำปลี 100 กก.</Text>
-          <View style={styles.priceRow}>
-            <Text style={styles.productPrice}>3,050</Text>
-            <View style={styles.priceBadge}><Text style={styles.priceBadgeText}>ราคาเสนอ</Text></View>
-          </View>
+          <Text style={styles.productName} numberOfLines={1}>{product.name}</Text>
+          <Text style={styles.productPrice}>{product.price} <Text style={{fontSize:12, color:GRAY}}>บาท/{product.price_unit}</Text></Text>
         </View>
       </View>
 
       <ScrollView style={styles.chatArea} showsVerticalScrollIndicator={false}>
-        {/* Date label */}
-        <View style={styles.dateLabelRow}>
-          <Text style={styles.dateLabel}>วันนี้</Text>
-        </View>
-
         {messages.map((m) => (
           <View key={m.id}>
             <View style={[styles.messageRow, m.sent && styles.sentRow]}>
-              {!m.sent && (
-                <View style={styles.receiverAvatar}>
-                  <Text style={{ fontSize: 16 }}>🚜</Text>
-                </View>
-              )}
+              {!m.sent && <View style={styles.receiverAvatar}><Ionicons name="storefront" size={18} color={GREEN} /></View>}
               <View style={[styles.bubble, m.sent ? styles.sentBubble : styles.receivedBubble]}>
-                <Text style={[styles.bubbleText, m.sent && styles.sentText]}>{m.text}</Text>
-                {m.offer && (
-                  <View style={styles.offerCard}>
-                    <Text style={styles.offerLabel}>{m.offer.label === 'ราคาร้านเสนอ' ? 'เสนอราคาพิเศษ' : ''}</Text>
-                    <View style={styles.offerRow}>
-                      <View>
-                        <Text style={styles.offerProduct}>{m.offer.product}</Text>
-                        <View style={styles.offerPriceRow}>
-                          <Text style={styles.offerPrice}>{m.offer.price}</Text>
-                          <View style={styles.offerBadge}><Text style={styles.offerBadgeText}>{m.offer.label}</Text></View>
-                        </View>
-                      </View>
-                      <TouchableOpacity style={styles.acceptBtn}><Text style={styles.acceptText}>รับ</Text></TouchableOpacity>
-                    </View>
-                  </View>
+                {/* ถ้ามี media_url ให้แสดงรูปภาพ */}
+                {m.media_url ? (
+                  <Image source={{ uri: m.media_url }} style={styles.chatImage} />
+                ) : (
+                  <Text style={[styles.bubbleText, m.sent && styles.sentText]}>{m.text}</Text>
                 )}
               </View>
-              {m.sent && <View style={styles.senderAvatar} />}
             </View>
             <View style={[styles.timeRow, m.sent && styles.sentTimeRow]}>
-              {m.read && <Text style={styles.readLabel}>อ่านแล้ว </Text>}
               <Text style={styles.timeText}>{m.time}</Text>
             </View>
           </View>
         ))}
-        <View style={{ height: 20 }} />
       </ScrollView>
 
-      {/* Input */}
+      {/* Input Area */}
       <View style={styles.inputArea}>
-        <TouchableOpacity style={styles.attachBtn}><Text style={{ fontSize: 22 }}>🖼</Text></TouchableOpacity>
+        {/* 3. เรียกใช้ฟังก์ชัน pickImage เมื่อกดไอคอนรูป */}
+        <TouchableOpacity style={styles.attachBtn} onPress={pickImage}>
+          <Ionicons name="image-outline" size={26} color={GRAY} />
+        </TouchableOpacity>
         <TextInput
           style={styles.textInput}
           placeholder="พิมพ์ข้อความที่นี่..."
-          placeholderTextColor={GRAY}
           value={msg}
           onChangeText={setMsg}
+          onSubmitEditing={handleSend}
         />
-        <TouchableOpacity style={styles.sendBtn}>
-          <Text style={styles.sendText}>ส่ง</Text>
+        <TouchableOpacity style={styles.sendBtn} onPress={handleSend}>
+           <Ionicons name="send" size={18} color="#fff" />
         </TouchableOpacity>
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#fff' },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 44, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: '#E0E0E0' },
-  back: { fontSize: 24, marginRight: 10 },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 50, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
   headerCenter: { flex: 1, alignItems: 'center' },
-  headerName: { fontSize: 16, fontWeight: '700', color: DARK_GREEN },
-  headerStatus: { fontSize: 12, color: '#66BB6A' },
+  headerName: { fontSize: 16, fontWeight: '700' },
+  headerStatus: { fontSize: 12, color: GREEN },
   callBtn: { padding: 8 },
-  productCard: { flexDirection: 'row', alignItems: 'center', margin: 12, backgroundColor: '#F5F5F5', borderRadius: 12, padding: 12 },
+  productCard: { flexDirection: 'row', alignItems: 'center', margin: 12, backgroundColor: '#F9FAFB', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#E5E7EB' },
   productImg: { width: 64, height: 64, borderRadius: 10, marginRight: 12 },
   productInfo: { flex: 1 },
   productLabel: { fontSize: 12, color: GRAY },
-  productName: { fontSize: 16, fontWeight: '700', color: '#1A1A1A' },
-  priceRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
-  productPrice: { fontSize: 18, fontWeight: '800', color: '#1A1A1A' },
-  priceBadge: { backgroundColor: '#E8F5E9', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 3 },
-  priceBadgeText: { color: GREEN, fontSize: 12, fontWeight: '600' },
+  productName: { fontSize: 16, fontWeight: '700' },
+  productPrice: { fontSize: 18, fontWeight: '800', color: GREEN },
   chatArea: { flex: 1, paddingHorizontal: 12 },
-  dateLabelRow: { alignItems: 'center', marginVertical: 12 },
-  dateLabel: { backgroundColor: '#EEEEEE', borderRadius: 20, paddingHorizontal: 16, paddingVertical: 4, fontSize: 12, color: GRAY },
-  messageRow: { flexDirection: 'row', alignItems: 'flex-end', marginBottom: 4 },
+  messageRow: { flexDirection: 'row', alignItems: 'flex-end', marginBottom: 4, marginTop: 10 },
   sentRow: { flexDirection: 'row-reverse' },
   receiverAvatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#E8F5E9', alignItems: 'center', justifyContent: 'center', marginRight: 8 },
-  senderAvatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#E0E0E0', marginLeft: 8 },
   bubble: { maxWidth: '75%', padding: 12, borderRadius: 18 },
   sentBubble: { backgroundColor: GREEN, borderBottomRightRadius: 4 },
-  receivedBubble: { backgroundColor: '#F5F5F5', borderBottomLeftRadius: 4 },
-  bubbleText: { fontSize: 15, color: '#1A1A1A', lineHeight: 21 },
+  receivedBubble: { backgroundColor: '#F3F4F6', borderBottomLeftRadius: 4 },
+  bubbleText: { fontSize: 15, lineHeight: 21 },
   sentText: { color: '#fff' },
-  offerCard: { backgroundColor: '#fff', borderRadius: 10, padding: 10, marginTop: 8 },
-  offerLabel: { fontSize: 11, color: GRAY, marginBottom: 6 },
-  offerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  offerProduct: { fontSize: 14, fontWeight: '700', color: '#1A1A1A' },
-  offerPriceRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
-  offerPrice: { fontSize: 18, fontWeight: '800', color: '#1A1A1A' },
-  offerBadge: { backgroundColor: '#E8F5E9', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
-  offerBadgeText: { color: GREEN, fontSize: 11, fontWeight: '600' },
-  acceptBtn: { backgroundColor: GREEN, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8 },
-  acceptText: { color: '#fff', fontWeight: '700', fontSize: 14 },
-  timeRow: { flexDirection: 'row', paddingLeft: 52, marginBottom: 12 },
-  sentTimeRow: { flexDirection: 'row-reverse', paddingLeft: 0, paddingRight: 52 },
-  readLabel: { fontSize: 11, color: GRAY },
+  chatImage: { width: 200, height: 150, borderRadius: 12 }, // Style สำหรับรูปภาพในแชท
+  timeRow: { flexDirection: 'row', marginBottom: 10 },
+  sentTimeRow: { flexDirection: 'row-reverse', paddingRight: 4 },
   timeText: { fontSize: 11, color: GRAY },
-  inputArea: { flexDirection: 'row', alignItems: 'center', padding: 12, borderTopWidth: 1, borderTopColor: '#E0E0E0', backgroundColor: '#fff' },
-  attachBtn: { marginRight: 8 },
-  textInput: { flex: 1, backgroundColor: '#F5F5F5', borderRadius: 30, paddingHorizontal: 16, paddingVertical: 10, fontSize: 15 },
-  sendBtn: { backgroundColor: GREEN, borderRadius: 20, paddingHorizontal: 18, paddingVertical: 10, marginLeft: 8 },
-  sendText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  inputArea: { flexDirection: 'row', alignItems: 'center', padding: 12, paddingBottom: 30, borderTopWidth: 1, borderTopColor: '#F3F4F6' },
+  attachBtn: { marginRight: 10 },
+  textInput: { flex: 1, backgroundColor: '#F9FAFB', borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10 },
+  sendBtn: { backgroundColor: GREEN, width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginLeft: 10 },
 });
