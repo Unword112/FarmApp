@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, Image, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, Image, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import BuyerBottomNav from '../shared/BuyerBottomNav';
 import { supabase } from '../../lib/supabase';
@@ -13,7 +13,7 @@ const TABS = ['ทั้งหมด', 'ที่ต้องจัดส่ง'
 
 const getStatusInfo = (status) => {
   switch (status) {
-    case 'pending': return { text: 'รอสมาชิกร่วมกลุ่ม', color: '#D97706', bg: '#FEF3C7' }; // ส้ม
+    case 'pending': return { text: 'รอยืนยัน', color: '#D97706', bg: '#FEF3C7' }; // ส้ม
     case 'to_ship': return { text: 'กำลังเตรียมจัดส่ง', color: '#2563EB', bg: '#DBEAFE' }; // ฟ้า
     case 'shipped': return { text: 'อยู่ระหว่างจัดส่ง', color: '#166534', bg: '#DCFCE7' }; // เขียว
     case 'returned': return { text: 'คืนสินค้า/ยกเลิก', color: '#DC2626', bg: '#FEE2E2' }; // แดง
@@ -61,6 +61,8 @@ export default function MyOrdersScreen({ navigation }) {
           total_price,
           status,
           created_at,
+          group_id,
+          is_group,
           products!fk_orders_product (
             id,
             name,
@@ -79,25 +81,47 @@ export default function MyOrdersScreen({ navigation }) {
       if (error) throw error;
 
       if (data) {
-        const formattedOrders = data.map(o => {
-          const statusInfo = getStatusInfo(o.status);
-          return {
+        // จัดกลุ่ม order ด้วย group_id + farm_id (ต่างฟาร์มแยกการ์ด)
+        const groupMap = new Map();
+        data.forEach(o => {
+          const farmId = o.products?.farm_id || 'unknown';
+          const key = o.group_id ? `${o.group_id}_${farmId}` : o.id;
+          // group order pending = รอสมาชิกร่วมกลุ่ม, ปกติ = รอยืนยัน
+          const statusInfo = (o.is_group && o.status === 'pending')
+            ? { text: 'รอสมาชิกร่วมกลุ่ม', color: '#D97706', bg: '#FEF3C7' }
+            : getStatusInfo(o.status);
+          if (!groupMap.has(key)) {
+            groupMap.set(key, {
+              id: o.id,
+              groupId: key,
+              farm: o.products?.farms?.name || 'ไม่ระบุฟาร์ม',
+              status: statusInfo.text,
+              statusColor: statusInfo.color,
+              statusBg: statusInfo.bg,
+              date: new Date(o.created_at).toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric' }),
+              totalPrice: parseFloat(o.total_price),
+              actions: getActionsForStatus(o.status),
+              dbStatus: o.status,
+              isGroup: o.is_group || false,
+              items: [],
+            });
+          }
+          // เพิ่ม item เข้า group
+          const group = groupMap.get(key);
+          group.items.push({
             id: o.id,
-            farm: o.products?.farms?.name || 'ไม่ระบุฟาร์ม',
-            status: statusInfo.text,
-            statusColor: statusInfo.color,
-            statusBg: statusInfo.bg,
             product: o.products?.name || 'สินค้าไม่มีชื่อ',
             subtitle: o.products?.description || '',
-            date: new Date(o.created_at).toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric' }),
-            price: parseFloat(o.total_price).toFixed(2),
             qty: o.quantity,
+            price: parseFloat(o.total_price).toFixed(2),
             img: o.products?.image_url || 'https://via.placeholder.com/100',
-            actions: getActionsForStatus(o.status),
-            dbStatus: o.status 
-          };
+          });
+          // รวมราคาทั้งหมดใน group
+          if (o.id !== group.id) {
+            group.totalPrice += parseFloat(o.total_price);
+          }
         });
-        setOrders(formattedOrders);
+        setOrders(Array.from(groupMap.values()));
       }
     } catch (error) {
       console.error('Error fetching orders:', error);
@@ -106,13 +130,33 @@ export default function MyOrdersScreen({ navigation }) {
     }
   };
 
-  // ฟังก์ชันแยกการทำงานเมื่อกดปุ่มย่อยๆ ในการ์ด
-  const handleActionPress = (action, orderId) => {
+  const cancelOrder = async (order) => {
+    const itemIds = order.items.map((i) => i.id);
+    try {
+      const { error } = await supabase
+        .from('orders')
+        .update({ status: 'returned' })
+        .in('id', itemIds);
+      if (error) throw error;
+      await loadData(currentUser.id);
+    } catch (err) {
+      console.error('Error cancelling order:', err);
+      Alert.alert('เกิดข้อผิดพลาด', 'ยกเลิกคำสั่งซื้อไม่สำเร็จ กรุณาลองใหม่');
+    }
+  };
+
+  const handleActionPress = (action, order) => {
     if (action === 'ดูรายละเอียด') {
-      navigation.navigate('OrderDetails', { orderId: orderId });
-    } else {
-      console.log(`กดปุ่ม: ${action} สำหรับ Order ID: ${orderId}`);
-      // อนาคตสามารถเพิ่ม Logic อื่นๆ เช่น ยกเลิกออเดอร์ ทักแชทหาคนขาย ได้ที่นี่ครับ
+      navigation.navigate('OrderDetails', { orderId: order.id });
+    } else if (action === 'ยกเลิกคำสั่งซื้อ') {
+      Alert.alert(
+        'ยืนยันการยกเลิก',
+        `ต้องการยกเลิกคำสั่งซื้อจากร้าน "${order.farm}" ใช่หรือไม่?`,
+        [
+          { text: 'ไม่ยกเลิก', style: 'cancel' },
+          { text: 'ยืนยันยกเลิก', style: 'destructive', onPress: () => cancelOrder(order) },
+        ]
+      );
     }
   };
 
@@ -120,7 +164,8 @@ export default function MyOrdersScreen({ navigation }) {
     if (activeTab === 'ทั้งหมด') return true;
     if (activeTab === 'ที่ต้องจัดส่ง' && (order.dbStatus === 'to_ship' || order.dbStatus === 'pending')) return true;
     if (activeTab === 'ที่ต้องได้รับ' && order.dbStatus === 'shipped') return true;
-    if (activeTab === 'สำเร็จ' && order.dbStatus === 'completed') return true; 
+    if (activeTab === 'สำเร็จ' && order.dbStatus === 'completed') return true;
+    if (activeTab === 'ยกเลิก' && order.dbStatus === 'returned') return true;
     return false;
   });
 
@@ -150,12 +195,13 @@ export default function MyOrdersScreen({ navigation }) {
         <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
           {filteredOrders.length > 0 ? (
             filteredOrders.map((order) => (
-              <TouchableOpacity 
-                key={order.id} 
-                style={styles.orderCard} 
+              <TouchableOpacity
+                key={order.groupId}
+                style={styles.orderCard}
                 activeOpacity={0.9}
                 onPress={() => navigation.navigate('OrderDetails', { orderId: order.id })}
               >
+                {/* Card Header — ชื่อฟาร์ม + สถานะ */}
                 <View style={styles.orderHeader}>
                   <Ionicons name="storefront-outline" size={16} color={GRAY} style={styles.farmIcon} />
                   <Text style={styles.farmName}>{order.farm}</Text>
@@ -164,19 +210,31 @@ export default function MyOrdersScreen({ navigation }) {
                   </View>
                 </View>
 
-                <View style={styles.productRow}>
-                  <Image source={{ uri: order.img }} style={styles.productImg} />
-                  <View style={styles.productInfo}>
-                    <Text style={styles.productName}>{order.product}</Text>
-                    {order.subtitle ? <Text style={styles.productSub} numberOfLines={1}>{order.subtitle}</Text> : null}
-                    <View style={styles.qtyRow}>
-                      <Text style={styles.orderDate}>{order.date}</Text>
-                      <Text style={styles.orderQty}>x{order.qty}</Text>
+                {/* รายการสินค้าในกลุ่มนี้ */}
+                {order.items.map((item, idx) => (
+                  <View key={item.id} style={[styles.productRow, idx < order.items.length - 1 && styles.productRowDivider]}>
+                    <Image source={{ uri: item.img }} style={styles.productImg} />
+                    <View style={styles.productInfo}>
+                      <Text style={styles.productName}>{item.product}</Text>
+                      {item.subtitle ? <Text style={styles.productSub} numberOfLines={1}>{item.subtitle}</Text> : null}
+                      <View style={styles.qtyRow}>
+                        <Text style={styles.orderDate}>{order.date}</Text>
+                        <Text style={styles.orderQty}>x{item.qty}</Text>
+                      </View>
                     </View>
-                    <Text style={styles.orderPrice}>{order.price} ฿</Text>
+                    <Text style={styles.itemPrice}>{item.price} ฿</Text>
                   </View>
+                ))}
+
+                {/* ราคารวมทั้งหมด */}
+                <View style={styles.totalRow}>
+                  <Text style={styles.totalLabel}>
+                    รวม {order.items.length} รายการ
+                  </Text>
+                  <Text style={styles.orderPrice}>{order.totalPrice.toFixed(2)} ฿</Text>
                 </View>
 
+                {/* ปุ่ม Action */}
                 <View style={styles.actionsRow}>
                   {order.actions.map((action, i) => (
                     <TouchableOpacity
@@ -185,9 +243,9 @@ export default function MyOrdersScreen({ navigation }) {
                         styles.actionBtn,
                         action === 'ยกเลิกคำสั่งซื้อ' && styles.cancelBtn,
                         (action === 'ฉันได้รับสินค้าแล้ว' || action === 'ซื้ออีกครั้ง') && styles.primaryActionBtn,
-                        i === 0 && order.actions.length === 1 && styles.fullBtn, // ถ้ายาวปุ่มเดียวให้เต็มจอ
+                        i === 0 && order.actions.length === 1 && styles.fullBtn,
                       ]}
-                      onPress={() => handleActionPress(action, order.id)}
+                      onPress={() => handleActionPress(action, order)}
                     >
                       <Text style={[
                         styles.actionText,
@@ -197,7 +255,6 @@ export default function MyOrdersScreen({ navigation }) {
                     </TouchableOpacity>
                   ))}
                 </View>
-
               </TouchableOpacity>
             ))
           ) : (
@@ -236,7 +293,11 @@ const styles = StyleSheet.create({
   statusBadge: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 },
   statusText: { fontSize: 11, fontWeight: '700' },
   
-  productRow: { flexDirection: 'row', marginBottom: 16 },
+  productRow: { flexDirection: 'row', marginBottom: 10 },
+  productRowDivider: { borderBottomWidth: 1, borderBottomColor: '#F3F4F6', paddingBottom: 10, marginBottom: 10 },
+  totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderTopColor: '#F3F4F6', paddingTop: 10, marginBottom: 12 },
+  totalLabel: { fontSize: 12, color: GRAY },
+  itemPrice: { fontSize: 14, fontWeight: '700', color: GREEN },
   productImg: { width: 75, height: 75, borderRadius: 12, marginRight: 12, backgroundColor: '#F3F4F6' },
   productInfo: { flex: 1, justifyContent: 'center' },
   productName: { fontSize: 15, fontWeight: '700', color: '#1A1A1A' },

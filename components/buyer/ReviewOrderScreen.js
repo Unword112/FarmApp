@@ -23,8 +23,14 @@ export default function ReviewOrderScreen({ route, navigation }) {
     address: null,
     total: 0,
   };
-  const { currentUser } = useUser();
+  const { currentUser, setCart } = useUser();
   const [loading, setLoading] = useState(false);
+
+  const generateGroupId = () =>
+    'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+      const r = (Math.random() * 16) | 0;
+      return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+    });
 
   const handleConfirmOrder = async () => {
     if (!currentUser?.id) {
@@ -33,6 +39,7 @@ export default function ReviewOrderScreen({ route, navigation }) {
     }
     setLoading(true);
     try {
+      const groupId = generateGroupId(); // UUID เดียวสำหรับ order ทั้งหมดใน session นี้
       const insertRows = cartItems.map((item) => ({
         buyer_id: currentUser.id,
         product_id: item.id,
@@ -40,6 +47,7 @@ export default function ReviewOrderScreen({ route, navigation }) {
         total_price: item.price * (item.selectedQuantity || 1),
         status: "pending",
         address_id: address?.id || null,
+        group_id: groupId,
       }));
 
       const { data, error } = await supabase
@@ -49,6 +57,7 @@ export default function ReviewOrderScreen({ route, navigation }) {
 
       if (error) throw error;
 
+      setCart([]); // ล้างตะกร้าหลังสั่งซื้อสำเร็จ
       const firstOrderId = data?.[0]?.id || null;
       navigation.navigate("OrderStatus", { total, orderId: firstOrderId });
     } catch (err) {
