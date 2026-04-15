@@ -34,9 +34,14 @@ export default function SellerHomeScreen({ navigation }) {
               <Text style={styles.name}>Farmer {currentUser?.full_name || 'John Jidee'}!</Text>
             </View>
           </View>
-          <TouchableOpacity style={styles.bell}>
-            <Ionicons name="notifications" size={24} color="gray" />
-          </TouchableOpacity>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <TouchableOpacity style={styles.bell} onPress={() => navigation.navigate('Conversations')}>
+              <Ionicons name="chatbubble-ellipses" size={24} color="gray" />
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.bell} onPress={() => navigation.navigate('Notifications')}>
+              <Ionicons name="notifications" size={24} color="gray" />
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Sales Summary */}

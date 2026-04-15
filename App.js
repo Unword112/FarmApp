@@ -30,6 +30,10 @@ import BuyerProfileScreen from './components/buyer/ProfileScreen';
 import BuyerSettingsScreen from './components/buyer/SettingsScreen';
 import OrderStatusScreen from './components/buyer/OrderStatusScreen';
 
+// Shared Screens
+import NotificationScreen from './components/shared/NotificationScreen';
+import ConversationsScreen from './components/shared/ConversationsScreen';
+
 // Seller Screens
 import SellerHomeScreen from './components/seller/HomeScreen';
 import LiveSetupScreen from './components/seller/LiveSetupScreen';
@@ -75,6 +79,8 @@ export default function App() {
         <Stack.Screen name="BuyerProfile" component={BuyerProfileScreen} />
         <Stack.Screen name="BuyerSettings" component={BuyerSettingsScreen} />
         <Stack.Screen name="OrderStatus" component={OrderStatusScreen} />
+        <Stack.Screen name="Notifications" component={NotificationScreen} />
+        <Stack.Screen name="Conversations" component={ConversationsScreen} />
 
         {/* Seller Screens */}
         <Stack.Screen name="SellerHome" component={SellerHomeScreen} />
