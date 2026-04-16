@@ -87,7 +87,8 @@ export default function HomeScreen({ route, navigation }) {
               <Text style={styles.name}>Hello, {userDisplay.fullName}!</Text>
             </View>
           </View>
-          <TouchableOpacity style={styles.bell} onPress={() => navigation.navigate('Conversations')}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <TouchableOpacity style={styles.bell} onPress={() => navigation.navigate('Conversations')}>
             <Ionicons name="chatbubble-ellipses" size={24} color="gray" />
           </TouchableOpacity>
           <TouchableOpacity style={[styles.bell, { marginLeft: 8 }]} onPress={() => navigation.navigate('Notifications')}>
@@ -98,6 +99,7 @@ export default function HomeScreen({ route, navigation }) {
               </View>
             )}
           </TouchableOpacity>
+          </View>
         </View>
 
         {/* Search */}

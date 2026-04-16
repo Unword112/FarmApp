@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useFocusEffect } from "@react-navigation/native";
 import {
   View,
@@ -33,6 +33,7 @@ const CATEGORIES = [
 
 export default function MarketplaceScreen({ route, navigation }) {
   const { cart, setCart, unreadCount } = useUser();
+  const insets = useSafeAreaInsets();
   const selectedFarmId = route?.params?.farmId || null;
   const selectedFarmName = route?.params?.farmName || "";
 
@@ -47,37 +48,13 @@ export default function MarketplaceScreen({ route, navigation }) {
 
   useFocusEffect(
     useCallback(() => {
-      let cancelled = false;
-      const fetchProducts = async () => {
-        setLoading(true);
-        try {
-          let query = supabase
-            .from("products")
-            .select("*, farms!products_farm_id_fkey(name)")
-            .eq("is_active", true);
-
-          if (activeCategory !== "All") {
-            query = query.eq("category", activeCategory);
-          }
-          const { data, error } = await query;
-          if (cancelled) return;
-          if (error) throw error;
-          if (data) setProducts(data);
-        } catch (error) {
-          console.error("Error fetching products:", error);
-        } finally {
-          if (!cancelled) setLoading(false);
-        }
-      };
-      fetchProducts();
-      return () => { cancelled = true; };
-    }, [activeCategory])
+      let isCancelled = { value: false };
+      fetchProducts(isCancelled);
+      return () => { isCancelled.value = true; };
+    }, [fetchProducts])
   );
-  useEffect(() => {
-    fetchProducts();
-  }, [activeCategory, selectedFarmId]);
 
-  const fetchProducts = async () => {
+  const fetchProducts = useCallback(async (isCancelled = { value: false }) => {
     setLoading(true);
     try {
       let query = supabase
@@ -94,15 +71,16 @@ export default function MarketplaceScreen({ route, navigation }) {
       }
 
       const { data, error } = await query;
+      if (isCancelled.value) return;
       if (error) throw error;
-      if (data) setProducts(data);
+      setProducts(data || []);
     } catch (error) {
       console.error("Error fetching products:", error);
       setProducts([]);
     } finally {
-      setLoading(false);
+      if (!isCancelled.value) setLoading(false);
     }
-  };
+  }, [activeCategory, selectedFarmId]);
 
   const openProductDetail = (product) => {
     setSelectedProduct(product);
@@ -345,7 +323,7 @@ export default function MarketplaceScreen({ route, navigation }) {
         </Pressable>
       </Modal>
 
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
         <Text style={styles.headerTitle}>
           {selectedFarmId && selectedFarmName
             ? selectedFarmName
@@ -389,7 +367,7 @@ export default function MarketplaceScreen({ route, navigation }) {
         </View>
       </View>
 
-      <View style={[styles.searchBar, { top: insets.top + 56 }]}>
+      <View style={[styles.searchBar, { top: insets.top + 65 }]}>
         <Ionicons
           name="search"
           size={20}
