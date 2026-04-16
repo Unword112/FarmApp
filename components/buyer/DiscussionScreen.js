@@ -14,6 +14,7 @@ import { Image } from 'expo-image';
 import { Video, ResizeMode } from 'expo-av';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, FontAwesome6 } from '@expo/vector-icons';
+import { useUser } from '../../context/UserContext';
 
 import BottomNavBarBuyer from '../shared/BuyerBottomNav';
 
@@ -141,6 +142,7 @@ const DiscussionScreen = ({ route, navigation }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [liveSessions, setLiveSessions] = useState([]);
   const [liveLoading, setLiveLoading] = useState(false);
+  const { currentUser } = useUser();
 
   const parseTimeAgo = (createdAt) => {
     if (!createdAt) return 'Just now';
@@ -166,15 +168,32 @@ const DiscussionScreen = ({ route, navigation }) => {
   });
 
   const handleToggleLike = async (postId, currentLikes, isLiked) => {
-    const newLikes = isLiked ? currentLikes - 1 : currentLikes + 1;
+    if (!currentUser) return; // ถ้าไม่มี user ไม่ให้กด
 
-    const { error } = await supabase
-      .from('community_posts')
-      .update({ likes: newLikes })
-      .eq('id', postId);
+    const newLikes = isLiked ? Math.max(0, currentLikes - 1) : currentLikes + 1;
 
-    if (!error) {
-      setPosts(prev => prev.map(p => p.id === postId ? { ...p, likes: newLikes, isLiked: !isLiked } : p));
+    setPosts(prev => prev.map(p =>
+      p.id === postId ? { ...p, likes: newLikes, isLiked: !isLiked } : p
+    ));
+
+    try {
+      if (isLiked) {
+        // --- กรณี Unlike ---
+        await Promise.all([
+          supabase.from('post_likes').delete().match({ post_id: postId, user_id: currentUser.id }),
+          supabase.from('community_posts').update({ likes: newLikes }).eq('id', postId)
+        ]);
+      } else {
+        // --- กรณี Like ---
+        await Promise.all([
+          supabase.from('post_likes').insert([{ post_id: postId, user_id: currentUser.id }]),
+          supabase.from('community_posts').update({ likes: newLikes }).eq('id', postId)
+        ]);
+      }
+    } catch (err) {
+      console.error("Like error:", err);
+      // ถ้า error ให้ดึงข้อมูลใหม่เพื่อคืนค่าเดิม
+      fetchPosts();
     }
   };
 
@@ -185,7 +204,8 @@ const DiscussionScreen = ({ route, navigation }) => {
       .select(`
         *,
         users (full_name, avatar_url),
-        comments (id)
+        comments (id),
+        post_likes (user_id)
       `)
       .order('created_at', { ascending: false });
 
@@ -204,8 +224,9 @@ const DiscussionScreen = ({ route, navigation }) => {
         mediaType: p.media_type,
         userName: p.users ? p.users.full_name : 'Unknown User',
         userImage: p.users ? p.users.avatar_url : `https://api.dicebear.com/7.x/avataaars/svg?seed=${p.user_id}`,
-        timeAgo: parseTimeAgo(p.created_at), // 
-        commentsCount: p.comments ? p.comments.length : 0
+        timeAgo: parseTimeAgo(p.created_at),
+        commentsCount: p.comments ? p.comments.length : 0,
+        isLiked: p.post_likes?.some(like => like.user_id === currentUser?.id),
       }));
       setPosts(formattedData);
     }
@@ -241,25 +262,14 @@ const DiscussionScreen = ({ route, navigation }) => {
 
     const communityChannel = supabase
       .channel('community-updates')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'community_posts' },
-        (payload) => {
-          console.log('Change detected!', payload);
-          fetchPosts();
-        }
-      )
-      .subscribe((status) => {
-        if (status === 'SUBSCRIBED') {
-          console.log('✅ Realtime connected!');
-        }
-      });
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'community_posts' }, () => fetchPosts())
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'community_posts' }, () => fetchPosts())
+      .subscribe();
 
     return () => {
       supabase.removeChannel(communityChannel);
     };
-
-  }, []);
+  }, [currentUser?.id]);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -288,9 +298,9 @@ const DiscussionScreen = ({ route, navigation }) => {
               value={searchQuery}
               onChangeText={(text) => {
                 setSearchQuery(text);
-                fetchPosts(text); // ค้นหาทันทีที่พิมพ์
+                fetchPosts(text);
               }}
-              returnKeyType="search" // เปลี่ยนปุ่มบนคีย์บอร์ดเป็นรูปแว่นขยาย
+              returnKeyType="search"
             />
           </View>
 

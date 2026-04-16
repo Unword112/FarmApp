@@ -29,6 +29,7 @@ const CreatePostScreen = ({ route, navigation }) => {
   const [postText, setPostText] = useState("");
   const [mediaUri, setMediaUri] = useState(null);
   const [mediaType, setMediaType] = useState(null);
+  const [mediaAsset, setMediaAsset] = useState(null);
   const [selectedTag, setSelectedTag] = useState(TAG_OPTIONS[0]);
   const [isPosting, setIsPosting] = useState(false);
 
@@ -54,8 +55,10 @@ const CreatePostScreen = ({ route, navigation }) => {
     });
     
     if (!result.canceled) {
-      setMediaUri(result.assets[0].uri);
-      setMediaType(result.assets[0].type);
+      const selectedAsset = result.assets[0];
+      setMediaUri(selectedAsset.uri);
+      setMediaType(selectedAsset.type);
+      setMediaAsset(selectedAsset);
     }
   };
 
@@ -74,16 +77,27 @@ const CreatePostScreen = ({ route, navigation }) => {
     if (mediaUri) {
       try {
         const response = await fetch(mediaUri);
-        const blob = await response.blob();
+        const arrayBuffer = await response.arrayBuffer();
 
-        const fileExt = mediaUri.split('.').pop() || (mediaType === 'video' ? 'mp4' : 'jpg');
-        const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
-        const fileContentType = mediaType === 'video' ? 'video/mp4' : 'image/jpeg';
+        const assetFileName = mediaAsset?.fileName || mediaUri.split('/').pop() || '';
+        const matchedExt = assetFileName.match(/\.([a-zA-Z0-9]+)(?:\?|$)/);
+        const fileExt = matchedExt?.[1]?.toLowerCase() || (mediaType === 'video' ? 'mp4' : 'jpg');
+        const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 10)}.${fileExt}`;
+        const fileContentType =
+          mediaAsset?.mimeType ||
+          (mediaType === 'video'
+            ? fileExt === 'mov'
+              ? 'video/quicktime'
+              : 'video/mp4'
+            : fileExt === 'png'
+              ? 'image/png'
+              : 'image/jpeg');
 
         const { error: uploadError } = await supabase.storage
           .from('post-media')
-          .upload(fileName, blob, {
+          .upload(fileName, arrayBuffer, {
             contentType: fileContentType,
+            upsert: false,
           });
 
         if (uploadError) {
@@ -98,7 +112,6 @@ const CreatePostScreen = ({ route, navigation }) => {
           .getPublicUrl(fileName);
 
         publicMediaUrl = publicUrlData.publicUrl;
-
       } catch (error) {
         console.error("Processing Error:", error);
         Alert.alert('เกิดข้อผิดพลาด', 'ไม่สามารถเตรียมไฟล์เพื่ออัปโหลดได้');
@@ -107,19 +120,19 @@ const CreatePostScreen = ({ route, navigation }) => {
       }
     }
 
+    const payload = {
+      content: postText,
+      tag: selectedTag,
+      media_url: publicMediaUrl,
+      media_type: mediaUri ? mediaType : null,
+      user_id: currentUser.id,
+      likes: 0
+    };
+
     // ✅ 4. ใช้ ID ของผู้ใช้จริงจาก Context
     const { error: insertError } = await supabase
       .from('community_posts')
-      .insert([
-        {
-          content: postText,
-          tag: selectedTag,
-          media_url: publicMediaUrl, 
-          media_type: mediaType || 'image',
-          user_id: currentUser.id, // 👈 ดึง id มาใช้ตรงๆ เลย
-          likes: 0
-        }
-      ]);
+      .insert([payload]);
 
     setIsPosting(false); 
 
@@ -179,7 +192,14 @@ const CreatePostScreen = ({ route, navigation }) => {
                 />
               )}
               {!isPosting && (
-                <TouchableOpacity style={styles.removeBtn} onPress={() => setMediaUri(null)}>
+                <TouchableOpacity
+                  style={styles.removeBtn}
+                  onPress={() => {
+                    setMediaUri(null);
+                    setMediaType(null);
+                    setMediaAsset(null);
+                  }}
+                >
                   <Text style={{ color: '#fff' }}>✕</Text>
                 </TouchableOpacity>
               )}

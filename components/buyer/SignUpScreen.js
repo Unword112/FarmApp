@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
-  StyleSheet, ScrollView, KeyboardAvoidingView, Platform,
+  StyleSheet, ScrollView, KeyboardAvoidingView, Platform, Alert, ActivityIndicator
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { supabase } from '../../lib/supabase';
 
 const GREEN = '#4CAF50';
 const GRAY = '#888';
@@ -11,7 +12,84 @@ const RED = '#E53935';
 const BG = '#F5F5F5';
 
 export default function SignUpScreen({ navigation }) {
+  const [loading, setLoading] = useState(false);
   const [agreed, setAgreed] = useState(false);
+
+  const [form, setForm] = useState({
+    fullName: '',
+    phone: '',
+    email: '',
+    farmName: '',
+    location: '',
+  });
+
+  const updateForm = (key, value) => setForm({ ...form, [key]: value });
+
+  const handleSignUp = async () => {
+    const fullName = form.fullName.trim();
+    const phone = form.phone.trim();
+    const email = form.email.trim().toLowerCase();
+
+    if (!fullName || !phone || !email || !form.location.trim()) {
+      Alert.alert('ข้อมูลไม่ครบ', 'กรุณากรอกข้อมูลในช่องที่มี * ให้ครบถ้วน');
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      Alert.alert('อีเมลไม่ถูกต้อง', 'กรุณากรอกอีเมลให้ถูกต้อง');
+      return;
+    }
+
+    if (!/^[0-9+\-\s]{8,15}$/.test(phone)) {
+      Alert.alert('เบอร์โทรไม่ถูกต้อง', 'กรุณากรอกเบอร์โทรให้ถูกต้อง');
+      return;
+    }
+
+    if (!agreed) {
+      Alert.alert('Terms of Service', 'กรุณายอมรับเงื่อนไขการใช้งาน');
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const { data: existingUser, error: checkError } = await supabase
+        .from('users')
+        .select('id')
+        .or(`email.eq.${email},phone.eq.${phone}`)
+        .maybeSingle();
+
+      if (checkError) throw checkError;
+
+      if (existingUser) {
+        Alert.alert('สมัครสมาชิกไม่ได้', 'อีเมลหรือเบอร์โทรนี้ถูกใช้งานแล้ว');
+        return;
+      }
+
+      const { error: dbError } = await supabase
+        .from('users')
+        .insert([{
+          full_name: fullName,
+          email,
+          phone,
+          user_type: 'both',
+          active_role: 'buyer',
+          is_verified: false,
+        }]);
+
+      if (dbError) throw dbError;
+
+      Alert.alert(
+        'สมัครสมาชิกสำเร็จ',
+        'บัญชีของคุณถูกสร้างเรียบร้อยแล้ว กรุณาเข้าสู่ระบบ',
+        [{ text: 'ตกลง', onPress: () => navigation.navigate('Login') }]
+      );
+    } catch (error) {
+      Alert.alert('เกิดข้อผิดพลาด', error.message || 'ไม่สามารถสมัครสมาชิกได้');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -23,32 +101,72 @@ export default function SignUpScreen({ navigation }) {
         <Text style={styles.topTitle}>Sign Up</Text>
         <View style={{ width: 32 }} />
       </View>
+      
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <Text style={styles.title}>Create Your{'\n'}Account</Text>
 
-        {[
-          { label: '*Full Name', placeholder: 'e.g. John Doe', required: true },
-          { label: '*Phone Number', placeholder: 'e.g. +1 555-0123', keyboardType: 'phone-pad', required: true },
-          { label: '*Email', placeholder: 'e.g. John_D@gmail.com', keyboardType: 'email-address', required: true },
-          { label: 'Farm Name', placeholder: 'e.g. Green Valley Farm' },
-          { label: '*Location', placeholder: 'e.g. Springfield, IL', required: true },
-        ].map((field) => (
-          <View key={field.label} style={styles.fieldGroup}>
-            <Text style={styles.label}>
-              {field.required && <Text style={{ color: RED }}>*</Text>}
-              {field.label.replace('*', '')}
-            </Text>
-            <View style={styles.inputBox}>
-              <TextInput
-                placeholder={field.placeholder}
-                placeholderTextColor={GRAY}
-                keyboardType={field.keyboardType || 'default'}
-                style={styles.input}
-                autoCapitalize="none"
-              />
-            </View>
+        <View style={styles.fieldGroup}>
+          <Text style={styles.label}><Text style={{ color: RED }}>*</Text>Full Name</Text>
+          <View style={styles.inputBox}>
+            <TextInput
+              placeholder="e.g. John Doe"
+              value={form.fullName}
+              onChangeText={(v) => updateForm('fullName', v)}
+              style={styles.input}
+            />
           </View>
-        ))}
+        </View>
+
+        <View style={styles.fieldGroup}>
+          <Text style={styles.label}><Text style={{ color: RED }}>*</Text>Phone Number</Text>
+          <View style={styles.inputBox}>
+            <TextInput
+              placeholder="e.g. 0812345678"
+              keyboardType="phone-pad"
+              value={form.phone}
+              onChangeText={(v) => updateForm('phone', v)}
+              style={styles.input}
+            />
+          </View>
+        </View>
+
+        <View style={styles.fieldGroup}>
+          <Text style={styles.label}><Text style={{ color: RED }}>*</Text>Email</Text>
+          <View style={styles.inputBox}>
+            <TextInput
+              placeholder="e.g. john@email.com"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              value={form.email}
+              onChangeText={(v) => updateForm('email', v)}
+              style={styles.input}
+            />
+          </View>
+        </View>
+
+        <View style={styles.fieldGroup}>
+          <Text style={styles.label}>Farm Name</Text>
+          <View style={styles.inputBox}>
+            <TextInput
+              placeholder="e.g. Green Valley Farm"
+              value={form.farmName}
+              onChangeText={(v) => updateForm('farmName', v)}
+              style={styles.input}
+            />
+          </View>
+        </View>
+
+        <View style={styles.fieldGroup}>
+          <Text style={styles.label}><Text style={{ color: RED }}>*</Text>Location</Text>
+          <View style={styles.inputBox}>
+            <TextInput
+              placeholder="e.g. Bangkok, Thailand"
+              value={form.location}
+              onChangeText={(v) => updateForm('location', v)}
+              style={styles.input}
+            />
+          </View>
+        </View>
 
         {/* Terms */}
         <TouchableOpacity style={styles.termsRow} onPress={() => setAgreed(!agreed)}>
@@ -56,14 +174,17 @@ export default function SignUpScreen({ navigation }) {
             {agreed && <Text style={{ color: '#fff', fontSize: 12 }}>✓</Text>}
           </View>
           <Text style={styles.termsText}>
-            <Text style={{ color: GREEN, fontWeight: '700' }}>Terms of Service{'\n'}</Text>
-            I agree to the  and .
+            I agree to the <Text style={{ color: GREEN, fontWeight: '700' }}>Terms of Service</Text> and Privacy Policy.
           </Text>
         </TouchableOpacity>
 
-        {/* Create Account */}
-        <TouchableOpacity style={styles.createBtn} onPress={() => navigation.navigate('BuyerHome')}>
-          <Text style={styles.createBtnText}>Create Account  →</Text>
+        {/* Create Account Button */}
+        <TouchableOpacity style={styles.createBtn} onPress={handleSignUp} disabled={loading}>
+          {loading ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.createBtnText}>Create Account  →</Text>
+          )}
         </TouchableOpacity>
 
         <TouchableOpacity onPress={() => navigation.navigate('Login')}>

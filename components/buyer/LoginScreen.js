@@ -41,7 +41,7 @@ export default function LoginScreen({ navigation }) {
     }*/
   };
 
-  const handleLogin = async () => {
+  /*const handleLogin = async () => {
     if (!input.trim()) {
       Alert.alert('แจ้งเตือน', 'กรุณากรอกอีเมลหรือเบอร์โทร');
       return;
@@ -62,6 +62,29 @@ export default function LoginScreen({ navigation }) {
     } else {
       Alert.alert('ไม่พบผู้ใช้', 'ไม่พบอีเมลหรือเบอร์โทรนี้ในระบบ');
     }
+  };*/
+
+  const handleLogin = async () => {
+    if (!input.trim()) {
+      Alert.alert('แจ้งเตือน', 'กรุณากรอกอีเมลหรือเบอร์โทร');
+      return;
+    }
+
+    setLoading(true);
+    const { data, error } = await supabase
+      .from('users')
+      .select('*')
+      .or(`email.eq.${input.trim()},phone.eq.${input.trim()}`)
+      .single();
+    setLoading(false);
+
+    if (error || !data) {
+      Alert.alert('ไม่พบข้อมูล', 'ไม่พบอีเมลหรือเบอร์โทรนี้ในระบบ');
+      return;
+    }
+
+    setCurrentUser(data);
+    navigation.navigate('BuyerHome', { currentUser: data });
   };
 
   return (
@@ -122,7 +145,7 @@ export default function LoginScreen({ navigation }) {
         {/* Create Account Card */}
         <TouchableOpacity style={styles.createCard} onPress={() => navigation.navigate('SignUp')}>
           <View style={styles.createIcon}>
-            <Ionicons name="person-add" size={42} color={GREEN}></Ionicons>  
+            <Ionicons name="person-add" size={42} color={GREEN}></Ionicons>
           </View>
           <Text style={styles.newHere}>New here?</Text>
           <Text style={styles.createAccount}>Create Account</Text>
