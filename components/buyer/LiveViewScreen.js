@@ -29,6 +29,7 @@ export default function LiveViewScreen({ route, navigation }) {
 
   const engine = useRef(null);
   const [hostVisible, setHostVisible] = useState(false);
+  const [cameraOff, setCameraOff] = useState(false);
   const [agoraStatus, setAgoraStatus] = useState('กำลังเชื่อมต่อ...');
   const [messages, setMessages] = useState([]);
   const [msgInput, setMsgInput] = useState('');
@@ -89,10 +90,18 @@ export default function LiveViewScreen({ route, navigation }) {
       setHostVisible(true);
     });
     engine.current.addListener('onRemoteVideoStateChanged', (_connection, _uid, state) => {
-      if (state === 2) setHostVisible(true);
+      if (state === 2) {
+        // กล้องเปิดและส่งภาพปกติ
+        setHostVisible(true);
+        setCameraOff(false);
+      } else if (state === 0) {
+        // host ปิดกล้อง
+        setCameraOff(true);
+      }
     });
     engine.current.addListener('onUserOffline', () => {
       setHostVisible(false);
+      setCameraOff(false);
     });
 
     engine.current.joinChannel(AGORA_TOKEN, session.channel_name, viewerUid.current, {
@@ -189,6 +198,15 @@ export default function LiveViewScreen({ route, navigation }) {
         </View>
       )}
 
+      {/* overlay ปิดกล้อง */}
+      {cameraOff && (
+        <View style={[StyleSheet.absoluteFill, styles.cameraOffView]}>
+          <Ionicons name="camera-off-outline" size={56} color="#aaa" />
+          <Text style={styles.cameraOffTitle}>ปิดกล้องชั่วคราว</Text>
+          <Text style={styles.cameraOffSub}>ผู้ขายปิดกล้องไว้ชั่วคราว กรุณารอสักครู่</Text>
+        </View>
+      )}
+
       {/* Top bar */}
       <SafeAreaView style={styles.overlay} edges={['top']}>
         <View style={styles.topBar}>
@@ -248,6 +266,9 @@ const styles = StyleSheet.create({
   endedSub: { color: '#888', fontSize: 14 },
   waitingView: { alignItems: 'center', justifyContent: 'center' },
   waitingText: { color: '#555', marginTop: 12, fontSize: 15 },
+  cameraOffView: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#000', zIndex: 5 },
+  cameraOffTitle: { color: '#fff', fontSize: 20, fontWeight: '700', marginTop: 16 },
+  cameraOffSub: { color: '#aaa', fontSize: 13, marginTop: 8, textAlign: 'center', paddingHorizontal: 32 },
 
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10 },
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, gap: 8 },
