@@ -32,6 +32,7 @@ export default function LiveViewScreen({ route, navigation }) {
   const [agoraStatus, setAgoraStatus] = useState('กำลังเชื่อมต่อ...');
   const [messages, setMessages] = useState([]);
   const [msgInput, setMsgInput] = useState('');
+  const [liveEnded, setLiveEnded] = useState(false);
   const viewerUid = useRef(Math.floor(Math.random() * 900000) + 100000);
   const flatListRef = useRef(null);
 
@@ -43,8 +44,24 @@ export default function LiveViewScreen({ route, navigation }) {
 
     const chatInterval = setInterval(fetchChat, 3000);
 
+    const statusInterval = setInterval(async () => {
+      const { data } = await supabase
+        .from('live_sessions')
+        .select('status')
+        .eq('id', session.id)
+        .single();
+      if (data?.status === 'ended') {
+        clearInterval(statusInterval);
+        setLiveEnded(true);
+        setTimeout(() => {
+          navigation.reset({ index: 0, routes: [{ name: 'BuyerHome' }] });
+        }, 3000);
+      }
+    }, 3000);
+
     return () => {
       clearInterval(chatInterval);
+      clearInterval(statusInterval);
       engine.current?.leaveChannel();
       engine.current?.release();
       updateViewerCount(-1);
@@ -144,6 +161,18 @@ export default function LiveViewScreen({ route, navigation }) {
     setMsgInput('');
   };
 
+  if (liveEnded) {
+    return (
+      <View style={styles.safe}>
+        <View style={styles.endedOverlay}>
+          <Ionicons name="radio-outline" size={64} color="#555" />
+          <Text style={styles.endedTitle}>จบ Live แล้ว</Text>
+          <Text style={styles.endedSub}>กำลังกลับหน้าหลัก...</Text>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.safe}>
       {/* ภาพ host จาก Agora */}
@@ -214,6 +243,9 @@ export default function LiveViewScreen({ route, navigation }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#000' },
+  endedOverlay: { flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', gap: 12 },
+  endedTitle: { color: '#fff', fontSize: 26, fontWeight: '800', marginTop: 8 },
+  endedSub: { color: '#888', fontSize: 14 },
   waitingView: { alignItems: 'center', justifyContent: 'center' },
   waitingText: { color: '#555', marginTop: 12, fontSize: 15 },
 
