@@ -6,6 +6,8 @@ import {
   ScrollView,
   TextInput,
   TouchableOpacity,
+  FlatList,
+  ActivityIndicator,
 } from 'react-native';
 
 import { Image } from 'expo-image';
@@ -138,6 +140,8 @@ const DiscussionScreen = ({ route, navigation }) => {
   const [selectedTag, setSelectedTag] = useState('New!');
   const [scrollY, setScrollY] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
+  const [liveSessions, setLiveSessions] = useState([]);
+  const [liveLoading, setLiveLoading] = useState(false);
   const { currentUser } = useUser();
 
   const parseTimeAgo = (createdAt) => {
@@ -229,6 +233,28 @@ const DiscussionScreen = ({ route, navigation }) => {
     setLoading(false);
   };
 
+  const fetchLiveSessions = async () => {
+    setLiveLoading(true);
+    const { data } = await supabase
+      .from('live_sessions')
+      .select('id, title, channel_name, host_uid, viewer_count')
+      .eq('status', 'live')
+      .order('created_at', { ascending: false });
+    if (data) setLiveSessions(data);
+    setLiveLoading(false);
+  };
+
+  useEffect(() => {
+    if (selectedTag === 'Live') {
+      fetchLiveSessions();
+      const ch = supabase
+        .channel(`live_sessions_discussion:${Date.now()}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'live_sessions' }, fetchLiveSessions)
+        .subscribe();
+      return () => supabase.removeChannel(ch);
+    }
+  }, [selectedTag]);
+
   useEffect(() => {
     fetchPosts();
 
@@ -296,9 +322,9 @@ const DiscussionScreen = ({ route, navigation }) => {
               {/* Live */}
               <TouchableOpacity
                 style={[styles.frame, selectedTag === 'Live' && styles.activeFrame]}
-                onPress={() => navigation.navigate("LiveView")}
+                onPress={() => setSelectedTag('Live')}
               >
-                <Text style={styles.frameLabel}>Live</Text>
+                <Text style={[styles.frameLabel, selectedTag === 'Live' && styles.activeText]}>Live</Text>
                 <View style={styles.liveIndicator} />
               </TouchableOpacity>
 
@@ -342,7 +368,41 @@ const DiscussionScreen = ({ route, navigation }) => {
 
         {/* --- Main Feed Section --- */}
         <View style={styles.mainSubsection}>
-          {loading ? (
+          {selectedTag === 'Live' ? (
+            liveLoading ? (
+              <ActivityIndicator size="large" color="#FF3B30" style={{ marginTop: 40 }} />
+            ) : liveSessions.length === 0 ? (
+              <View style={styles.emptyLive}>
+                <Ionicons name="radio-outline" size={56} color="#E5E7EB" />
+                <Text style={styles.emptyLiveText}>ยังไม่มี Live ในขณะนี้</Text>
+              </View>
+            ) : (
+              liveSessions.map((session) => (
+                <TouchableOpacity
+                  key={session.id}
+                  style={styles.liveCard}
+                  onPress={() => navigation.navigate('LiveView', { session })}
+                >
+                  <View style={styles.liveCardThumb}>
+                    <Ionicons name="radio" size={32} color="#fff" />
+                    <View style={styles.liveBadgeCard}>
+                      <Text style={styles.liveBadgeText}>● LIVE</Text>
+                    </View>
+                  </View>
+                  <View style={styles.liveCardInfo}>
+                    <Text style={styles.liveCardTitle} numberOfLines={2}>{session.title}</Text>
+                    <View style={styles.liveCardMeta}>
+                      <Ionicons name="eye-outline" size={14} color="#888" />
+                      <Text style={styles.liveCardViewers}>{session.viewer_count || 0} คนกำลังดู</Text>
+                    </View>
+                  </View>
+                  <View style={styles.liveWatchBtn}>
+                    <Text style={styles.liveWatchText}>เข้าชม</Text>
+                  </View>
+                </TouchableOpacity>
+              ))
+            )
+          ) : loading ? (
             [1, 2, 3].map(i => <PostSkeleton key={i} />)
           ) : (
             filteredPosts.map((post) => (
@@ -454,6 +514,20 @@ const styles = StyleSheet.create({
   statsText: { paddingLeft: 5 },
   iconButton: { width: 36, height: 36, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
   moreIconButton: { padding: 4 },
+
+  // --- Live Section ---
+  emptyLive: { alignItems: 'center', marginTop: 60, marginBottom: 20 },
+  emptyLiveText: { color: '#9CA3AF', fontSize: 15, marginTop: 12 },
+  liveCard: { flexDirection: 'row', backgroundColor: '#fff', borderRadius: 16, marginBottom: 12, overflow: 'hidden', elevation: 2, alignItems: 'center' },
+  liveCardThumb: { width: 90, height: 90, backgroundColor: '#1A1A1A', alignItems: 'center', justifyContent: 'center' },
+  liveBadgeCard: { position: 'absolute', top: 6, left: 6, backgroundColor: '#FF3B30', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+  liveBadgeText: { color: '#fff', fontSize: 9, fontWeight: '800' },
+  liveCardInfo: { flex: 1, paddingHorizontal: 12 },
+  liveCardTitle: { fontSize: 14, fontWeight: '700', color: '#1A1A1A', marginBottom: 6 },
+  liveCardMeta: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  liveCardViewers: { fontSize: 12, color: '#888' },
+  liveWatchBtn: { backgroundColor: '#FF3B30', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, marginRight: 12 },
+  liveWatchText: { color: '#fff', fontWeight: '700', fontSize: 13 },
 
   // --- Floating Button ---
   fab: {

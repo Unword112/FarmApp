@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, TouchableOpacity, ScrollView,
-  StyleSheet
+  StyleSheet, ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -13,24 +13,35 @@ import { PostSkeleton } from '../shared/PostSkeleton';
 import { useUser } from '../../context/UserContext';
 import { supabase } from '../../lib/supabase';
 
-import {
-  VEGETABLE_DATA,
-  LIVE_FARM_TOURS,
-  USER_DATA
-} from '../../data';
-
 const GREEN = '#4CAF50';
 const GRAY = '#888';
 const BG = '#F5F5F5';
 
-export default function HomeScreen({ route, navigation }) {
+export default function HomeScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
+  const [liveSessions, setLiveSessions] = useState([]);
+  const [featuredDeals, setFeaturedDeals] = useState([]);
   const [recommendedFarms, setRecommendedFarms] = useState([]);
   const { currentUser, unreadCount } = useUser();
 
   const userDisplay = {
-    fullName: currentUser?.full_name || 'Unkonw',
+    fullName: currentUser?.full_name || 'Unknown',
     avatar: currentUser?.avatar_url || 'https://api.dicebear.com/7.x/avataaars/svg?seed=Happy',
+  };
+
+  const fetchFeaturedDeals = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('products')
+        .select('id, name, price, price_unit, image_url, farms!products_farm_id_fkey(name)')
+        .eq('is_active', true)
+        .order('created_at', { ascending: false })
+        .limit(10);
+      if (error) throw error;
+      setFeaturedDeals(data || []);
+    } catch (err) {
+      console.error('Error fetching featured deals:', err);
+    }
   };
 
   const fetchRecommendedFarms = async () => {
@@ -40,33 +51,40 @@ export default function HomeScreen({ route, navigation }) {
         .select('id, name, description, location, image_url, rating, tags')
         .order('rating', { ascending: false, nullsFirst: false })
         .limit(5);
-
       if (error) throw error;
       setRecommendedFarms(data || []);
     } catch (error) {
       console.error('Error fetching recommended farms:', error);
-      setRecommendedFarms([]);
     }
   };
 
   useEffect(() => {
-    VEGETABLE_DATA.slice(0, 5).forEach(item => {
-      if (typeof item.image === 'string') Image.prefetch(item.image);
-    });
-    LIVE_FARM_TOURS.forEach(tour => {
-      if (tour.image) Image.prefetch(tour.image);
-    });
-
     if (userDisplay.avatar) Image.prefetch(userDisplay.avatar);
-
+    fetchFeaturedDeals();
     fetchRecommendedFarms();
   }, [currentUser]);
 
   useEffect(() => {
-    recommendedFarms.forEach(farm => {
-      if (farm.image_url) Image.prefetch(farm.image_url);
-    });
-  }, [recommendedFarms]);
+    fetchLiveSessions();
+    const channel = supabase
+      .channel(`live_sessions_home:${Date.now()}`)
+      .on('postgres_changes', {
+        event: '*', schema: 'public', table: 'live_sessions',
+      }, () => {
+        fetchLiveSessions();
+      })
+      .subscribe();
+    return () => supabase.removeChannel(channel);
+  }, []);
+
+  const fetchLiveSessions = async () => {
+    const { data } = await supabase
+      .from('live_sessions')
+      .select('id, title, channel_name, host_uid, viewer_count, host_id')
+      .eq('status', 'live')
+      .order('created_at', { ascending: false });
+    if (data) setLiveSessions(data);
+  };
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -77,7 +95,7 @@ export default function HomeScreen({ route, navigation }) {
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <Image
-              source={{ uri: userDisplay.avatar}}
+              source={{ uri: userDisplay.avatar }}
               style={styles.avatar}
               cachePolicy="memory-disk"
               onLoadEnd={() => setLoading(false)}
@@ -88,17 +106,17 @@ export default function HomeScreen({ route, navigation }) {
             </View>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <TouchableOpacity style={styles.bell} onPress={() => navigation.navigate('Conversations')}>
-            <Ionicons name="chatbubble-ellipses" size={24} color="gray" />
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.bell, { marginLeft: 8 }]} onPress={() => navigation.navigate('Notifications')}>
-            <Ionicons name="notifications" size={24} color="gray" />
-            {unreadCount > 0 && (
-              <View style={styles.bellBadge}>
-                <Text style={styles.bellBadgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
-              </View>
-            )}
-          </TouchableOpacity>
+            <TouchableOpacity style={styles.bell} onPress={() => navigation.navigate('Conversations')}>
+              <Ionicons name="chatbubble-ellipses" size={24} color="gray" />
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.bell, { marginLeft: 8 }]} onPress={() => navigation.navigate('Notifications')}>
+              <Ionicons name="notifications" size={24} color="gray" />
+              {unreadCount > 0 && (
+                <View style={styles.bellBadge}>
+                  <Text style={styles.bellBadgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
+                </View>
+              )}
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -107,54 +125,71 @@ export default function HomeScreen({ route, navigation }) {
           <Text style={styles.searchText}>Search fresh produce or farms...</Text>
         </View>
 
-        {/* Featured Deals - ดึงจาก VEGETABLE_DATA */}
+        {/* Featured Deals จาก Supabase */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Featured Deals</Text>
           <TouchableOpacity onPress={() => navigation.navigate('Marketplace')}>
             <Text style={styles.seeAll}>See All</Text>
           </TouchableOpacity>
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.hScroll}>
-          {VEGETABLE_DATA.slice(0, 5).map((item) => (
-            <TouchableOpacity key={item.id} style={styles.dealCard}>
-              <Image
-                source={item.image}
-                style={styles.dealImg}
-                cachePolicy="memory-disk"
-                onLoadEnd={() => setLoading(false)}
-              />
-              <View style={styles.dealContent}>
-                <Text style={styles.dealName} numberOfLines={1}>{item.name}</Text>
-                <Text style={styles.dealPrice}>{item.price}</Text>
-                <Text style={styles.dealFarm} numberOfLines={1}>{item.farmName}</Text>
-              </View>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+        {featuredDeals.length === 0 ? (
+          <ActivityIndicator color={GREEN} style={{ marginLeft: 16, marginBottom: 8 }} />
+        ) : (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.hScroll}>
+            {featuredDeals.map((item) => (
+              <TouchableOpacity
+                key={item.id}
+                style={styles.dealCard}
+                onPress={() => navigation.navigate('Marketplace', { searchQuery: item.name })}
+              >
+                <Image
+                  source={{
+                    uri: item.image_url || 'https://developers.elementor.com/docs/assets/img/elementor-placeholder-image.png',
+                  }}
+                  style={styles.dealImg}
+                  cachePolicy="memory-disk"
+                />
+                <View style={styles.dealContent}>
+                  <Text style={styles.dealName} numberOfLines={1}>{item.name}</Text>
+                  <Text style={styles.dealPrice}>฿{item.price}/{item.price_unit}</Text>
+                  <Text style={styles.dealFarm} numberOfLines={1}>{item.farms?.name || ''}</Text>
+                </View>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        )}
 
-        {/* Live Farm Tours - ดึงจาก LIVE_FARM_TOURS */}
-        <Text style={[styles.sectionTitle, { marginHorizontal: 16, marginTop: 16 }]}>Live Farm Tours</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.hScroll}>
-          {LIVE_FARM_TOURS.map((tour) => (
-            <TouchableOpacity
-              key={tour.id}
-              style={styles.tourWrapper}
-              onPress={() => navigation.navigate('LiveView', { tourData: tour })}
-            >
-              <Image
-                source={tour.image}
-                style={styles.tourImg}
-                cachePolicy="memory-disk"
-              />
-              <View style={styles.liveBadge}>
-                <Text style={styles.liveText}>{tour.isLive ? '● LIVE' : tour.startTime}</Text>
-              </View>
-              <Text style={styles.tourTitle} numberOfLines={1}>{tour.title}</Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+        {/* Live Sessions จาก Supabase */}
+        {liveSessions.length > 0 && (
+          <>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>🔴 Live ตอนนี้</Text>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.hScroll}>
+              {liveSessions.map((session) => (
+                <TouchableOpacity
+                  key={session.id}
+                  style={styles.tourWrapper}
+                  onPress={() => navigation.navigate('LiveView', { session })}
+                >
+                  <View style={styles.tourImgPlaceholder}>
+                    <Ionicons name="radio" size={36} color="#fff" />
+                  </View>
+                  <View style={styles.liveBadge}>
+                    <Text style={styles.liveText}>● LIVE</Text>
+                  </View>
+                  <View style={styles.viewerBadge}>
+                    <Ionicons name="eye" size={10} color="#fff" />
+                    <Text style={styles.viewerText}>{session.viewer_count || 0}</Text>
+                  </View>
+                  <Text style={styles.tourTitle} numberOfLines={1}>{session.title}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </>
+        )}
 
-        {/* Recommended Farms - ดึงจาก Supabase */}
+        {/* Recommended Farms จาก Supabase */}
         <Text style={[styles.sectionTitle, { marginHorizontal: 16, marginTop: 16, marginBottom: 8 }]}>
           Recommended Farms
         </Text>
@@ -172,9 +207,7 @@ export default function HomeScreen({ route, navigation }) {
           >
             <Image
               source={{
-                uri:
-                  farm.image_url ||
-                  'https://developers.elementor.com/docs/assets/img/elementor-placeholder-image.png',
+                uri: farm.image_url || 'https://developers.elementor.com/docs/assets/img/elementor-placeholder-image.png',
               }}
               style={styles.farmLogo}
               cachePolicy="memory-disk"
@@ -238,9 +271,11 @@ const styles = StyleSheet.create({
   dealPrice: { fontSize: 15, fontWeight: 'bold', color: GREEN, marginTop: 2 },
   dealFarm: { fontSize: 11, color: GRAY, marginTop: 2 },
   tourWrapper: { marginRight: 12, width: 200 },
-  tourImg: { width: 200, height: 120, borderRadius: 14 },
-  liveBadge: { position: 'absolute', top: 8, left: 8, backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
+  tourImgPlaceholder: { width: 200, height: 120, borderRadius: 14, backgroundColor: '#1A1A1A', alignItems: 'center', justifyContent: 'center' },
+  liveBadge: { position: 'absolute', top: 8, left: 8, backgroundColor: '#FF3B30', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
   liveText: { color: '#fff', fontSize: 10, fontWeight: 'bold' },
+  viewerBadge: { position: 'absolute', top: 8, right: 8, flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: 7, paddingVertical: 4, borderRadius: 8 },
+  viewerText: { color: '#fff', fontSize: 10, fontWeight: '600' },
   tourTitle: { marginTop: 8, fontSize: 14, fontWeight: '600', color: '#1A1A1A' },
   farmCard: { flexDirection: 'row', backgroundColor: '#fff', borderRadius: 16, marginHorizontal: 16, marginBottom: 10, padding: 12, elevation: 2, shadowColor: '#000', shadowOpacity: 0.05 },
   farmLogo: { width: 70, height: 70, borderRadius: 12, marginRight: 12, backgroundColor: '#eee' },
@@ -253,15 +288,6 @@ const styles = StyleSheet.create({
   tag: { backgroundColor: '#E8F5E9', borderRadius: 20, paddingHorizontal: 8, paddingVertical: 2 },
   tagText: { color: GREEN, fontSize: 10, fontWeight: '600' },
   dist: { fontSize: 11, color: GRAY, flex: 1, textAlign: 'right', marginLeft: 8 },
-  emptyBox: {
-    backgroundColor: '#fff',
-    marginHorizontal: 16,
-    borderRadius: 16,
-    padding: 16,
-    alignItems: 'center',
-  },
-  emptyText: {
-    color: GRAY,
-    fontSize: 13,
-  },
+  emptyBox: { backgroundColor: '#fff', marginHorizontal: 16, borderRadius: 16, padding: 16, alignItems: 'center' },
+  emptyText: { color: GRAY, fontSize: 13 },
 });
