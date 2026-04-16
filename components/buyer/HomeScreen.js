@@ -11,11 +11,11 @@ import { Image } from 'expo-image';
 import BuyerBottomNav from '../shared/BuyerBottomNav';
 import { PostSkeleton } from '../shared/PostSkeleton';
 import { useUser } from '../../context/UserContext';
+import { supabase } from '../../lib/supabase';
 
 import {
   VEGETABLE_DATA,
   LIVE_FARM_TOURS,
-  RECOMMENDED_FARMS,
   USER_DATA
 } from '../../data';
 
@@ -25,6 +25,7 @@ const BG = '#F5F5F5';
 
 export default function HomeScreen({ route, navigation }) {
   const [loading, setLoading] = useState(true);
+  const [recommendedFarms, setRecommendedFarms] = useState([]);
   const { currentUser, unreadCount } = useUser();
 
   const userDisplay = {
@@ -32,7 +33,21 @@ export default function HomeScreen({ route, navigation }) {
     avatar: currentUser?.avatar_url || 'https://api.dicebear.com/7.x/avataaars/svg?seed=Happy',
   };
 
-  console.log(userDisplay)
+  const fetchRecommendedFarms = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('farms')
+        .select('id, name, description, location, image_url, rating, tags')
+        .order('rating', { ascending: false, nullsFirst: false })
+        .limit(5);
+
+      if (error) throw error;
+      setRecommendedFarms(data || []);
+    } catch (error) {
+      console.error('Error fetching recommended farms:', error);
+      setRecommendedFarms([]);
+    }
+  };
 
   useEffect(() => {
     VEGETABLE_DATA.slice(0, 5).forEach(item => {
@@ -41,12 +56,17 @@ export default function HomeScreen({ route, navigation }) {
     LIVE_FARM_TOURS.forEach(tour => {
       if (tour.image) Image.prefetch(tour.image);
     });
-    RECOMMENDED_FARMS.forEach(farm => {
-      if (farm.image) Image.prefetch(farm.image);
-    });
-    
+
     if (userDisplay.avatar) Image.prefetch(userDisplay.avatar);
+
+    fetchRecommendedFarms();
   }, [currentUser]);
+
+  useEffect(() => {
+    recommendedFarms.forEach(farm => {
+      if (farm.image_url) Image.prefetch(farm.image_url);
+    });
+  }, [recommendedFarms]);
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -58,7 +78,6 @@ export default function HomeScreen({ route, navigation }) {
           <View style={styles.headerLeft}>
             <Image
               source={{ uri: userDisplay.avatar}}
-
               style={styles.avatar}
               cachePolicy="memory-disk"
               onLoadEnd={() => setLoading(false)}
@@ -66,7 +85,6 @@ export default function HomeScreen({ route, navigation }) {
             <View>
               <Text style={styles.greeting}>Good morning,</Text>
               <Text style={styles.name}>Hello, {userDisplay.fullName}!</Text>
-
             </View>
           </View>
           <TouchableOpacity style={styles.bell} onPress={() => navigation.navigate('Conversations')}>
@@ -119,7 +137,6 @@ export default function HomeScreen({ route, navigation }) {
             <TouchableOpacity
               key={tour.id}
               style={styles.tourWrapper}
-              // ส่งข้อมูล tour ทั้งก้อนไปที่หน้า LiveView
               onPress={() => navigation.navigate('LiveView', { tourData: tour })}
             >
               <Image
@@ -135,14 +152,28 @@ export default function HomeScreen({ route, navigation }) {
           ))}
         </ScrollView>
 
-        {/* Recommended Farms - ดึงจาก RECOMMENDED_FARMS */}
+        {/* Recommended Farms - ดึงจาก Supabase */}
         <Text style={[styles.sectionTitle, { marginHorizontal: 16, marginTop: 16, marginBottom: 8 }]}>
           Recommended Farms
         </Text>
-        {RECOMMENDED_FARMS.map((farm) => (
-          <View key={farm.id} style={styles.farmCard}>
+        {recommendedFarms.map((farm) => (
+          <TouchableOpacity
+            key={farm.id}
+            style={styles.farmCard}
+            activeOpacity={0.85}
+            onPress={() =>
+              navigation.navigate('Marketplace', {
+                farmId: farm.id,
+                farmName: farm.name,
+              })
+            }
+          >
             <Image
-              source={farm.image}
+              source={{
+                uri:
+                  farm.image_url ||
+                  'https://developers.elementor.com/docs/assets/img/elementor-placeholder-image.png',
+              }}
               style={styles.farmLogo}
               cachePolicy="memory-disk"
               onLoadEnd={() => setLoading(false)}
@@ -152,19 +183,28 @@ export default function HomeScreen({ route, navigation }) {
                 <Text style={styles.farmName}>{farm.name}</Text>
                 <View style={{ flexDirection: 'row' }}>
                   <Ionicons name="star" size={16} color="gold" />
-                  <Text style={styles.farmRating}>{farm.rating}</Text>
+                  <Text style={styles.farmRating}>{Number(farm.rating || 0).toFixed(1)}</Text>
                 </View>
               </View>
-              <Text style={styles.farmDesc} numberOfLines={2}>{farm.description}</Text>
+              <Text style={styles.farmDesc} numberOfLines={2}>
+                {farm.description || 'ไม่มีรายละเอียดฟาร์ม'}
+              </Text>
               <View style={styles.tagRow}>
                 <View style={styles.tag}>
-                  <Text style={styles.tagText}>{farm.tags[0]}</Text>
+                  <Text style={styles.tagText}>
+                    {Array.isArray(farm.tags) && farm.tags.length > 0 ? farm.tags[0] : 'Farm'}
+                  </Text>
                 </View>
-                <Text style={styles.dist}>{farm.distance} away</Text>
+                <Text style={styles.dist}>{farm.location || 'ไม่ระบุสถานที่'}</Text>
               </View>
             </View>
-          </View>
+          </TouchableOpacity>
         ))}
+        {recommendedFarms.length === 0 && (
+          <View style={styles.emptyBox}>
+            <Text style={styles.emptyText}>ยังไม่มีข้อมูลฟาร์มแนะนำ</Text>
+          </View>
+        )}
         <View style={{ height: 100 }} />
       </ScrollView>
       <BuyerBottomNav navigation={navigation} activeTab="Home" currentUser={currentUser} />
@@ -204,11 +244,22 @@ const styles = StyleSheet.create({
   farmLogo: { width: 70, height: 70, borderRadius: 12, marginRight: 12, backgroundColor: '#eee' },
   farmInfo: { flex: 1 },
   farmRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 },
-  farmName: { fontSize: 15, fontWeight: '700', color: '#1A1A1A' },
+  farmName: { fontSize: 15, fontWeight: '700', color: '#1A1A1A', flex: 1, marginRight: 8 },
   farmRating: { fontSize: 13, color: '#F9A825', fontWeight: '600', paddingLeft: 5 },
   farmDesc: { fontSize: 12, color: GRAY, marginBottom: 6 },
   tagRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   tag: { backgroundColor: '#E8F5E9', borderRadius: 20, paddingHorizontal: 8, paddingVertical: 2 },
   tagText: { color: GREEN, fontSize: 10, fontWeight: '600' },
-  dist: { fontSize: 11, color: GRAY },
+  dist: { fontSize: 11, color: GRAY, flex: 1, textAlign: 'right', marginLeft: 8 },
+  emptyBox: {
+    backgroundColor: '#fff',
+    marginHorizontal: 16,
+    borderRadius: 16,
+    padding: 16,
+    alignItems: 'center',
+  },
+  emptyText: {
+    color: GRAY,
+    fontSize: 13,
+  },
 });

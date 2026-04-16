@@ -5,7 +5,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '../../lib/supabase';
-import { useUser } from '../../context/UserContext';
 
 const GREEN = '#4CAF50';
 const GRAY = '#888';
@@ -13,7 +12,6 @@ const RED = '#E53935';
 const BG = '#F5F5F5';
 
 export default function SignUpScreen({ navigation }) {
-  const { setCurrentUser } = useUser();
   const [loading, setLoading] = useState(false);
   const [agreed, setAgreed] = useState(false);
 
@@ -28,11 +26,25 @@ export default function SignUpScreen({ navigation }) {
   const updateForm = (key, value) => setForm({ ...form, [key]: value });
 
   const handleSignUp = async () => {
-    // Validation เบื้องต้น
-    if (!form.fullName || !form.phone || !form.email || !form.location) {
+    const fullName = form.fullName.trim();
+    const phone = form.phone.trim();
+    const email = form.email.trim().toLowerCase();
+
+    if (!fullName || !phone || !email || !form.location.trim()) {
       Alert.alert('ข้อมูลไม่ครบ', 'กรุณากรอกข้อมูลในช่องที่มี * ให้ครบถ้วน');
       return;
     }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      Alert.alert('อีเมลไม่ถูกต้อง', 'กรุณากรอกอีเมลให้ถูกต้อง');
+      return;
+    }
+
+    if (!/^[0-9+\-\s]{8,15}$/.test(phone)) {
+      Alert.alert('เบอร์โทรไม่ถูกต้อง', 'กรุณากรอกเบอร์โทรให้ถูกต้อง');
+      return;
+    }
+
     if (!agreed) {
       Alert.alert('Terms of Service', 'กรุณายอมรับเงื่อนไขการใช้งาน');
       return;
@@ -41,42 +53,39 @@ export default function SignUpScreen({ navigation }) {
     setLoading(true);
 
     try {
-      // ขั้นตอนที่ 1: สร้าง User ใน Supabase Auth (แบบ OTP)
-      const { data: authData, error: authError } = await supabase.auth.signInWithOtp({
-        email: form.email.trim(),
-      });
+      const { data: existingUser, error: checkError } = await supabase
+        .from('users')
+        .select('id')
+        .or(`email.eq.${email},phone.eq.${phone}`)
+        .maybeSingle();
 
-      if (authError) throw authError;
+      if (checkError) throw checkError;
 
-      // ขั้นตอนที่ 2: บันทึกโปรไฟล์ลงตาราง users (ใช้ Email เป็นตัวเชื่อมชั่วคราว หรือใช้ ID ถ้ามี)
-      // หมายเหตุ: ในระบบ OTP ของ Supabase, user id จะเกิดขึ้นจริงเมื่อ verify otp สำเร็จ
-      // แต่ในที่นี้เราจะ insert ข้อมูลรอไว้ก่อน หรือรอสมัครหลัง verify ก็ได้
-      // เพื่อความง่าย เราจะใช้แนวทาง "Insert ข้อมูลลงตาราง users ของเราตรงๆ"
-      
-      const { data: newUser, error: dbError } = await supabase
+      if (existingUser) {
+        Alert.alert('สมัครสมาชิกไม่ได้', 'อีเมลหรือเบอร์โทรนี้ถูกใช้งานแล้ว');
+        return;
+      }
+
+      const { error: dbError } = await supabase
         .from('users')
         .insert([{
-          full_name: form.fullName,
-          email: form.email.trim(),
-          phone: form.phone,
+          full_name: fullName,
+          email,
+          phone,
           user_type: 'both',
           active_role: 'buyer',
           is_verified: false,
-          // farm_name: form.farmName (ถ้าในตาราง users มีคอลัมน์นี้)
-        }])
-        .select()
-        .single();
+        }]);
 
       if (dbError) throw dbError;
 
       Alert.alert(
         'สมัครสมาชิกสำเร็จ',
-        'กรุณาตรวจสอบอีเมลของคุณเพื่อยืนยันตัวตน',
+        'บัญชีของคุณถูกสร้างเรียบร้อยแล้ว กรุณาเข้าสู่ระบบ',
         [{ text: 'ตกลง', onPress: () => navigation.navigate('Login') }]
       );
-
     } catch (error) {
-      Alert.alert('เกิดข้อผิดพลาด', error.message);
+      Alert.alert('เกิดข้อผิดพลาด', error.message || 'ไม่สามารถสมัครสมาชิกได้');
     } finally {
       setLoading(false);
     }
