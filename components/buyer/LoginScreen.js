@@ -40,8 +40,8 @@ export default function LoginScreen({ navigation }) {
     }*/
   };
 
-  const handleLogin = async () => {
-    /*if (!input.trim() || !code.trim()) {
+  /*const handleLogin = async () => {
+    if (!input.trim() || !code.trim()) {
       Alert.alert('แจ้งเตือน', 'กรุณากรอกข้อมูลให้ครบถ้วน');
       return;
     }
@@ -60,7 +60,7 @@ export default function LoginScreen({ navigation }) {
       setLoading(false);
       Alert.alert('ผิดพลาด', 'รหัส OTP ไม่ถูกต้องหรือหมดอายุ');
       return;
-    }*/
+    }
 
     const { data: profile } = await supabase
       .from('users')
@@ -77,6 +77,29 @@ export default function LoginScreen({ navigation }) {
     } else {
       navigation.navigate('SignUp', { userId: data.user.id });
     }
+  };*/
+
+  const handleLogin = async () => {
+    if (!input.trim()) {
+      Alert.alert('แจ้งเตือน', 'กรุณากรอกอีเมลหรือเบอร์โทร');
+      return;
+    }
+
+    setLoading(true);
+    const { data, error } = await supabase
+      .from('users')
+      .select('*')
+      .or(`email.eq.${input.trim()},phone.eq.${input.trim()}`)
+      .single();
+    setLoading(false);
+
+    if (error || !data) {
+      Alert.alert('ไม่พบข้อมูล', 'ไม่พบอีเมลหรือเบอร์โทรนี้ในระบบ');
+      return;
+    }
+
+    setCurrentUser(data);
+    navigation.navigate('BuyerHome', { currentUser: data });
   };
 
   return (
@@ -136,7 +159,7 @@ export default function LoginScreen({ navigation }) {
         {/* Create Account Card */}
         <TouchableOpacity style={styles.createCard} onPress={() => navigation.navigate('SignUp')}>
           <View style={styles.createIcon}>
-            <Ionicons name="person-add" size={42} color={GREEN}></Ionicons>  
+            <Ionicons name="person-add" size={42} color={GREEN}></Ionicons>
           </View>
           <Text style={styles.newHere}>New here?</Text>
           <Text style={styles.createAccount}>Create Account</Text>
