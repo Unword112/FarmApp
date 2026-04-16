@@ -125,7 +125,7 @@ const PostItem = ({ post, navigation, handleToggleLike, scrollY }) => {
               style={{ flexDirection: 'row', marginTop: 5 }}
             >
               <Text style={styles.groupOrderActionText}>
-                Order With Other</Text>
+                สั่งซื้อร่วมกัน</Text>
               <Ionicons name="arrow-forward" size={16} color="#17CF26" />
             </TouchableOpacity>}
         </View>
@@ -145,21 +145,21 @@ const DiscussionScreen = ({ route, navigation }) => {
   const { currentUser } = useUser();
 
   const parseTimeAgo = (createdAt) => {
-    if (!createdAt) return 'Just now';
+    if (!createdAt) return 'เมื่อกี้';
 
     const now = new Date();
     const postDate = new Date(createdAt);
     const diffInSeconds = Math.floor((now - postDate) / 1000);
 
-    if (diffInSeconds < 60) return 'Just now';
+    if (diffInSeconds < 60) return 'เมื่อกี้';
     const diffInMinutes = Math.floor(diffInSeconds / 60);
-    if (diffInMinutes < 60) return `${diffInMinutes} mins ago`;
+    if (diffInMinutes < 60) return `${diffInMinutes} นาทีที่แล้ว`;
     const diffInHours = Math.floor(diffInMinutes / 60);
-    if (diffInHours < 24) return `${diffInHours} hours ago`;
+    if (diffInHours < 24) return `${diffInHours} ชม.ที่แล้ว`;
     const diffInDays = Math.floor(diffInHours / 24);
-    if (diffInDays < 7) return `${diffInDays} days ago`;
+    if (diffInDays < 7) return `${diffInDays} วันที่แล้ว`;
 
-    return postDate.toLocaleDateString();
+    return postDate.toLocaleDateString('th-TH');
   };
 
   const filteredPosts = posts.filter(post => {
@@ -282,7 +282,7 @@ const DiscussionScreen = ({ route, navigation }) => {
           <View style={styles.topRow}>
             <View style={styles.titleRow}>
 
-              <Text style={styles.titleText}>Farmer Community</Text>
+              <Text style={styles.titleText}>ชุมชนเกษตรกร</Text>
             </View>
             <TouchableOpacity style={styles.notificationButton}>
               <Ionicons name="notifications" size={24} color="#475569" />
@@ -290,10 +290,10 @@ const DiscussionScreen = ({ route, navigation }) => {
           </View>
 
           <View style={styles.searchRow}>
-            <Text style={styles.searchLabel}>SEARCH</Text>
+            <Text style={styles.searchLabel}>ค้นหา</Text>
             <TextInput
               style={styles.searchInput}
-              placeholder="Search tips, trends, or pests..."
+              placeholder="ค้นหาเคล็ดลับ เทรนด์ หรือศัตรูพืช..."
               placeholderTextColor="#94a3b8"
               value={searchQuery}
               onChangeText={(text) => {
@@ -316,7 +316,7 @@ const DiscussionScreen = ({ route, navigation }) => {
                 style={[styles.frame, selectedTag === 'New!' && styles.activeFrame]}
                 onPress={() => setSelectedTag('New!')}
               >
-                <Text style={[styles.frameLabel, styles.newBadgeText, selectedTag === 'New!' && styles.activeText]}>New!</Text>
+                <Text style={[styles.frameLabel, styles.newBadgeText, selectedTag === 'New!' && styles.activeText]}>ใหม่!</Text>
               </TouchableOpacity>
 
               {/* Live */}
@@ -333,7 +333,7 @@ const DiscussionScreen = ({ route, navigation }) => {
                 style={[styles.frame, selectedTag === 'Group Order' && styles.activeFrame]}
                 onPress={() => setSelectedTag('Group Order')}
               >
-                <Text style={[styles.frameLabel, selectedTag === 'Group Order' && styles.activeText]}>Group Order</Text>
+                <Text style={[styles.frameLabel, selectedTag === 'Group Order' && styles.activeText]}>กลุ่มออเดอร์</Text>
                 <View style={styles.badgeCircle}>
                   <Text style={styles.badgeText}>1</Text>
                 </View>
@@ -344,7 +344,7 @@ const DiscussionScreen = ({ route, navigation }) => {
                 style={[styles.frame, selectedTag === 'Tips' && styles.activeFrame]}
                 onPress={() => setSelectedTag('Tips')}
               >
-                <Text style={[styles.frameLabel, selectedTag === 'Tips' && styles.activeText]}>Tips</Text>
+                <Text style={[styles.frameLabel, selectedTag === 'Tips' && styles.activeText]}>เคล็ดลับ</Text>
               </TouchableOpacity>
 
               {/* Market Trends */}
@@ -352,7 +352,7 @@ const DiscussionScreen = ({ route, navigation }) => {
                 style={[styles.frame, selectedTag === 'Market Trends' && styles.activeFrame]}
                 onPress={() => setSelectedTag('Market Trends')}
               >
-                <Text style={[styles.frameLabel, selectedTag === 'Market Trends' && styles.activeText]}>Market Trends</Text>
+                <Text style={[styles.frameLabel, selectedTag === 'Market Trends' && styles.activeText]}>เทรนด์ตลาด</Text>
               </TouchableOpacity>
 
               {/* Pest Control */}
@@ -360,7 +360,7 @@ const DiscussionScreen = ({ route, navigation }) => {
                 style={[styles.frame, selectedTag === 'Pest Control' && styles.activeFrame]}
                 onPress={() => setSelectedTag('Pest Control')}
               >
-                <Text style={[styles.frameLabel, selectedTag === 'Pest Control' && styles.activeText]}>Pest Control</Text>
+                <Text style={[styles.frameLabel, selectedTag === 'Pest Control' && styles.activeText]}>ศัตรูพืช</Text>
               </TouchableOpacity>
             </View>
           </ScrollView>

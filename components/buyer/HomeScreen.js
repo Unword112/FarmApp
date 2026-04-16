@@ -252,7 +252,7 @@ export default function HomeScreen({ navigation }) {
         )}
         <View style={{ height: 100 }} />
       </ScrollView>
-      <BuyerBottomNav navigation={navigation} activeTab="Home" currentUser={currentUser} />
+      <BuyerBottomNav navigation={navigation} activeTab="BuyerHome" currentUser={currentUser} />
     </SafeAreaView>
   );
 }

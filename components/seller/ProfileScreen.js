@@ -101,18 +101,18 @@ export default function SellerProfileScreen({ navigation, route }) {
       <ScrollView style={styles.scroll} contentContainerStyle={{ paddingBottom: 100 }} showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>My Profile</Text>
-          <TouchableOpacity><Text style={styles.helpText}>Help</Text></TouchableOpacity>
+          <Text style={styles.headerTitle}>โปรไฟล์ของฉัน</Text>
+          <TouchableOpacity><Text style={styles.helpText}>ช่วยเหลือ</Text></TouchableOpacity>
         </View>
 
         {/* Toggle */}
         <View style={styles.toggleWrapper}>
           <View style={styles.toggleContainer}>
             <TouchableOpacity onPress={switchToBuyer} disabled={switching}>
-              <Text style={styles.toggleUnselected}>{switching ? '...' : 'Buyer'}</Text>
+              <Text style={styles.toggleUnselected}>{switching ? '...' : 'ผู้ซื้อ'}</Text>
             </TouchableOpacity>
             <View style={styles.toggleSelected}>
-              <Text style={styles.toggleSelectedText}>Seller</Text>
+              <Text style={styles.toggleSelectedText}>เกษตรกร</Text>
             </View>
           </View>
         </View>
@@ -123,31 +123,31 @@ export default function SellerProfileScreen({ navigation, route }) {
           <Text style={styles.name}>{user?.full_name || '-'}</Text>
           <Text style={styles.phone}>{user?.phone || '-'}</Text>
           <View style={styles.verifiedBadge}>
-            <Text style={styles.verifiedText}>Verified Farmer ✓</Text>
+            <Text style={styles.verifiedText}>เกษตรกรที่ยืนยันแล้ว ✓</Text>
           </View>
           <TouchableOpacity style={styles.editBtn}>
             <EvilIcons name="pencil" size={24} color="white" />
-            <Text style={styles.editBtnText}>Edit Profile</Text>
+            <Text style={styles.editBtnText}>แก้ไขโปรไฟล์</Text>
           </TouchableOpacity>
         </View>
 
         {/* Farm Details */}
-        <SectionCard icon={<MaterialCommunityIcons name="bicycle-cargo" size={24} color="#1e95d4" />} title="Farm Details">
-          <Text style={styles.label}>Farm Name</Text>
+        <SectionCard icon={<MaterialCommunityIcons name="bicycle-cargo" size={24} color="#1e95d4" />} title="ข้อมูลฟาร์ม">
+          <Text style={styles.label}>ชื่อฟาร์ม</Text>
           <Text style={styles.value}>{farm?.name || '-'}</Text>
-          <Text style={styles.label}>Location</Text>
+          <Text style={styles.label}>สถานที่</Text>
           <Text style={styles.value}>{farm?.location || '-'}</Text>
-          <Text style={styles.label}>Description</Text>
+          <Text style={styles.label}>รายละเอียด</Text>
           <Text style={styles.value}>{farm?.description || '-'}</Text>
-          <Text style={styles.label}>Contact Phone</Text>
+          <Text style={styles.label}>เบอร์ติดต่อฟาร์ม</Text>
           <Text style={styles.value}>{farm?.contact_phone || '-'}</Text>
-          <Text style={styles.label}>Land Size</Text>
+          <Text style={styles.label}>ขนาดพื้นที่</Text>
           <Text style={styles.value}>{sellerProfile?.farm_size || '-'}</Text>
         </SectionCard>
 
         {/* Payment Info */}
-        <SectionCard icon={<FontAwesome name="bank" size={24} color="#1e95d4" />} title="Payment Info">
-          <Text style={styles.label}>Bank Account</Text>
+        <SectionCard icon={<FontAwesome name="bank" size={24} color="#1e95d4" />} title="ข้อมูลการชำระเงิน">
+          <Text style={styles.label}>บัญชีธนาคาร</Text>
           <View style={styles.bankRow}>
             <AntDesign name="lock" size={24} color="black" />
             <Text style={styles.value}>{sellerProfile?.bank_name && sellerProfile?.bank_account ? `${sellerProfile.bank_name} •••• ${sellerProfile.bank_account.slice(-4)}` : '-'}</Text>
@@ -155,7 +155,7 @@ export default function SellerProfileScreen({ navigation, route }) {
           <Text style={styles.label}>วิธีชำระเงิน</Text>
           <Text style={styles.value}>{sellerProfile?.preferred_payment || '-'}</Text>
           <TouchableOpacity style={styles.outlineBtn}>
-            <Text style={styles.outlineBtnText}>Manage Payments</Text>
+            <Text style={styles.outlineBtnText}>จัดการการชำระเงิน</Text>
           </TouchableOpacity>
         </SectionCard>
 
@@ -163,17 +163,17 @@ export default function SellerProfileScreen({ navigation, route }) {
         <TouchableOpacity style={[styles.card, styles.settingsRow]} onPress={() => navigation.navigate('SellerSettings')}>
           <View style={styles.rowCenter}>
             <View style={styles.cardIconWrapper}><MaterialIcons name="settings" size={24} color="#1e95d4" /></View>
-            <Text style={styles.cardTitle}>Settings</Text>
+            <Text style={styles.cardTitle}>ตั้งค่า</Text>
           </View>
           <Text style={styles.chevron}>›</Text>
         </TouchableOpacity>
 
         {/* Log Out */}
         <TouchableOpacity style={styles.logoutBtn} onPress={() => navigation.navigate('Login')}>
-          <Text style={styles.logoutText}>Log Out  ↪</Text>
+          <Text style={styles.logoutText}>ออกจากระบบ  ↪</Text>
         </TouchableOpacity>
 
-        <Text style={styles.version}>App Version 1.0.0</Text>
+        <Text style={styles.version}>เวอร์ชัน 1.0.0</Text>
       </ScrollView>
       <SellerBottomNav activeTab="SellerProfile" navigation={navigation} />
     </SafeAreaView>

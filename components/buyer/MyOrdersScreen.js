@@ -267,7 +267,7 @@ export default function MyOrdersScreen({ navigation }) {
         </ScrollView>
       )}
 
-      <BuyerBottomNav navigation={navigation} activeTab="Orders" />
+      <BuyerBottomNav navigation={navigation} activeTab="MyOrders" />
     </SafeAreaView>
   );
 }

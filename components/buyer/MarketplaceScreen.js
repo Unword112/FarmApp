@@ -31,6 +31,14 @@ const CATEGORIES = [
   "Processed goods",
 ];
 
+const CATEGORY_LABELS = {
+  "All": "ทั้งหมด",
+  "Vegetables": "ผัก",
+  "Fruits": "ผลไม้",
+  "Beverages": "เครื่องดื่ม",
+  "Processed goods": "แปรรูป",
+};
+
 export default function MarketplaceScreen({ route, navigation }) {
   const { cart, setCart, unreadCount } = useUser();
   const insets = useSafeAreaInsets();
@@ -53,6 +61,10 @@ export default function MarketplaceScreen({ route, navigation }) {
       return () => { isCancelled.value = true; };
     }, [fetchProducts])
   );
+
+  useEffect(() => {
+    fetchProducts();
+  }, [activeCategory, selectedFarmId]);
 
   const fetchProducts = useCallback(async (isCancelled = { value: false }) => {
     setLoading(true);
@@ -116,9 +128,9 @@ export default function MarketplaceScreen({ route, navigation }) {
         {selectedFarmId && (
           <View style={styles.filterBanner}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.filterBannerLabel}>Showing products from</Text>
+              <Text style={styles.filterBannerLabel}>แสดงสินค้าจาก</Text>
               <Text style={styles.filterBannerName}>
-                {selectedFarmName || "Selected Farm"}
+                {selectedFarmName || "ฟาร์มที่เลือก"}
               </Text>
             </View>
             <TouchableOpacity
@@ -126,7 +138,7 @@ export default function MarketplaceScreen({ route, navigation }) {
               onPress={clearFarmFilter}
             >
               <Ionicons name="close" size={16} color={GREEN} />
-              <Text style={styles.clearFilterText}>Clear</Text>
+              <Text style={styles.clearFilterText}>ล้าง</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -147,7 +159,7 @@ export default function MarketplaceScreen({ route, navigation }) {
                   activeCategory === cat && styles.catTextActive,
                 ]}
               >
-                {cat}
+                {CATEGORY_LABELS[cat] || cat}
               </Text>
             </TouchableOpacity>
           ))}
@@ -197,7 +209,7 @@ export default function MarketplaceScreen({ route, navigation }) {
                     <View style={styles.priceBlock}>
                       <Text style={styles.productPrice}>{p.price}</Text>
                       <Text style={styles.productUnit}>
-                        baht/{p.price_unit}
+                        ฿/{p.price_unit}
                       </Text>
                     </View>
 
@@ -327,7 +339,7 @@ export default function MarketplaceScreen({ route, navigation }) {
         <Text style={styles.headerTitle}>
           {selectedFarmId && selectedFarmName
             ? selectedFarmName
-            : "Marketplace"}
+            : "ตลาด"}
         </Text>
         <View style={styles.headerIcons}>
           <TouchableOpacity
@@ -376,14 +388,14 @@ export default function MarketplaceScreen({ route, navigation }) {
         />
         <TextInput
           style={styles.searchInput}
-          placeholder="Search seeds, tools, or fertilizers..."
+          placeholder="ค้นหาสินค้า อุปกรณ์ หรือวัสดุเกษตร..."
           placeholderTextColor={GRAY}
           value={searchQuery}
           onChangeText={setSearchQuery}
         />
       </View>
 
-      <BuyerBottomNav navigation={navigation} activeTab="Market" />
+      <BuyerBottomNav navigation={navigation} activeTab="Marketplace" />
     </View>
   );
 }
@@ -432,7 +444,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
-  searchInput: { flex: 1, fontSize: 14, color: "#1F2937", height: 24 },
+  searchInput: { flex: 1, fontSize: 14, color: "#1F2937" },
 
   scroll: { flex: 1, marginTop: 155 },
   filterBanner: {

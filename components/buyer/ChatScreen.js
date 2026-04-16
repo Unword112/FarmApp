@@ -6,6 +6,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import * as FileSystem from 'expo-file-system/legacy';
+import { decode } from 'base64-arraybuffer';
 import { supabase } from '../../lib/supabase';
 import { useUser } from '../../context/UserContext';
 
@@ -123,7 +125,7 @@ export default function ChatScreen({ route, navigation }) {
   const fetchMessages = async () => {
     const { data, error } = await supabase
       .from('messages')
-      .select('id, sender_id, content, created_at')
+      .select('id, sender_id, content, media_url, created_at')
       .eq('conversation_id', conversationId)
       .order('created_at', { ascending: true });
 
@@ -137,52 +139,60 @@ export default function ChatScreen({ route, navigation }) {
   };
 
   const pickImage = async () => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert('ขออภัย', 'เราต้องการสิทธิ์การเข้าถึงรูปภาพเพื่อส่งรูปในแชท');
-      return;
-    }
-
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaType.Images,
-      allowsEditing: true,
-      aspect: [4, 3],
-      quality: 0.7,
-    });
-
-    if (!result.canceled && conversationId) {
-      setSending(true);
-      try {
-        const uri = result.assets[0].uri;
-        const ext = uri.split('.').pop();
-        const fileName = `chat_${Date.now()}.${ext}`;
-
-        const response = await fetch(uri);
-        const blob = await response.blob();
-        const arrayBuffer = await blob.arrayBuffer();
-
-        const { error: uploadError } = await supabase.storage
-          .from('post-media')
-          .upload(`chat/${fileName}`, arrayBuffer, { contentType: `image/${ext}` });
-
-        if (uploadError) throw uploadError;
-
-        const { data: urlData } = supabase.storage
-          .from('post-media')
-          .getPublicUrl(`chat/${fileName}`);
-
-        await supabase.from('messages').insert({
-          conversation_id: conversationId,
-          sender_id: currentUser.id,
-          content: '',
-          media_url: urlData.publicUrl,
-        });
-      } catch (err) {
-        console.error('Error sending image:', err);
-        Alert.alert('เกิดข้อผิดพลาด', 'ส่งรูปไม่สำเร็จ');
-      } finally {
-        setSending(false);
+    try {
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('ขออภัย', 'เราต้องการสิทธิ์การเข้าถึงรูปภาพเพื่อส่งรูปในแชท');
+        return;
       }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: 'images',
+        allowsEditing: false,
+        quality: 0.7,
+      });
+
+      if (result.canceled) return;
+
+      if (!conversationId) {
+        Alert.alert('เกิดข้อผิดพลาด', 'ยังไม่ได้เปิดแชท กรุณาลองใหม่');
+        return;
+      }
+
+      setSending(true);
+      const uri = result.assets[0].uri;
+      const ext = (uri.split('.').pop() || 'jpg').toLowerCase();
+      const mimeType = ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
+      const fileName = `chat_${Date.now()}.${ext}`;
+
+      const base64 = await FileSystem.readAsStringAsync(uri, {
+        encoding: 'base64',
+      });
+
+      const { error: uploadError } = await supabase.storage
+        .from('post-media')
+        .upload(`chat/${fileName}`, decode(base64), { contentType: mimeType, upsert: false });
+
+      if (uploadError) throw uploadError;
+
+      const { data: urlData } = supabase.storage
+        .from('post-media')
+        .getPublicUrl(`chat/${fileName}`);
+
+      const { error: insertError } = await supabase.from('messages').insert({
+        conversation_id: conversationId,
+        sender_id: currentUser.id,
+        content: '',
+        media_url: urlData.publicUrl,
+      });
+
+      if (insertError) throw insertError;
+
+    } catch (err) {
+      console.error('Error sending image:', err);
+      Alert.alert('เกิดข้อผิดพลาด', `ส่งรูปไม่สำเร็จ: ${err.message || err}`);
+    } finally {
+      setSending(false);
     }
   };
 
@@ -299,6 +309,7 @@ export default function ChatScreen({ route, navigation }) {
         <TextInput
           style={styles.textInput}
           placeholder="พิมพ์ข้อความที่นี่..."
+          placeholderTextColor="#9CA3AF"
           value={msg}
           onChangeText={setMsg}
           onSubmitEditing={handleSend}
