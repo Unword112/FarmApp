@@ -84,7 +84,11 @@ export default function LoginScreen({ navigation }) {
     }
 
     setCurrentUser(data);
-    navigation.navigate('BuyerHome', { currentUser: data });
+    if (data.active_role === 'seller') {
+      navigation.navigate('SellerHome', { currentUser: data });
+    } else {
+      navigation.navigate('BuyerHome', { currentUser: data });
+    }
   };
 
   return (
