@@ -13,13 +13,13 @@ const BG = '#F5F5F5';
 const RED = '#E53935';
 
 export default function SellerSettingsScreen({ navigation }) {
-  const [language, setLanguage] = useState('English');
+  const [language, setLanguage] = useState('ภาษาไทย');
 
   const menuItems = [
-    { label: 'About', key: 'About' },
-    { label: 'Feedback', key: 'Feedback' },
-    { label: 'Privacy Policy', key: 'Privacy' },
-    { label: 'Delete your account', key: 'Delete', danger: true },
+    { label: 'เกี่ยวกับแอป', key: 'About' },
+    { label: 'ส่งความคิดเห็น', key: 'Feedback' },
+    { label: 'นโยบายความเป็นส่วนตัว', key: 'Privacy' },
+    { label: 'ลบบัญชีผู้ใช้', key: 'Delete', danger: true },
   ];
 
   return (
@@ -28,7 +28,7 @@ export default function SellerSettingsScreen({ navigation }) {
         <TouchableOpacity style={styles.backBtn} onPress={() => navigation.navigate('SellerProfile')}>
           <Ionicons name="arrow-back" size={24} color="black" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Settings</Text>
+        <Text style={styles.headerTitle}>ตั้งค่า</Text>
       </View>
 
       <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
@@ -37,12 +37,12 @@ export default function SellerSettingsScreen({ navigation }) {
           <View style={styles.cardHeader}>
             <View style={styles.iconBox}><Fontisto name="world-o" size={24} color="#000000" /></View>
             <View>
-              <Text style={styles.cardTitle}>Language Selection</Text>
-              <Text style={styles.cardSub}>Choose your primary language</Text>
+              <Text style={styles.cardTitle}>ภาษา</Text>
+              <Text style={styles.cardSub}>เลือกภาษาหลักของคุณ</Text>
             </View>
           </View>
           <View style={styles.langRow}>
-            {['English', 'Thai'].map((lang) => (
+            {['ภาษาไทย', 'English'].map((lang) => (
               <TouchableOpacity key={lang} style={[styles.langBtn, language === lang && styles.langBtnActive]} onPress={() => setLanguage(lang)}>
                 <Text style={[styles.langText, language === lang && styles.langTextActive]}>{lang}</Text>
               </TouchableOpacity>
@@ -55,8 +55,8 @@ export default function SellerSettingsScreen({ navigation }) {
           <View style={styles.cardRowFull}>
             <View style={styles.iconBox}><MaterialCommunityIcons name="bicycle-cargo" size={24} color="#1e95d4" /></View>
             <View style={styles.cardInfo}>
-              <Text style={styles.cardTitle}>Change Farm Detail</Text>
-              <Text style={styles.cardSub}>Manage Farm Detail</Text>
+              <Text style={styles.cardTitle}>แก้ไขข้อมูลฟาร์ม</Text>
+              <Text style={styles.cardSub}>จัดการรายละเอียดฟาร์ม</Text>
             </View>
             <Text style={styles.chevron}>›</Text>
           </View>
@@ -67,8 +67,8 @@ export default function SellerSettingsScreen({ navigation }) {
           <View style={styles.cardRowFull}>
             <View style={styles.iconBox}><FontAwesome name="bank" size={24} color="#1e95d4" /></View>
             <View style={styles.cardInfo}>
-              <Text style={styles.cardTitle}>Payment Info</Text>
-              <Text style={styles.cardSub}>Manage Payment</Text>
+              <Text style={styles.cardTitle}>ข้อมูลการชำระเงิน</Text>
+              <Text style={styles.cardSub}>จัดการการชำระเงิน</Text>
             </View>
             <Text style={styles.chevron}>›</Text>
           </View>
@@ -91,7 +91,7 @@ export default function SellerSettingsScreen({ navigation }) {
       <View style={styles.footer}>
         <TouchableOpacity style={styles.saveBtn}>
           <MaterialIcons name="save" size={24} color="#fff" />
-          <Text style={styles.saveBtnText}>Save Changes</Text>
+          <Text style={styles.saveBtnText}>บันทึกการเปลี่ยนแปลง</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>

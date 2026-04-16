@@ -82,8 +82,14 @@ export default function CheckoutScreen({ route, navigation }) {
     }, 0);
   };
 
+  const SHIPPING_RULES = {
+    standard: { base: 45, freeThreshold: 500 },
+    preorder: { base: 30, freeThreshold: 300 },
+  };
+
   const subtotal = calculateSubtotal();
-  const shippingFee = 0; 
+  const rule = SHIPPING_RULES[shippingMethod] || SHIPPING_RULES.standard;
+  const shippingFee = subtotal >= rule.freeThreshold ? 0 : rule.base;
   const total = subtotal + shippingFee;
 
   return (
@@ -363,7 +369,9 @@ export default function CheckoutScreen({ route, navigation }) {
           </View>
           <View style={styles.summaryRow}>
             <Text style={styles.summaryLabel}>ค่าจัดส่ง</Text>
-            <Text style={[styles.summaryValue, { color: GREEN }]}>ฟรี</Text>
+            <Text style={[styles.summaryValue, { color: shippingFee === 0 ? GREEN : '#1A1A1A' }]}>
+              {shippingFee === 0 ? 'ฟรี' : `${shippingFee.toFixed(2)} ฿`}
+            </Text>
           </View>
           <View
             style={[
@@ -396,8 +404,10 @@ export default function CheckoutScreen({ route, navigation }) {
               navigation.navigate("ReviewOrder", {
                 cartItems: items,
                 address: address,
+                subtotal: subtotal,
+                shippingFee: shippingFee,
                 total: total,
-                shippingMethod: shippingMethod, // <--- แนบรูปแบบการจัดส่งไปที่นี่
+                shippingMethod: shippingMethod,
                 paymentMethod: payment,
               });
             }

@@ -92,18 +92,18 @@ export default function ProfileScreen({ navigation, route }) {
       <ScrollView style={styles.scroll} contentContainerStyle={{ paddingBottom: 100 }} showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>My Profile</Text>
-          <TouchableOpacity><Text style={styles.helpText}>Help</Text></TouchableOpacity>
+          <Text style={styles.headerTitle}>โปรไฟล์ของฉัน</Text>
+          <TouchableOpacity><Text style={styles.helpText}>ช่วยเหลือ</Text></TouchableOpacity>
         </View>
 
         {/* Toggle */}
         <View style={styles.toggleWrapper}>
           <View style={styles.toggleContainer}>
             <View style={styles.toggleSelected}>
-              <Text style={styles.toggleSelectedText}>Buyer</Text>
+              <Text style={styles.toggleSelectedText}>ผู้ซื้อ</Text>
             </View>
             <TouchableOpacity onPress={switchToSeller} disabled={switching}>
-              <Text style={styles.toggleUnselected}>{switching ? '...' : 'Seller'}</Text>
+              <Text style={styles.toggleUnselected}>{switching ? '...' : 'เกษตรกร'}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -115,12 +115,12 @@ export default function ProfileScreen({ navigation, route }) {
           <Text style={styles.phone}>{user?.phone || '-'}</Text>
           <TouchableOpacity style={styles.editBtn}>
             <EvilIcons name="pencil" size={24} color="white" />
-            <Text style={styles.editBtnText}>Edit Profile</Text>
+            <Text style={styles.editBtnText}>แก้ไขโปรไฟล์</Text>
           </TouchableOpacity>
         </View>
 
         {/* Shipping Address */}
-        <SectionCard icon={<Entypo name="address" size={24} color="#17cf26" />} title="Shipping Address">
+        <SectionCard icon={<Entypo name="address" size={24} color="#17cf26" />} title="ที่อยู่จัดส่ง">
           <Text style={styles.label}>ชื่อผู้รับ</Text>
           <Text style={styles.value}>{user?.full_name || '-'}</Text>
           <Text style={styles.label}>ประเภทที่อยู่</Text>
@@ -132,8 +132,8 @@ export default function ProfileScreen({ navigation, route }) {
         </SectionCard>
 
         {/* Payment Info */}
-        <SectionCard icon={<FontAwesome name="bank" size={24} color="#17cf26" />} title="Payment Info">
-          <Text style={styles.label}>Bank Account</Text>
+        <SectionCard icon={<FontAwesome name="bank" size={24} color="#17cf26" />} title="ข้อมูลการชำระเงิน">
+          <Text style={styles.label}>บัญชีธนาคาร</Text>
           <View style={styles.bankRow}>
             <AntDesign name="lock" size={24} color="black" />
             <Text style={styles.value}>{buyerProfile?.bank_name && buyerProfile?.bank_account ? `${buyerProfile.bank_name} •••• ${buyerProfile.bank_account.slice(-4)}` : '-'}</Text>
@@ -141,7 +141,7 @@ export default function ProfileScreen({ navigation, route }) {
           <Text style={styles.label}>วิธีชำระเงิน</Text>
           <Text style={styles.value}>{buyerProfile?.preferred_payment || '-'}</Text>
           <TouchableOpacity style={styles.outlineBtn}>
-            <Text style={styles.outlineBtnText}>Manage Payments</Text>
+            <Text style={styles.outlineBtnText}>จัดการการชำระเงิน</Text>
           </TouchableOpacity>
         </SectionCard>
 
@@ -149,19 +149,19 @@ export default function ProfileScreen({ navigation, route }) {
         <TouchableOpacity style={[styles.card, styles.settingsRow]} onPress={() => navigation.navigate('BuyerSettings')}>
           <View style={styles.rowCenter}>
             <View style={styles.cardIconWrapper}><MaterialIcons name="settings" size={24} color="#17cf26" /></View>
-            <Text style={styles.cardTitle}>Settings</Text>
+            <Text style={styles.cardTitle}>ตั้งค่า</Text>
           </View>
           <Text style={styles.chevron}>›</Text>
         </TouchableOpacity>
 
         {/* Log Out */}
         <TouchableOpacity style={styles.logoutBtn} onPress={() => navigation.navigate('Login')}>
-          <Text style={styles.logoutText}>Log Out  ↪</Text>
+          <Text style={styles.logoutText}>ออกจากระบบ  ↪</Text>
         </TouchableOpacity>
 
-        <Text style={styles.version}>App Version 1.0.0</Text>
+        <Text style={styles.version}>เวอร์ชัน 1.0.0</Text>
       </ScrollView>
-      <BuyerBottomNav navigation={navigation} activeTab="Profile" currentUser={user} />
+      <BuyerBottomNav navigation={navigation} activeTab="BuyerProfile" currentUser={user} />
     </SafeAreaView>
   );
 }

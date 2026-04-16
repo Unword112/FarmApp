@@ -5,11 +5,11 @@ import { Ionicons } from '@expo/vector-icons';
 const GREEN = '#1e95d4';
 
 const NAV_ITEMS = [
-  { label: 'Home',   iconName: 'home-outline',    activeIcon: 'home',    route: 'SellerHome' },
-  { label: 'Live',   iconName: 'radio-outline',   activeIcon: 'radio',   route: 'LiveSetup' },
+  { label: 'หน้าหลัก', iconName: 'home-outline',    activeIcon: 'home',    route: 'SellerHome' },
+  { label: 'ไลฟ์',     iconName: 'radio-outline',   activeIcon: 'radio',   route: 'LiveSetup' },
   null, // center placeholder
-  { label: 'Orders', iconName: 'receipt-outline', activeIcon: 'receipt', route: 'DealManagement' },
-  { label: 'Profile',iconName: 'person-outline',  activeIcon: 'person',  route: 'SellerProfile' },
+  { label: 'ออเดอร์',  iconName: 'receipt-outline', activeIcon: 'receipt', route: 'DealManagement' },
+  { label: 'โปรไฟล์', iconName: 'person-outline',  activeIcon: 'person',  route: 'SellerProfile' },
 ];
 
 export default function SellerBottomNav({ activeTab, navigation }) {
@@ -103,7 +103,7 @@ return (
           <Ionicons name="pricetag" size={28} color="#fff" />
         </Animated.View>
         <Text style={[styles.marketLabel, (activeTab === 'SellProduce' || activeTab === 'ManageProducts') && styles.activeLabel]}>
-          Sell
+          ขาย
         </Text>
       </TouchableOpacity>
 

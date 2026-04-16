@@ -39,8 +39,10 @@ export default function OrderDetailsScreen({ route, navigation }) {
           id,
           quantity,
           total_price,
+          shipping_fee,
           status,
           created_at,
+          payment_method,
           products!fk_orders_product (
             id,
             name,
@@ -101,6 +103,8 @@ export default function OrderDetailsScreen({ route, navigation }) {
     year: 'numeric', month: 'long', day: 'numeric',
   });
   const itemPrice = (parseFloat(order.total_price) / order.quantity).toFixed(2);
+  const shippingFee = parseFloat(order.shipping_fee || 0);
+  const grandTotal = parseFloat(order.total_price) + shippingFee;
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -120,7 +124,7 @@ export default function OrderDetailsScreen({ route, navigation }) {
               <Entypo name="box" size={24} color="black" />
             </View>
             <View style={styles.orderIdInfo}>
-              <Text style={styles.orderIdLabel}>Order ID</Text>
+              <Text style={styles.orderIdLabel}>หมายเลขคำสั่งซื้อ</Text>
               <Text style={styles.orderId}>{orderShortId}</Text>
             </View>
             <View style={styles.statusBadge}>
@@ -175,11 +179,13 @@ export default function OrderDetailsScreen({ route, navigation }) {
           </View>
           <View style={styles.summaryRow}>
             <Text style={styles.summaryLabel}>ค่าจัดส่ง</Text>
-            <Text style={[styles.summaryValue, { color: GREEN }]}>ฟรี</Text>
+            <Text style={[styles.summaryValue, { color: shippingFee === 0 ? GREEN : '#1A1A1A' }]}>
+              {shippingFee === 0 ? 'ฟรี' : `${shippingFee.toFixed(2)} ฿`}
+            </Text>
           </View>
           <View style={[styles.summaryRow, styles.totalRow]}>
             <Text style={styles.totalLabel}>ยอดรวม</Text>
-            <Text style={styles.totalValue}>{parseFloat(order.total_price).toFixed(2)} ฿</Text>
+            <Text style={styles.totalValue}>{grandTotal.toFixed(2)} ฿</Text>
           </View>
         </View>
 
@@ -187,10 +193,18 @@ export default function OrderDetailsScreen({ route, navigation }) {
         <Text style={styles.sectionLabel}>วิธีการชำระเงิน</Text>
         <View style={styles.section}>
           <View style={styles.payRow}>
-            <FontAwesome name="bank" size={24} color="#17cf26" style={{ marginRight: 12 }} />
+            {order.payment_method === 'card' ? (
+              <Ionicons name="card-outline" size={24} color="#17cf26" style={{ marginRight: 12 }} />
+            ) : (
+              <FontAwesome name="bank" size={24} color="#17cf26" style={{ marginRight: 12 }} />
+            )}
             <View style={styles.payInfo}>
-              <Text style={styles.payTitle}>PromptPay</Text>
-              <Text style={styles.paySub}>สแกน QR Code</Text>
+              <Text style={styles.payTitle}>
+                {order.payment_method === 'card' ? 'บัตรเครดิต / เดบิต' : 'PromptPay'}
+              </Text>
+              <Text style={styles.paySub}>
+                {order.payment_method === 'card' ? 'Visa, Mastercard, JCB' : 'สแกน QR Code'}
+              </Text>
             </View>
             <Ionicons name="checkmark-circle" size={24} color="#17cf26" />
           </View>
