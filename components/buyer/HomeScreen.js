@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, TouchableOpacity, ScrollView,
   StyleSheet, ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
@@ -64,18 +65,27 @@ export default function HomeScreen({ navigation }) {
     fetchRecommendedFarms();
   }, [currentUser]);
 
-  useEffect(() => {
-    fetchLiveSessions();
-    const channel = supabase
-      .channel(`live_sessions_home:${Date.now()}`)
-      .on('postgres_changes', {
-        event: '*', schema: 'public', table: 'live_sessions',
-      }, () => {
-        fetchLiveSessions();
-      })
-      .subscribe();
-    return () => supabase.removeChannel(channel);
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      fetchLiveSessions();
+
+      const channel = supabase
+        .channel(`live_sessions_home:${Date.now()}`)
+        .on('postgres_changes', {
+          event: '*', schema: 'public', table: 'live_sessions',
+        }, () => {
+          fetchLiveSessions();
+        })
+        .subscribe();
+
+      const pollInterval = setInterval(fetchLiveSessions, 5000);
+
+      return () => {
+        clearInterval(pollInterval);
+        supabase.removeChannel(channel);
+      };
+    }, [])
+  );
 
   const fetchLiveSessions = async () => {
     const { data } = await supabase

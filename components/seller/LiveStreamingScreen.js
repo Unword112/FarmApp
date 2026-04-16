@@ -54,6 +54,8 @@ export default function LiveStreamingScreen({ route, navigation }) {
     subscribeChat();
     const cleanupViewerCount = subscribeViewerCount();
 
+    const chatInterval = setInterval(fetchChat, 3000);
+
     const appStateSub = AppState.addEventListener('change', (state) => {
       if (state === 'background' || state === 'inactive') {
         endLiveSilently();
@@ -61,6 +63,7 @@ export default function LiveStreamingScreen({ route, navigation }) {
     });
 
     return () => {
+      clearInterval(chatInterval);
       endLiveSilently();
       appStateSub.remove();
       cleanupViewerCount?.();

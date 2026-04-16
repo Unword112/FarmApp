@@ -41,7 +41,10 @@ export default function LiveViewScreen({ route, navigation }) {
     subscribeChat();
     updateViewerCount(1);
 
+    const chatInterval = setInterval(fetchChat, 3000);
+
     return () => {
+      clearInterval(chatInterval);
       engine.current?.leaveChannel();
       engine.current?.release();
       updateViewerCount(-1);
