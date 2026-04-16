@@ -168,7 +168,6 @@ const DiscussionScreen = ({ route, navigation }) => {
 
     const newLikes = isLiked ? Math.max(0, currentLikes - 1) : currentLikes + 1;
 
-    // ✅ Step 1: อัปเดต UI ทันที (Optimistic Update)
     setPosts(prev => prev.map(p =>
       p.id === postId ? { ...p, likes: newLikes, isLiked: !isLiked } : p
     ));
@@ -273,9 +272,9 @@ const DiscussionScreen = ({ route, navigation }) => {
               value={searchQuery}
               onChangeText={(text) => {
                 setSearchQuery(text);
-                fetchPosts(text); // ค้นหาทันทีที่พิมพ์
+                fetchPosts(text);
               }}
-              returnKeyType="search" // เปลี่ยนปุ่มบนคีย์บอร์ดเป็นรูปแว่นขยาย
+              returnKeyType="search"
             />
           </View>
 
