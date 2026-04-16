@@ -28,11 +28,12 @@ function SectionCard({ icon, title, children }) {
 }
 
 export default function SellerProfileScreen({ navigation, route }) {
-  const { currentUser } = useUser();
+  const { currentUser, setCurrentUser } = useUser();
   const [user, setUser] = useState(currentUser || route.params?.currentUser || null);
   const [farm, setFarm] = useState(null);
   const [sellerProfile, setSellerProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [switching, setSwitching] = useState(false);
 
   useEffect(() => {
     if (currentUser?.id) {
@@ -51,6 +52,21 @@ export default function SellerProfileScreen({ navigation, route }) {
       .single();
     if (!error && data) setUser(data);
     setLoading(false);
+  };
+
+  const switchToBuyer = async () => {
+    if (switching) return;
+    setSwitching(true);
+    const { error } = await supabase
+      .from('users')
+      .update({ active_role: 'buyer' })
+      .eq('id', user.id);
+    if (!error) {
+      const updated = { ...currentUser, active_role: 'buyer' };
+      setCurrentUser(updated);
+      navigation.navigate('BuyerHome', { currentUser: updated });
+    }
+    setSwitching(false);
   };
 
   const fetchFarm = async (id) => {
@@ -92,8 +108,8 @@ export default function SellerProfileScreen({ navigation, route }) {
         {/* Toggle */}
         <View style={styles.toggleWrapper}>
           <View style={styles.toggleContainer}>
-            <TouchableOpacity onPress={() => navigation.navigate('BuyerProfile', { currentUser: user })}>
-              <Text style={styles.toggleUnselected}>Buyer</Text>
+            <TouchableOpacity onPress={switchToBuyer} disabled={switching}>
+              <Text style={styles.toggleUnselected}>{switching ? '...' : 'Buyer'}</Text>
             </TouchableOpacity>
             <View style={styles.toggleSelected}>
               <Text style={styles.toggleSelectedText}>Seller</Text>

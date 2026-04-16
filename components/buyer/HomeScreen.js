@@ -27,7 +27,7 @@ export default function HomeScreen({ navigation }) {
 
   const userDisplay = {
     fullName: currentUser?.full_name || 'Unknown',
-    avatar: currentUser?.avatar_url || 'https://api.dicebear.com/7.x/avataaars/svg?seed=Happy',
+    avatar: currentUser?.avatar_url || `https://api.dicebear.com/7.x/initials/png?seed=${encodeURIComponent(currentUser?.full_name || 'U')}&backgroundColor=4CAF50&backgroundType=solid&fontSize=40&fontWeight=700`,
   };
 
   const fetchFeaturedDeals = async () => {
@@ -111,8 +111,8 @@ export default function HomeScreen({ navigation }) {
               onLoadEnd={() => setLoading(false)}
             />
             <View>
-              <Text style={styles.greeting}>Good morning,</Text>
-              <Text style={styles.name}>Hello, {userDisplay.fullName}!</Text>
+              <Text style={styles.greeting}>สวัสดี,</Text>
+              <Text style={styles.name}>ยินดีต้อนรับ, {userDisplay.fullName}!</Text>
             </View>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -132,14 +132,14 @@ export default function HomeScreen({ navigation }) {
 
         {/* Search */}
         <View style={styles.searchBar}>
-          <Text style={styles.searchText}>Search fresh produce or farms...</Text>
+          <Text style={styles.searchText}>ค้นหาสินค้าหรือฟาร์ม...</Text>
         </View>
 
         {/* Featured Deals จาก Supabase */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Featured Deals</Text>
+          <Text style={styles.sectionTitle}>ดีลเด็ด</Text>
           <TouchableOpacity onPress={() => navigation.navigate('Marketplace')}>
-            <Text style={styles.seeAll}>See All</Text>
+            <Text style={styles.seeAll}>ดูทั้งหมด</Text>
           </TouchableOpacity>
         </View>
         {featuredDeals.length === 0 ? (
@@ -201,7 +201,7 @@ export default function HomeScreen({ navigation }) {
 
         {/* Recommended Farms จาก Supabase */}
         <Text style={[styles.sectionTitle, { marginHorizontal: 16, marginTop: 16, marginBottom: 8 }]}>
-          Recommended Farms
+          ฟาร์มแนะนำ
         </Text>
         {recommendedFarms.map((farm) => (
           <TouchableOpacity
