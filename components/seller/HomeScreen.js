@@ -117,7 +117,7 @@ export default function SellerHomeScreen({ navigation }) {
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.headerLeft}>
-            <Image source={{ uri: currentUser?.avatar_url || 'https://i.pravatar.cc/150?img=52' }} style={styles.avatar} />
+            <Image source={{ uri: currentUser?.avatar_url || `https://api.dicebear.com/7.x/initials/png?seed=${encodeURIComponent(currentUser?.full_name || 'U')}&backgroundColor=1e95d4&backgroundType=solid&fontSize=40&fontWeight=700` }} style={styles.avatar} />
             <View>
               <Text style={styles.greeting}>ยินดีต้อนรับกลับ,</Text>
               <Text style={styles.name}>เกษตรกร {currentUser?.full_name || 'ผู้ขาย'}!</Text>

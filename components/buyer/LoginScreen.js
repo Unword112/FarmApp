@@ -94,11 +94,11 @@ export default function LoginScreen({ navigation }) {
         {/* Header */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.welcome}>Welcome back,</Text>
-            <Text style={styles.title}>Login to Market</Text>
+            <Text style={styles.welcome}>ยินดีต้อนรับกลับ,</Text>
+            <Text style={styles.title}>เข้าสู่ระบบ V-Fresh</Text>
           </View>
           <View style={styles.avatarCircle}>
-            <Text style={{ fontSize: 28 }}>👤</Text>
+            <Ionicons name="person" size={28} color="#888" />
           </View>
         </View>
 
@@ -107,7 +107,7 @@ export default function LoginScreen({ navigation }) {
           <View style={styles.inputWrapper}>
             <TextInput
               style={styles.input}
-              placeholder="Email or phone number"
+              placeholder="อีเมลหรือเบอร์โทรศัพท์"
               placeholderTextColor={GRAY}
               value={input}
               onChangeText={setInput}
@@ -122,7 +122,7 @@ export default function LoginScreen({ navigation }) {
           <View style={styles.inputWrapper}>
             <TextInput
               style={styles.input}
-              placeholder="Enter Code (OTP)"
+              placeholder="กรอกรหัส OTP"
               placeholderTextColor={GRAY}
               value={code}
               onChangeText={setCode}
@@ -130,7 +130,7 @@ export default function LoginScreen({ navigation }) {
             />
           </View>
           <TouchableOpacity style={styles.sendCodeBtn} onPress={handleSendCode}>
-            <Text style={styles.sendCodeText}>Send Code</Text>
+            <Text style={styles.sendCodeText}>ส่งรหัส OTP</Text>
           </TouchableOpacity>
         </View>
 
@@ -138,7 +138,7 @@ export default function LoginScreen({ navigation }) {
         <TouchableOpacity style={styles.loginBtn} onPress={handleLogin} disabled={loading}>
           {loading
             ? <ActivityIndicator color="#fff" />
-            : <Text style={styles.loginBtnText}>Login Now  →</Text>
+            : <Text style={styles.loginBtnText}>เข้าสู่ระบบ →</Text>
           }
         </TouchableOpacity>
 
@@ -147,12 +147,12 @@ export default function LoginScreen({ navigation }) {
           <View style={styles.createIcon}>
             <Ionicons name="person-add" size={42} color={GREEN}></Ionicons>
           </View>
-          <Text style={styles.newHere}>New here?</Text>
-          <Text style={styles.createAccount}>Create Account</Text>
+          <Text style={styles.newHere}>มาใหม่ใช่ไหม?</Text>
+          <Text style={styles.createAccount}>สมัครบัญชีผู้ใช้</Text>
         </TouchableOpacity>
 
         {/* Footer */}
-        <Text style={styles.support}>Need help? Call support at 1-800-FARM-HELP</Text>
+        <Text style={styles.support}>ต้องการความช่วยเหลือ? ติดต่อทีมสนับสนุน</Text>
       </ScrollView>
     </KeyboardAvoidingView>
     </SafeAreaView>

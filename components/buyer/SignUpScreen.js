@@ -14,6 +14,7 @@ const BG = '#F5F5F5';
 export default function SignUpScreen({ navigation }) {
   const [loading, setLoading] = useState(false);
   const [agreed, setAgreed] = useState(false);
+  const [wantFarm, setWantFarm] = useState(false);
 
   const [form, setForm] = useState({
     fullName: '',
@@ -66,6 +67,8 @@ export default function SignUpScreen({ navigation }) {
         return;
       }
 
+      const avatarUrl = `https://api.dicebear.com/7.x/initials/png?seed=${encodeURIComponent(fullName)}&backgroundColor=4CAF50,1e95d4,FF6B35,9C27B0,F44336&backgroundType=solid&fontSize=40&fontWeight=700`;
+
       const { error: dbError } = await supabase
         .from('users')
         .insert([{
@@ -75,6 +78,7 @@ export default function SignUpScreen({ navigation }) {
           user_type: 'both',
           active_role: 'buyer',
           is_verified: false,
+          avatar_url: avatarUrl,
         }]);
 
       if (dbError) throw dbError;
@@ -98,18 +102,19 @@ export default function SignUpScreen({ navigation }) {
         <TouchableOpacity onPress={() => navigation.navigate('Login')}>
           <Text style={styles.back}>←</Text>
         </TouchableOpacity>
-        <Text style={styles.topTitle}>Sign Up</Text>
+        <Text style={styles.topTitle}>สมัครสมาชิก</Text>
         <View style={{ width: 32 }} />
       </View>
       
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>Create Your{'\n'}Account</Text>
+        <Text style={styles.title}>สร้างบัญชีของคุณ</Text>
 
         <View style={styles.fieldGroup}>
-          <Text style={styles.label}><Text style={{ color: RED }}>*</Text>Full Name</Text>
+          <Text style={styles.label}><Text style={{ color: RED }}>*</Text>ชื่อ-นามสกุล</Text>
           <View style={styles.inputBox}>
             <TextInput
-              placeholder="e.g. John Doe"
+              placeholder="เช่น สมชาย ใจดี"
+              placeholderTextColor={GRAY}
               value={form.fullName}
               onChangeText={(v) => updateForm('fullName', v)}
               style={styles.input}
@@ -118,10 +123,11 @@ export default function SignUpScreen({ navigation }) {
         </View>
 
         <View style={styles.fieldGroup}>
-          <Text style={styles.label}><Text style={{ color: RED }}>*</Text>Phone Number</Text>
+          <Text style={styles.label}><Text style={{ color: RED }}>*</Text>เบอร์โทรศัพท์</Text>
           <View style={styles.inputBox}>
             <TextInput
-              placeholder="e.g. 0812345678"
+              placeholder="เช่น 0812345678"
+              placeholderTextColor={GRAY}
               keyboardType="phone-pad"
               value={form.phone}
               onChangeText={(v) => updateForm('phone', v)}
@@ -131,10 +137,11 @@ export default function SignUpScreen({ navigation }) {
         </View>
 
         <View style={styles.fieldGroup}>
-          <Text style={styles.label}><Text style={{ color: RED }}>*</Text>Email</Text>
+          <Text style={styles.label}><Text style={{ color: RED }}>*</Text>อีเมล</Text>
           <View style={styles.inputBox}>
             <TextInput
-              placeholder="e.g. john@email.com"
+              placeholder="เช่น john@email.com"
+              placeholderTextColor={GRAY}
               keyboardType="email-address"
               autoCapitalize="none"
               value={form.email}
@@ -145,22 +152,11 @@ export default function SignUpScreen({ navigation }) {
         </View>
 
         <View style={styles.fieldGroup}>
-          <Text style={styles.label}>Farm Name</Text>
+          <Text style={styles.label}><Text style={{ color: RED }}>*</Text>ที่อยู่</Text>
           <View style={styles.inputBox}>
             <TextInput
-              placeholder="e.g. Green Valley Farm"
-              value={form.farmName}
-              onChangeText={(v) => updateForm('farmName', v)}
-              style={styles.input}
-            />
-          </View>
-        </View>
-
-        <View style={styles.fieldGroup}>
-          <Text style={styles.label}><Text style={{ color: RED }}>*</Text>Location</Text>
-          <View style={styles.inputBox}>
-            <TextInput
-              placeholder="e.g. Bangkok, Thailand"
+              placeholder="เช่น กรุงเทพมหานคร"
+              placeholderTextColor={GRAY}
               value={form.location}
               onChangeText={(v) => updateForm('location', v)}
               style={styles.input}
@@ -168,28 +164,52 @@ export default function SignUpScreen({ navigation }) {
           </View>
         </View>
 
+        {/* Farm Checkbox */}
+        <TouchableOpacity style={styles.farmCheckRow} onPress={() => setWantFarm(!wantFarm)}>
+          <View style={[styles.checkbox, wantFarm && styles.checkboxChecked]}>
+            {wantFarm && <Text style={{ color: '#fff', fontSize: 12 }}>✓</Text>}
+          </View>
+          <Text style={styles.farmCheckLabel}>ต้องการสร้างฟาร์มของฉัน</Text>
+        </TouchableOpacity>
+
+        {wantFarm && (
+          <View style={styles.fieldGroup}>
+            <Text style={styles.label}>ชื่อฟาร์ม</Text>
+            <View style={styles.inputBox}>
+              <TextInput
+                placeholder="เช่น ฟาร์มสีเขียว"
+                placeholderTextColor={GRAY}
+                value={form.farmName}
+                onChangeText={(v) => updateForm('farmName', v)}
+                style={styles.input}
+              />
+            </View>
+          </View>
+        )}
+
         {/* Terms */}
         <TouchableOpacity style={styles.termsRow} onPress={() => setAgreed(!agreed)}>
           <View style={[styles.checkbox, agreed && styles.checkboxChecked]}>
             {agreed && <Text style={{ color: '#fff', fontSize: 12 }}>✓</Text>}
           </View>
           <Text style={styles.termsText}>
-            I agree to the <Text style={{ color: GREEN, fontWeight: '700' }}>Terms of Service</Text> and Privacy Policy.
+            ฉันยอมรับ <Text style={{ color: GREEN, fontWeight: '700' }}>เงื่อนไขการใช้งาน</Text> และนโยบายความเป็นส่วนตัว
           </Text>
         </TouchableOpacity>
+
 
         {/* Create Account Button */}
         <TouchableOpacity style={styles.createBtn} onPress={handleSignUp} disabled={loading}>
           {loading ? (
             <ActivityIndicator color="#fff" />
           ) : (
-            <Text style={styles.createBtnText}>Create Account  →</Text>
+            <Text style={styles.createBtnText}>สร้างบัญชี  →</Text>
           )}
         </TouchableOpacity>
 
         <TouchableOpacity onPress={() => navigation.navigate('Login')}>
           <Text style={styles.loginLink}>
-            Already have an account?<Text style={{ color: GREEN, fontWeight: '700' }}> Log In</Text>
+            มีบัญชีอยู่แล้ว?<Text style={{ color: GREEN, fontWeight: '700' }}> เข้าสู่ระบบ</Text>
           </Text>
         </TouchableOpacity>
       </ScrollView>
@@ -216,6 +236,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16, paddingVertical: 14,
   },
   input: { fontSize: 15, color: '#1A1A1A' },
+  farmCheckRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
+  farmCheckLabel: { fontSize: 15, fontWeight: '600', color: '#1A1A1A' },
   termsRow: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 24 },
   checkbox: {
     width: 22, height: 22, borderRadius: 4,
