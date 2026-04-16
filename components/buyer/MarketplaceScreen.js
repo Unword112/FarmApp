@@ -29,9 +29,10 @@ const CATEGORIES = [
   "Processed goods",
 ];
 
-
-export default function MarketplaceScreen({ navigation }) {
+export default function MarketplaceScreen({ route, navigation }) {
   const { cart, setCart, unreadCount } = useUser();
+  const selectedFarmId = route?.params?.farmId || null;
+  const selectedFarmName = route?.params?.farmName || "";
 
   const [activeCategory, setActiveCategory] = useState("All");
   const [products, setProducts] = useState([]);
@@ -44,23 +45,30 @@ export default function MarketplaceScreen({ navigation }) {
 
   useEffect(() => {
     fetchProducts();
-  }, [activeCategory]);
+  }, [activeCategory, selectedFarmId]);
 
   const fetchProducts = async () => {
     setLoading(true);
     try {
       let query = supabase
         .from("products")
-        .select("*, farms!products_farm_id_fkey(name)");
+        .select("*, farms!products_farm_id_fkey(id, name)")
+        .eq("is_active", true);
 
       if (activeCategory !== "All") {
         query = query.eq("category", activeCategory);
       }
+
+      if (selectedFarmId) {
+        query = query.eq("farm_id", selectedFarmId);
+      }
+
       const { data, error } = await query;
       if (error) throw error;
       if (data) setProducts(data);
     } catch (error) {
       console.error("Error fetching products:", error);
+      setProducts([]);
     } finally {
       setLoading(false);
     }
@@ -78,6 +86,13 @@ export default function MarketplaceScreen({ navigation }) {
     setIsProductModalVisible(false);
   };
 
+  const clearFarmFilter = () => {
+    navigation.setParams({
+      farmId: undefined,
+      farmName: undefined,
+    });
+  };
+
   const displayProducts = products.filter((p) => {
     if (!searchQuery) return true;
     const lowerCaseQuery = searchQuery.toLowerCase();
@@ -90,6 +105,24 @@ export default function MarketplaceScreen({ navigation }) {
   return (
     <View style={styles.safe}>
       <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
+        {selectedFarmId && (
+          <View style={styles.filterBanner}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.filterBannerLabel}>Showing products from</Text>
+              <Text style={styles.filterBannerName}>
+                {selectedFarmName || "Selected Farm"}
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={styles.clearFilterBtn}
+              onPress={clearFarmFilter}
+            >
+              <Ionicons name="close" size={16} color={GREEN} />
+              <Text style={styles.clearFilterText}>Clear</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
         <View style={styles.categoryRow}>
           {CATEGORIES.map((cat) => (
             <TouchableOpacity
@@ -141,7 +174,6 @@ export default function MarketplaceScreen({ navigation }) {
                     {p.name}
                   </Text>
 
-                  {/* แสดงชื่อฟาร์มที่ดึงมาจาก Database */}
                   <View style={styles.farmRow}>
                     <Ionicons name="storefront" size={12} color={GREEN} />
                     <Text style={styles.farmText} numberOfLines={1}>
@@ -195,7 +227,9 @@ export default function MarketplaceScreen({ navigation }) {
                   color: GRAY,
                 }}
               >
-                ไม่พบสินค้าที่ค้นหา
+                {selectedFarmId
+                  ? `ไม่พบสินค้าของฟาร์ม ${selectedFarmName || ""}`
+                  : "ไม่พบสินค้าที่ค้นหา"}
               </Text>
             )}
           </View>
@@ -281,25 +315,30 @@ export default function MarketplaceScreen({ navigation }) {
         </Pressable>
       </Modal>
 
-
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Marketplace</Text>
+        <Text style={styles.headerTitle}>
+          {selectedFarmId && selectedFarmName
+            ? selectedFarmName
+            : "Marketplace"}
+        </Text>
         <View style={styles.headerIcons}>
           <TouchableOpacity
             style={styles.iconBtn}
-            onPress={() => navigation.navigate('Conversations')}
+            onPress={() => navigation.navigate("Conversations")}
           >
             <Ionicons name="chatbubble-ellipses" size={24} color="#374151" />
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.iconBtn}
-            onPress={() => navigation.navigate('Notifications')}
+            onPress={() => navigation.navigate("Notifications")}
           >
             <View>
               <Ionicons name="notifications" size={24} color="#374151" />
               {unreadCount > 0 && (
                 <View style={styles.badge}>
-                  <Text style={styles.badgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
+                  <Text style={styles.badgeText}>
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </Text>
                 </View>
               )}
             </View>
@@ -357,7 +396,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     zIndex: 10,
   },
-  headerTitle: { fontSize: 24, fontWeight: "800", color: "#1F2937" },
+  headerTitle: { fontSize: 24, fontWeight: "800", color: "#1F2937", flex: 1 },
   headerIcons: { flexDirection: "row", gap: 4 },
   iconBtn: { padding: 8 },
   badge: {
@@ -390,6 +429,44 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, fontSize: 14, color: "#1F2937", height: 24 },
 
   scroll: { flex: 1, marginTop: 155 },
+  filterBanner: {
+    marginHorizontal: 16,
+    marginTop: 12,
+    marginBottom: 4,
+    padding: 12,
+    borderRadius: 14,
+    backgroundColor: "#ECFDF3",
+    borderWidth: 1,
+    borderColor: "#CDEED8",
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  filterBannerLabel: {
+    fontSize: 12,
+    color: "#4B5563",
+    marginBottom: 2,
+  },
+  filterBannerName: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: GREEN,
+  },
+  clearFilterBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    backgroundColor: "#fff",
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "#D1FAE5",
+  },
+  clearFilterText: {
+    color: GREEN,
+    fontWeight: "700",
+    marginLeft: 4,
+    fontSize: 12,
+  },
   categoryRow: {
     flexDirection: "row",
     paddingHorizontal: 16,
@@ -525,5 +602,4 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   modalAddBtnText: { color: "#fff", fontSize: 17, fontWeight: "bold" },
-
 });
