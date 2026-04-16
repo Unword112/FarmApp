@@ -119,8 +119,8 @@ export default function SellerHomeScreen({ navigation }) {
           <View style={styles.headerLeft}>
             <Image source={{ uri: currentUser?.avatar_url || 'https://i.pravatar.cc/150?img=52' }} style={styles.avatar} />
             <View>
-              <Text style={styles.greeting}>Welcome back,</Text>
-              <Text style={styles.name}>Farmer {currentUser?.full_name || 'Seller'}!</Text>
+              <Text style={styles.greeting}>ยินดีต้อนรับกลับ,</Text>
+              <Text style={styles.name}>เกษตรกร {currentUser?.full_name || 'ผู้ขาย'}!</Text>
             </View>
           </View>
           <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -140,7 +140,7 @@ export default function SellerHomeScreen({ navigation }) {
 
         {/* Sales Summary */}
         <View style={styles.summaryCard}>
-          <Text style={styles.summaryTitle}>Weekly Revenue</Text>
+          <Text style={styles.summaryTitle}>รายได้รายสัปดาห์</Text>
           {loading ? <ActivityIndicator color={GREEN} /> : (
             <View style={styles.summaryRow}>
               <View>
@@ -176,7 +176,7 @@ export default function SellerHomeScreen({ navigation }) {
         {/* Weekly Revenue Chart */}
         <View style={styles.chartCard}>
           <View style={styles.chartHeader}>
-            <Text style={styles.chartTitle}>Weekly Revenue</Text>
+            <Text style={styles.chartTitle}>รายได้รายสัปดาห์</Text>
             <Text style={styles.chartSub}>7 วันที่ผ่านมา</Text>
           </View>
           <View style={styles.chart}>
@@ -197,7 +197,7 @@ export default function SellerHomeScreen({ navigation }) {
 
         {/* Pending Shipments */}
         <View style={styles.shipmentsHeader}>
-          <Text style={styles.shipmentsTitle}>Pending Shipments</Text>
+          <Text style={styles.shipmentsTitle}>รอจัดส่ง</Text>
           {pendingOrders.length > 0 && (
             <View style={styles.newBadge}>
               <Text style={styles.newBadgeText}>{pendingOrders.length} รายการ</Text>
