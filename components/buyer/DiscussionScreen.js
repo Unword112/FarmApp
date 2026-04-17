@@ -85,6 +85,41 @@ const PostItem = ({ post, navigation, handleToggleLike, scrollY }) => {
           </View>
         )}
 
+        {post.tag === 'Group Order' && post.productData && (
+          <View style={{
+            backgroundColor: '#F0FDF4',
+            borderRadius: 16,
+            padding: 12,
+            borderWidth: 1,
+            borderColor: '#DCFCE7',
+            marginVertical: 12,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12
+          }}>
+            <Image
+              source={{ uri: post.productData.image_url }}
+              style={{ width: 65, height: 65, borderRadius: 12 }}
+            />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontWeight: 'bold', color: '#166534', fontSize: 15 }}>{post.productData.name}</Text>
+              <Text style={{ fontSize: 13, color: '#15803D' }}>
+                ราคาหาร: <Text style={{fontWeight: 'bold'}}>{post.productData.price} ฿</Text> / {post.productData.price_unit}
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => {
+    navigation.navigate('GroupCheckout', { 
+      cartItems: [{ ...post.productData, selectedQuantity: 1 }]
+    });
+  }}
+              style={{ backgroundColor: '#1ECA5B', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20 }}
+            >
+              <Text style={{ color: '#fff', fontSize: 12, fontWeight: 'bold' }}>ร่วมหาร</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
         {/* Footer (Like/Comment/Order) */}
         <View style={styles.articleFooter}>
           <View style={styles.reactionGroup}>
@@ -192,7 +227,6 @@ const DiscussionScreen = ({ route, navigation }) => {
       }
     } catch (err) {
       console.error("Like error:", err);
-      // ถ้า error ให้ดึงข้อมูลใหม่เพื่อคืนค่าเดิม
       fetchPosts();
     }
   };
@@ -205,7 +239,8 @@ const DiscussionScreen = ({ route, navigation }) => {
         *,
         users (full_name, avatar_url),
         comments (id),
-        post_likes (user_id)
+        post_likes (user_id),
+        products (*)
       `)
       .order('created_at', { ascending: false });
 
@@ -227,11 +262,14 @@ const DiscussionScreen = ({ route, navigation }) => {
         timeAgo: parseTimeAgo(p.created_at),
         commentsCount: p.comments ? p.comments.length : 0,
         isLiked: p.post_likes?.some(like => like.user_id === currentUser?.id),
+        productData: p.products,
       }));
       setPosts(formattedData);
     }
     setLoading(false);
   };
+
+  const groupOrderPostsCount = posts.filter(p => p.tag === 'Group Order').length;
 
   const fetchLiveSessions = async () => {
     setLiveLoading(true);
@@ -334,9 +372,11 @@ const DiscussionScreen = ({ route, navigation }) => {
                 onPress={() => setSelectedTag('Group Order')}
               >
                 <Text style={[styles.frameLabel, selectedTag === 'Group Order' && styles.activeText]}>กลุ่มออเดอร์</Text>
-                <View style={styles.badgeCircle}>
-                  <Text style={styles.badgeText}>1</Text>
-                </View>
+                {groupOrderPostsCount > 0 && (
+                  <View style={styles.badgeCircle}>
+                    <Text style={styles.badgeText}>{groupOrderPostsCount}</Text>
+                  </View>
+                )}
               </TouchableOpacity>
 
               {/* Tips */}
