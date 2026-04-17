@@ -7,6 +7,7 @@ import {
   ScrollView,
   StyleSheet,
   ActivityIndicator,
+  Alert,
 } from "react-native";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from "@expo/vector-icons";
@@ -218,7 +219,7 @@ export default function CheckoutScreen({ route, navigation }) {
                   {address.phone || userData?.phone || "-"}
                 </Text>
 
-                <TouchableOpacity style={styles.changeBtn}>
+                <TouchableOpacity style={styles.changeBtn} onPress={() => Alert.alert('เร็วๆ นี้', 'ฟีเจอร์เปลี่ยนที่อยู่กำลังพัฒนา')}>
                   <Text style={styles.changeBtnText}>เปลี่ยนที่อยู่</Text>
                 </TouchableOpacity>
               </View>

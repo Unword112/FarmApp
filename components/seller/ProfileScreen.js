@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, Image, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, Image, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import SellerBottomNav from '../shared/SellerBottomNav';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -102,7 +102,7 @@ export default function SellerProfileScreen({ navigation, route }) {
         {/* Header */}
         <View style={styles.header}>
           <Text style={styles.headerTitle}>โปรไฟล์ของฉัน</Text>
-          <TouchableOpacity><Text style={styles.helpText}>ช่วยเหลือ</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => Alert.alert('ช่วยเหลือ', 'หากพบปัญหาการใช้งาน\nติดต่อได้ที่ support@farmapp.com\nหรือโทร 02-xxx-xxxx')}><Text style={styles.helpText}>ช่วยเหลือ</Text></TouchableOpacity>
         </View>
 
         {/* Toggle */}
@@ -125,7 +125,7 @@ export default function SellerProfileScreen({ navigation, route }) {
           <View style={styles.verifiedBadge}>
             <Text style={styles.verifiedText}>เกษตรกรที่ยืนยันแล้ว ✓</Text>
           </View>
-          <TouchableOpacity style={styles.editBtn}>
+          <TouchableOpacity style={styles.editBtn} onPress={() => Alert.alert('เร็วๆ นี้', 'ฟีเจอร์แก้ไขโปรไฟล์กำลังพัฒนา')}>
             <EvilIcons name="pencil" size={24} color="white" />
             <Text style={styles.editBtnText}>แก้ไขโปรไฟล์</Text>
           </TouchableOpacity>
@@ -154,7 +154,7 @@ export default function SellerProfileScreen({ navigation, route }) {
           </View>
           <Text style={styles.label}>วิธีชำระเงิน</Text>
           <Text style={styles.value}>{sellerProfile?.preferred_payment || '-'}</Text>
-          <TouchableOpacity style={styles.outlineBtn}>
+          <TouchableOpacity style={styles.outlineBtn} onPress={() => Alert.alert('เร็วๆ นี้', 'ฟีเจอร์จัดการการชำระเงินกำลังพัฒนา')}>
             <Text style={styles.outlineBtnText}>จัดการการชำระเงิน</Text>
           </TouchableOpacity>
         </SectionCard>
