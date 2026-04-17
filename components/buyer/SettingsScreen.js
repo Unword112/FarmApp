@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Fontisto from '@expo/vector-icons/Fontisto';
 import Entypo from '@expo/vector-icons/Entypo';
@@ -15,11 +15,18 @@ const RED = '#E53935';
 export default function BuyerSettingsScreen({ navigation }) {
   const [language, setLanguage] = useState('ภาษาไทย');
 
+  const handleDeleteAccount = () => {
+    Alert.alert('ลบบัญชีผู้ใช้', 'คุณแน่ใจหรือไม่ว่าต้องการลบบัญชี? การดำเนินการนี้ไม่สามารถย้อนกลับได้', [
+      { text: 'ยกเลิก', style: 'cancel' },
+      { text: 'ลบบัญชี', style: 'destructive', onPress: () => navigation.navigate('Login') },
+    ]);
+  };
+
   const menuItems = [
-    { label: 'เกี่ยวกับแอป', key: 'About' },
-    { label: 'ส่งความคิดเห็น', key: 'Feedback' },
-    { label: 'นโยบายความเป็นส่วนตัว', key: 'Privacy' },
-    { label: 'ลบบัญชีผู้ใช้', key: 'Delete', danger: true },
+    { label: 'เกี่ยวกับแอป', key: 'About', onPress: () => Alert.alert('เกี่ยวกับแอป', 'FarmApp เวอร์ชัน 1.0.0\nแพลตฟอร์มเชื่อมต่อเกษตรกรและผู้บริโภค\nพัฒนาโดยทีม CPE') },
+    { label: 'ส่งความคิดเห็น', key: 'Feedback', onPress: () => Alert.alert('ส่งความคิดเห็น', 'ขอบคุณที่ช่วยพัฒนาแอป\nส่งความคิดเห็นได้ที่\nfeedback@farmapp.com') },
+    { label: 'นโยบายความเป็นส่วนตัว', key: 'Privacy', onPress: () => Alert.alert('นโยบายความเป็นส่วนตัว', 'เราให้ความสำคัญกับข้อมูลส่วนตัวของคุณ ข้อมูลจะถูกเก็บรักษาอย่างปลอดภัยและไม่เปิดเผยต่อบุคคลที่สาม') },
+    { label: 'ลบบัญชีผู้ใช้', key: 'Delete', danger: true, onPress: handleDeleteAccount },
   ];
 
   return (
@@ -55,7 +62,7 @@ export default function BuyerSettingsScreen({ navigation }) {
         </View>
 
         {/* Change Address */}
-        <TouchableOpacity style={styles.card}>
+        <TouchableOpacity style={styles.card} onPress={() => Alert.alert('เร็วๆ นี้', 'ฟีเจอร์จัดการที่อยู่กำลังพัฒนา')}>
           <View style={styles.cardRowFull}>
             <View style={styles.iconBox}><Entypo name="address" size={24} color="#17cf26" /></View>
             <View style={styles.cardInfo}>
@@ -67,7 +74,7 @@ export default function BuyerSettingsScreen({ navigation }) {
         </TouchableOpacity>
 
         {/* Payment Info */}
-        <TouchableOpacity style={styles.card}>
+        <TouchableOpacity style={styles.card} onPress={() => Alert.alert('เร็วๆ นี้', 'ฟีเจอร์ข้อมูลการชำระเงินกำลังพัฒนา')}>
           <View style={styles.cardRowFull}>
             <View style={styles.iconBox}><FontAwesome name="bank" size={24} color="#17cf26" /></View>
             <View style={styles.cardInfo}>
@@ -81,7 +88,7 @@ export default function BuyerSettingsScreen({ navigation }) {
         {/* Menu items */}
         <View style={styles.menuCard}>
           {menuItems.map((item, i) => (
-            <TouchableOpacity key={item.key}>
+            <TouchableOpacity key={item.key} onPress={item.onPress}>
               <View style={[styles.menuItem, i < menuItems.length - 1 && styles.menuDivider]}>
                 <Text style={[styles.menuText, item.danger && { color: RED }]}>{item.label}</Text>
                 <Text style={styles.chevron}>›</Text>
@@ -93,7 +100,7 @@ export default function BuyerSettingsScreen({ navigation }) {
       </ScrollView>
 
       <View style={styles.footer}>
-        <TouchableOpacity style={styles.saveBtn}>
+        <TouchableOpacity style={styles.saveBtn} onPress={() => Alert.alert('บันทึกเรียบร้อย', 'การตั้งค่าของคุณได้รับการบันทึกแล้ว')}>
           <MaterialIcons name="save" size={24} color="#fff" />
           <Text style={styles.saveBtnText}>บันทึกการเปลี่ยนแปลง</Text>
         </TouchableOpacity>
