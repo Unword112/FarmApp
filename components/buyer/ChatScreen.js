@@ -1,10 +1,13 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   View, Text, Image, TouchableOpacity, ScrollView,
   TextInput, StyleSheet, KeyboardAvoidingView, Platform, Alert, ActivityIndicator
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import * as FileSystem from 'expo-file-system/legacy';
+import { decode } from 'base64-arraybuffer';
 import { supabase } from '../../lib/supabase';
 import { useUser } from '../../context/UserContext';
 
@@ -26,11 +29,16 @@ export default function ChatScreen({ route, navigation }) {
   const [loading, setLoading] = useState(true);
   const welcomeText = `สวัสดีค่ะ สนใจรับ ${product.name} สอบถามเพิ่มเติมได้เลยนะคะ`;
   const [sending, setSending] = useState(false);
-  const [conversationId, setConversationId] = useState(null);
-  const [sellerInfo, setSellerInfo] = useState(null);
+  const [conversationId, setConversationId] = useState(route?.params?.conversationId || null);
+  const [sellerInfo, setSellerInfo] = useState(route?.params?.sellerInfo || null);
   const scrollRef = useRef(null);
 
   useEffect(() => {
+    // If conversationId passed directly (from inbox), skip initConversation
+    if (route?.params?.conversationId) {
+      setLoading(false);
+      return;
+    }
     if (currentUser?.id && product?.farm_id) {
       initConversation();
     } else {
@@ -43,14 +51,22 @@ export default function ChatScreen({ route, navigation }) {
     fetchMessages();
 
     const channel = supabase
-      .channel(`messages:${conversationId}`)
+      .channel(`messages:${conversationId}:${Date.now()}`)
       .on('postgres_changes', {
         event: 'INSERT',
         schema: 'public',
         table: 'messages',
         filter: `conversation_id=eq.${conversationId}`,
       }, (payload) => {
-        setMessages((prev) => [...prev, payload.new]);
+        setMessages((prev) => {
+          // ลบ temp message ของตัวเองที่ content ตรงกัน แล้วใส่ของจริงแทน
+          const filtered = prev.filter(
+            (m) => !(m.id?.startsWith('temp_') && m.sender_id === payload.new.sender_id && m.content === payload.new.content)
+          );
+          // ถ้ามีอยู่แล้ว (จาก fetchMessages) ไม่เพิ่มซ้ำ
+          if (filtered.some((m) => m.id === payload.new.id)) return filtered;
+          return [...filtered, payload.new];
+        });
         setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
       })
       .subscribe();
@@ -78,46 +94,33 @@ export default function ChatScreen({ route, navigation }) {
 
       setSellerInfo({
         id: farm.seller_id,
-        name: seller?.full_name || farm.name || 'เจ้าของฟาร์ม',
-        avatar: seller?.avatar_url || null,
+        farmName: farm.name || 'ฟาร์ม',
+        full_name: seller?.full_name || farm.name || 'เจ้าของฟาร์ม',
+        avatar_url: seller?.avatar_url || null,
       });
 
-      // หา conversation เดิม
-      const { data: existing } = await supabase
+      // หา/สร้าง conversation ด้วย upsert เพื่อป้องกัน duplicate key error
+      const { data: conv, error: convErr } = await supabase
         .from('conversations')
+        .upsert(
+          { buyer_id: currentUser.id, seller_id: farm.seller_id, product_id: product.id },
+          { onConflict: 'buyer_id,seller_id,product_id' },
+        )
         .select('id')
-        .eq('buyer_id', currentUser.id)
-        .eq('seller_id', farm.seller_id)
-        .eq('product_id', product.id)
-        .maybeSingle();
+        .single();
 
-      if (existing) {
-        setConversationId(existing.id);
-      } else {
-        // สร้าง conversation ใหม่
-        const { data: created, error: convErr } = await supabase
-          .from('conversations')
-          .insert({
-            buyer_id: currentUser.id,
-            seller_id: farm.seller_id,
-            product_id: product.id,
-          })
-          .select('id')
-          .single();
+      if (convErr) throw new Error(`สร้างแชทไม่สำเร็จ: ${convErr.message}`);
 
-        if (convErr) throw new Error(`สร้างแชทไม่สำเร็จ: ${convErr.message}`);
-
-        if (created?.id) {
-          // แสดง welcome message ทันที (local)
-          setMessages([{
-            id: 'welcome',
-            sender_id: farm.seller_id,
-            content: welcomeText,
-            media_url: null,
-            created_at: new Date().toISOString(),
-          }]);
-          setConversationId(created.id);
-        }
+      if (conv?.id) {
+        // แสดง welcome message ทันที (local) เฉพาะถ้าเพิ่งสร้างใหม่
+        setMessages([{
+          id: 'welcome',
+          sender_id: farm.seller_id,
+          content: welcomeText,
+          media_url: null,
+          created_at: new Date().toISOString(),
+        }]);
+        setConversationId(conv.id);
       }
     } catch (err) {
       console.error('Error init conversation:', err);
@@ -130,7 +133,7 @@ export default function ChatScreen({ route, navigation }) {
   const fetchMessages = async () => {
     const { data, error } = await supabase
       .from('messages')
-      .select('id, sender_id, content, created_at')
+      .select('id, sender_id, content, media_url, created_at')
       .eq('conversation_id', conversationId)
       .order('created_at', { ascending: true });
 
@@ -144,52 +147,60 @@ export default function ChatScreen({ route, navigation }) {
   };
 
   const pickImage = async () => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert('ขออภัย', 'เราต้องการสิทธิ์การเข้าถึงรูปภาพเพื่อส่งรูปในแชท');
-      return;
-    }
-
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaType.Images,
-      allowsEditing: true,
-      aspect: [4, 3],
-      quality: 0.7,
-    });
-
-    if (!result.canceled && conversationId) {
-      setSending(true);
-      try {
-        const uri = result.assets[0].uri;
-        const ext = uri.split('.').pop();
-        const fileName = `chat_${Date.now()}.${ext}`;
-
-        const response = await fetch(uri);
-        const blob = await response.blob();
-        const arrayBuffer = await blob.arrayBuffer();
-
-        const { error: uploadError } = await supabase.storage
-          .from('post-media')
-          .upload(`chat/${fileName}`, arrayBuffer, { contentType: `image/${ext}` });
-
-        if (uploadError) throw uploadError;
-
-        const { data: urlData } = supabase.storage
-          .from('post-media')
-          .getPublicUrl(`chat/${fileName}`);
-
-        await supabase.from('messages').insert({
-          conversation_id: conversationId,
-          sender_id: currentUser.id,
-          content: '',
-          media_url: urlData.publicUrl,
-        });
-      } catch (err) {
-        console.error('Error sending image:', err);
-        Alert.alert('เกิดข้อผิดพลาด', 'ส่งรูปไม่สำเร็จ');
-      } finally {
-        setSending(false);
+    try {
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('ขออภัย', 'เราต้องการสิทธิ์การเข้าถึงรูปภาพเพื่อส่งรูปในแชท');
+        return;
       }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: 'images',
+        allowsEditing: false,
+        quality: 0.7,
+      });
+
+      if (result.canceled) return;
+
+      if (!conversationId) {
+        Alert.alert('เกิดข้อผิดพลาด', 'ยังไม่ได้เปิดแชท กรุณาลองใหม่');
+        return;
+      }
+
+      setSending(true);
+      const uri = result.assets[0].uri;
+      const ext = (uri.split('.').pop() || 'jpg').toLowerCase();
+      const mimeType = ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
+      const fileName = `chat_${Date.now()}.${ext}`;
+
+      const base64 = await FileSystem.readAsStringAsync(uri, {
+        encoding: 'base64',
+      });
+
+      const { error: uploadError } = await supabase.storage
+        .from('post-media')
+        .upload(`chat/${fileName}`, decode(base64), { contentType: mimeType, upsert: false });
+
+      if (uploadError) throw uploadError;
+
+      const { data: urlData } = supabase.storage
+        .from('post-media')
+        .getPublicUrl(`chat/${fileName}`);
+
+      const { error: insertError } = await supabase.from('messages').insert({
+        conversation_id: conversationId,
+        sender_id: currentUser.id,
+        content: '',
+        media_url: urlData.publicUrl,
+      });
+
+      if (insertError) throw insertError;
+
+    } catch (err) {
+      console.error('Error sending image:', err);
+      Alert.alert('เกิดข้อผิดพลาด', `ส่งรูปไม่สำเร็จ: ${err.message || err}`);
+    } finally {
+      setSending(false);
     }
   };
 
@@ -197,8 +208,19 @@ export default function ChatScreen({ route, navigation }) {
     const text = msg.trim();
     if (!text || !conversationId || sending) return;
 
-    setSending(true);
+    // optimistic UI — แสดงทันทีไม่รอ server
+    const tempId = `temp_${Date.now()}`;
+    const tempMsg = {
+      id: tempId,
+      sender_id: currentUser.id,
+      content: text,
+      media_url: null,
+      created_at: new Date().toISOString(),
+    };
+    setMessages((prev) => [...prev, tempMsg]);
+    setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
     setMsg('');
+
     try {
       const { error } = await supabase
         .from('messages')
@@ -209,13 +231,12 @@ export default function ChatScreen({ route, navigation }) {
         });
 
       if (error) throw error;
-      // Realtime จัดการ UI แล้ว ไม่ต้องเพิ่มซ้ำ
+      // Realtime จะส่งข้อความจริงมา แล้วลบ temp ออก
     } catch (err) {
       console.error('Error sending:', err);
-      Alert.alert('ส่งไม่สำเร็จ', err.message);
+      setMessages((prev) => prev.filter((m) => m.id !== tempId));
       setMsg(text);
-    } finally {
-      setSending(false);
+      Alert.alert('ส่งไม่สำเร็จ', err.message);
     }
   };
 
@@ -231,15 +252,20 @@ export default function ChatScreen({ route, navigation }) {
   }
 
   return (
-    <KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <SafeAreaView style={styles.safe}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
+      >
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.navigate('Marketplace')}>
+        <TouchableOpacity onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color="#1A1A1A" />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
           <Text style={styles.headerName}>
-            {sellerInfo?.name || 'เจ้าของฟาร์ม'}
+            {sellerInfo?.farmName || sellerInfo?.full_name || 'เจ้าของฟาร์ม'}
           </Text>
           <Text style={styles.headerStatus}>ผู้ขาย</Text>
         </View>
@@ -305,6 +331,7 @@ export default function ChatScreen({ route, navigation }) {
         <TextInput
           style={styles.textInput}
           placeholder="พิมพ์ข้อความที่นี่..."
+          placeholderTextColor="#9CA3AF"
           value={msg}
           onChangeText={setMsg}
           onSubmitEditing={handleSend}
@@ -322,12 +349,13 @@ export default function ChatScreen({ route, navigation }) {
         </TouchableOpacity>
       </View>
     </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#fff' },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 50, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
   headerCenter: { flex: 1, alignItems: 'center' },
   headerName: { fontSize: 16, fontWeight: '700' },
   headerStatus: { fontSize: 12, color: GREEN },
@@ -351,7 +379,7 @@ const styles = StyleSheet.create({
   timeRow: { flexDirection: 'row', marginBottom: 10 },
   sentTimeRow: { flexDirection: 'row-reverse', paddingRight: 4 },
   timeText: { fontSize: 11, color: GRAY },
-  inputArea: { flexDirection: 'row', alignItems: 'center', padding: 12, paddingBottom: 30, borderTopWidth: 1, borderTopColor: '#F3F4F6' },
+  inputArea: { flexDirection: 'row', alignItems: 'center', padding: 12, paddingBottom: Platform.OS === 'ios' ? 8 : 12, borderTopWidth: 1, borderTopColor: '#F3F4F6', backgroundColor: '#fff' },
   attachBtn: { marginRight: 10 },
   textInput: { flex: 1, backgroundColor: '#F9FAFB', borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10 },
   sendBtn: { backgroundColor: GREEN, width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginLeft: 10 },

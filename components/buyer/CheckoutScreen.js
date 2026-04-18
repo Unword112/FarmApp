@@ -7,7 +7,9 @@ import {
   ScrollView,
   StyleSheet,
   ActivityIndicator,
+  Alert,
 } from "react-native";
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "../../lib/supabase";
 
@@ -21,7 +23,7 @@ const BG = "#F9FAFB";
 export default function CheckoutScreen({ route, navigation }) {
   const { cartItems } = route.params || { cartItems: [] };
 
-  const { currentUser } = useUser();
+  const { currentUser, setCart } = useUser();
 
   const [payment, setPayment] = useState("promptpay");
   // เพิ่ม State สำหรับจัดการรูปแบบการจัดส่ง (ค่าเริ่มต้นคือ จัดส่งมาตรฐาน)
@@ -68,6 +70,12 @@ export default function CheckoutScreen({ route, navigation }) {
     }
   };
 
+  const removeItem = (index) => {
+    const updated = items.filter((_, i) => i !== index);
+    setItems(updated);
+    setCart(updated);
+  };
+
   const calculateSubtotal = () => {
     return items.reduce((sum, item) => {
       const qty = item.selectedQuantity || 1;
@@ -75,12 +83,18 @@ export default function CheckoutScreen({ route, navigation }) {
     }, 0);
   };
 
+  const SHIPPING_RULES = {
+    standard: { base: 45, freeThreshold: 500 },
+    preorder: { base: 30, freeThreshold: 300 },
+  };
+
   const subtotal = calculateSubtotal();
-  const shippingFee = 0; 
+  const rule = SHIPPING_RULES[shippingMethod] || SHIPPING_RULES.standard;
+  const shippingFee = subtotal >= rule.freeThreshold ? 0 : rule.base;
   const total = subtotal + shippingFee;
 
   return (
-    <View style={styles.safe}>
+    <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.navigate("Marketplace")}>
           <Ionicons name="arrow-back" size={24} color="#1A1A1A" />
@@ -115,10 +129,18 @@ export default function CheckoutScreen({ route, navigation }) {
                   </Text>
                   <Text style={styles.itemPrice}>{item.price} ฿</Text>
                 </View>
-                <View style={styles.qtyBox}>
-                  <Text style={styles.qtyText}>
-                    จำนวน: {item.selectedQuantity || 1}
-                  </Text>
+                <View style={styles.itemRight}>
+                  <TouchableOpacity
+                    style={styles.removeBtn}
+                    onPress={() => removeItem(index)}
+                  >
+                    <Ionicons name="trash-outline" size={16} color="#EF4444" />
+                  </TouchableOpacity>
+                  <View style={styles.qtyBox}>
+                    <Text style={styles.qtyText}>
+                      x{item.selectedQuantity || 1}
+                    </Text>
+                  </View>
                 </View>
               </View>
             ))
@@ -197,7 +219,7 @@ export default function CheckoutScreen({ route, navigation }) {
                   {address.phone || userData?.phone || "-"}
                 </Text>
 
-                <TouchableOpacity style={styles.changeBtn}>
+                <TouchableOpacity style={styles.changeBtn} onPress={() => Alert.alert('เร็วๆ นี้', 'ฟีเจอร์เปลี่ยนที่อยู่กำลังพัฒนา')}>
                   <Text style={styles.changeBtnText}>เปลี่ยนที่อยู่</Text>
                 </TouchableOpacity>
               </View>
@@ -348,7 +370,9 @@ export default function CheckoutScreen({ route, navigation }) {
           </View>
           <View style={styles.summaryRow}>
             <Text style={styles.summaryLabel}>ค่าจัดส่ง</Text>
-            <Text style={[styles.summaryValue, { color: GREEN }]}>ฟรี</Text>
+            <Text style={[styles.summaryValue, { color: shippingFee === 0 ? GREEN : '#1A1A1A' }]}>
+              {shippingFee === 0 ? 'ฟรี' : `${shippingFee.toFixed(2)} ฿`}
+            </Text>
           </View>
           <View
             style={[
@@ -381,8 +405,10 @@ export default function CheckoutScreen({ route, navigation }) {
               navigation.navigate("ReviewOrder", {
                 cartItems: items,
                 address: address,
+                subtotal: subtotal,
+                shippingFee: shippingFee,
                 total: total,
-                shippingMethod: shippingMethod, // <--- แนบรูปแบบการจัดส่งไปที่นี่
+                shippingMethod: shippingMethod,
                 paymentMethod: payment,
               });
             }
@@ -393,7 +419,7 @@ export default function CheckoutScreen({ route, navigation }) {
           <Ionicons name="lock-closed" size={18} color="#fff" />
         </TouchableOpacity>
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -404,7 +430,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 16,
-    paddingTop: 50,
     paddingBottom: 15,
     backgroundColor: "#fff",
     borderBottomWidth: 1,
@@ -443,6 +468,12 @@ const styles = StyleSheet.create({
   itemName: { fontSize: 15, fontWeight: "700", color: "#1A1A1A" },
   itemSubtitle: { fontSize: 12, color: GRAY, marginTop: 2 },
   itemPrice: { fontSize: 15, fontWeight: "700", color: GREEN, marginTop: 4 },
+  itemRight: { alignItems: 'center', gap: 6 },
+  removeBtn: {
+    width: 30, height: 30, borderRadius: 15,
+    backgroundColor: '#FEF2F2',
+    alignItems: 'center', justifyContent: 'center',
+  },
   qtyBox: {
     backgroundColor: "#F3F4F6",
     paddingHorizontal: 10,

@@ -1,250 +1,288 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View, Text, TouchableOpacity, TextInput,
-  StyleSheet, ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator
+  StyleSheet, FlatList, Alert, KeyboardAvoidingView, Platform, AppState, PermissionsAndroid,
 } from 'react-native';
-import * as Clipboard from 'expo-clipboard';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import {
+  createAgoraRtcEngine,
+  ChannelProfileType,
+  ClientRoleType,
+  RtcSurfaceView,
+} from 'react-native-agora';
+import { AGORA_APP_ID, AGORA_TOKEN } from '../../lib/agora';
 import { supabase } from '../../lib/supabase';
-import { useVideoPlayer, VideoView } from 'expo-video';
-
-const GREEN = '#4CAF50';
+import { useUser } from '../../context/UserContext';
 
 export default function LiveStreamingScreen({ route, navigation }) {
-    const { liveSession, streamKey } = route.params;
-    const [messages, setMessages] = useState([]);
-    const scrollViewRef = useRef();
+  const { session, hostUid, initMicOn = true, initCameraOn = true, initFront = true } = route.params;
+  const { currentUser } = useUser();
 
-    // 1. ตัวเล่นวิดีโอสำหรับ Monitor ภาพตัวเอง
-    const player = useVideoPlayer(liveSession.image_url, (player) => {
-        player.loop = true;
-        player.play();
+  const engine = useRef(null);
+  const isEnded = useRef(false);
+  const sessionIdRef = useRef(session.id);
+  const [joined, setJoined] = useState(false);
+  const [isMuted, setIsMuted] = useState(!initMicOn);
+  const [isCameraOff, setIsCameraOff] = useState(!initCameraOn);
+  const [isFront, setIsFront] = useState(initFront);
+  const [messages, setMessages] = useState([]);
+  const [msgInput, setMsgInput] = useState('');
+  const [viewerCount, setViewerCount] = useState(0);
+  const flatListRef = useRef(null);
+
+  // ── ฟังก์ชันจบ live (ป้องกันรันซ้ำ) ──────────────────────
+  const endLiveSilently = useCallback(() => {
+    if (isEnded.current) return;
+    isEnded.current = true;
+    // Agora — แยก try/catch ไม่ให้ block DB update
+    try { engine.current?.leaveChannel(); } catch (_) {}
+    try { engine.current?.release(); } catch (_) {}
+    // ใช้ .then() แทน await เพื่อให้ทำงานได้แม้ cleanup ไม่รอ
+    supabase
+      .from('live_sessions')
+      .update({ status: 'ended' })
+      .eq('id', sessionIdRef.current)
+      .then(() => {})
+      .catch(() => {});
+  }, []);
+
+  // ── Agora setup ──────────────────────────────────────────
+  useEffect(() => {
+    initAgora();
+    fetchChat();
+    subscribeChat();
+    const cleanupViewerCount = subscribeViewerCount();
+
+    const chatInterval = setInterval(fetchChat, 3000);
+
+    const appStateSub = AppState.addEventListener('change', (state) => {
+      if (state === 'background' || state === 'inactive') {
+        endLiveSilently();
+      }
     });
 
-    useEffect(() => {
-        // ดึงคอมเมนต์เริ่มต้น
-        fetchInitialComments();
-
-        // 2. สมัครรับข้อมูลใหม่ (Realtime) เฉพาะของไลฟ์ตัวเอง
-        const channel = supabase
-            .channel(`chat:${liveSession.id}`)
-            .on('postgres_changes', {
-                event: 'INSERT',
-                schema: 'public',
-                table: 'comments',
-                filter: `live_id=eq.${liveSession.id}`,
-            }, (payload) => {
-                setMessages((prev) => [...prev, payload.new]);
-            })
-            .subscribe();
-
-        return () => supabase.removeChannel(channel);
-    }, [liveSession.id]);
-
-    const fetchInitialComments = async () => {
-        const { data } = await supabase
-            .from('comments')
-            .select('*')
-            .eq('live_id', liveSession.id)
-            .order('created_at', { ascending: true });
-        if (data) setMessages(data);
+    return () => {
+      clearInterval(chatInterval);
+      endLiveSilently();
+      appStateSub.remove();
+      cleanupViewerCount?.();
     };
+  }, []);
 
-    const copyToClipboard = async (text, label) => {
-        await Clipboard.setStringAsync(text);
-        Alert.alert("คัดลอกแล้ว", `${label} ถูกคัดลอกลงคลิปบอร์ดแล้ว`);
-    };
+  const initAgora = async () => {
+    // ขอ permission ก่อนเปิดกล้อง/ไมค์
+    await PermissionsAndroid.requestMultiple([
+      PermissionsAndroid.PERMISSIONS.CAMERA,
+      PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+    ]);
 
-    const handleEndLive = async () => {
-        Alert.alert("จบการไลฟ์", "คุณต้องการปิดการถ่ายทอดสดใช่หรือไม่?", [
-            { text: "ยกเลิก", style: "cancel" },
-            {
-                text: "ยืนยัน",
-                style: "destructive",
-                onPress: async () => {
-                    const { error } = await supabase
-                        .from('live_sessions')
-                        .update({ is_live: false })
-                        .eq('id', liveSession.id);
+    engine.current = createAgoraRtcEngine();
+    engine.current.initialize({ appId: AGORA_APP_ID });
+    engine.current.setChannelProfile(ChannelProfileType.ChannelProfileLiveBroadcasting);
+    engine.current.setClientRole(ClientRoleType.ClientRoleBroadcaster);
+    engine.current.enableVideo();
+    engine.current.enableAudio();
+    engine.current.startPreview();
 
-                    if (!error) navigation.navigate('SellerHome');
-                }
-            }
-        ]);
-    };
+    engine.current.joinChannel(AGORA_TOKEN, session.channel_name, hostUid, {
+      publishCameraTrack: initCameraOn,
+      publishMicrophoneTrack: initMicOn,
+    });
+    // ใช้ค่าที่ตั้งไว้จาก setup screen
+    if (!initMicOn) engine.current.muteLocalAudioStream(true);
+    if (!initCameraOn) engine.current.muteLocalVideoStream(true);
+    if (!initFront) engine.current.switchCamera();
+    setJoined(true);
+  };
 
-    return (
-        <SafeAreaView style={styles.safe}>
-            {/* Header */}
-            <View style={styles.header}>
-                <Text style={styles.headerTitle}>Seller Control Room</Text>
-                <TouchableOpacity onPress={handleEndLive}>
-                    <Ionicons name="close" size={28} color="#333" />
-                </TouchableOpacity>
+  // ── Supabase chat ──────────────────────────────────────
+  const fetchChat = async () => {
+    const { data } = await supabase
+      .from('live_chat')
+      .select('*')
+      .eq('session_id', session.id)
+      .order('created_at', { ascending: true })
+      .limit(100);
+    if (data) setMessages(data);
+  };
+
+  const subscribeChat = () => {
+    const channel = supabase
+      .channel(`live_chat_host_${session.id}:${Date.now()}`)
+      .on('postgres_changes', {
+        event: 'INSERT', schema: 'public', table: 'live_chat',
+        filter: `session_id=eq.${session.id}`,
+      }, (payload) => {
+        setMessages((prev) => [...prev, payload.new]);
+      })
+      .subscribe();
+    return () => supabase.removeChannel(channel);
+  };
+
+  const subscribeViewerCount = () => {
+    // fetch ทันที
+    fetchViewerCount();
+    // poll ทุก 5 วินาที
+    const interval = setInterval(fetchViewerCount, 5000);
+    return () => clearInterval(interval);
+  };
+
+  const fetchViewerCount = async () => {
+    const { data } = await supabase
+      .from('live_sessions')
+      .select('viewer_count')
+      .eq('id', sessionIdRef.current)
+      .single();
+    if (data) setViewerCount(data.viewer_count || 0);
+  };
+
+  const sendMessage = async () => {
+    if (!msgInput.trim()) return;
+    await supabase.from('live_chat').insert({
+      session_id: session.id,
+      user_id: currentUser?.id,
+      user_name: currentUser?.full_name || 'Host',
+      message: msgInput.trim(),
+    });
+    setMsgInput('');
+  };
+
+  // ── Controls ───────────────────────────────────────────
+  const toggleMic = () => {
+    engine.current?.muteLocalAudioStream(!isMuted);
+    setIsMuted(!isMuted);
+  };
+
+  const toggleCamera = () => {
+    engine.current?.muteLocalVideoStream(!isCameraOff);
+    setIsCameraOff(!isCameraOff);
+  };
+
+  const flipCamera = () => {
+    engine.current?.switchCamera();
+    setIsFront(!isFront);
+  };
+
+  const handleEndLive = () => {
+    Alert.alert('จบ Live', 'ต้องการหยุดออกอากาศใช่ไหม?', [
+      { text: 'ยกเลิก', style: 'cancel' },
+      {
+        text: 'จบ Live', style: 'destructive',
+        onPress: () => {
+          endLiveSilently();
+          navigation.navigate('SellerHome');
+        },
+      },
+    ]);
+  };
+
+  return (
+    <View style={styles.safe}>
+      {/* กล้อง host */}
+      {joined && (
+        <RtcSurfaceView
+          style={StyleSheet.absoluteFill}
+          canvas={{ uid: 0 }}
+        />
+      )}
+
+      {/* Top bar */}
+      <SafeAreaView style={styles.overlay} edges={['top']}>
+        <View style={styles.topBar}>
+          <View style={styles.liveBadge}>
+            <View style={styles.liveDot} />
+            <Text style={styles.liveText}>LIVE</Text>
+          </View>
+          <View style={styles.viewerBadge}>
+            <Ionicons name="eye" size={14} color="#fff" />
+            <Text style={styles.viewerText}>{viewerCount}</Text>
+          </View>
+          <TouchableOpacity style={styles.endBtn} onPress={handleEndLive}>
+            <Text style={styles.endBtnText}>จบ</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Title */}
+        <Text style={styles.sessionTitle} numberOfLines={1}>{session.title}</Text>
+      </SafeAreaView>
+
+      {/* Chat + controls bottom */}
+      <KeyboardAvoidingView
+        style={styles.bottomArea}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        {/* Chat list */}
+        <FlatList
+          ref={flatListRef}
+          data={messages}
+          keyExtractor={(item) => item.id}
+          style={styles.chatList}
+          onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
+          renderItem={({ item }) => (
+            <View style={styles.chatBubble}>
+              <Text style={styles.chatUser}>{item.user_name}: </Text>
+              <Text style={styles.chatMsg}>{item.message}</Text>
             </View>
+          )}
+        />
 
-            <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-                
-                {/* 3. Monitor Section (ดูภาพตัวเอง) */}
-                <View style={styles.monitorSection}>
-                    <VideoView
-                        style={styles.monitorVideo}
-                        player={player}
-                        contentFit="cover"
-                        nativeControls={false}
-                    />
-                    <View style={styles.monitorBadge}>
-                        <View style={styles.dot} />
-                        <Text style={styles.monitorText}>LIVE MONITOR (FROM SERVER)</Text>
-                    </View>
-                </View>
+        {/* Camera controls */}
+        <View style={styles.controlsRow}>
+          <TouchableOpacity style={styles.controlBtn} onPress={toggleMic}>
+            <Ionicons name={isMuted ? 'mic-off' : 'mic'} size={22} color="#fff" />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.controlBtn} onPress={toggleCamera}>
+            <Ionicons name={isCameraOff ? 'videocam-off' : 'videocam'} size={22} color="#fff" />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.controlBtn} onPress={flipCamera}>
+            <Ionicons name="camera-reverse" size={22} color="#fff" />
+          </TouchableOpacity>
+        </View>
 
-                {/* Status Card */}
-                <View style={styles.statusCard}>
-                    <Text style={styles.sessionTitle}>{liveSession?.title}</Text>
-                    <Text style={styles.hintText}>
-                        *ภาพอาจดีเลย์ 5-10 วินาทีตามระบบ Streaming
-                    </Text>
-                </View>
-
-                {/* 4. Real-time Chat Dashboard (แสดงคอมเมนต์) */}
-                <View style={styles.liveDashboard}>
-                    <Text style={styles.chatTitle}>💬 Real-time Chat</Text>
-                    <ScrollView
-                        ref={scrollViewRef}
-                        onContentSizeChange={() => scrollViewRef.current.scrollToEnd({ animated: true })}
-                        style={styles.chatArea}
-                        nestedScrollEnabled={true}
-                    >
-                        {messages.length === 0 ? (
-                            <Text style={styles.emptyChat}>ยังไม่มีข้อความจากลูกค้า...</Text>
-                        ) : (
-                            messages.map((m, i) => (
-                                <View key={i} style={styles.msgItem}>
-                                    <Text style={styles.msgUser}>{m.user_name}: </Text>
-                                    <Text style={styles.msgText}>{m.text}</Text>
-                                </View>
-                            ))
-                        )}
-                    </ScrollView>
-                </View>
-
-                {/* Config Toggle (กุญแจ) */}
-                <View style={styles.configBox}>
-                    <Text style={styles.configLabel}>Stream Key สำหรับแอป Larix</Text>
-                    <View style={styles.row}>
-                        <Text style={styles.value} numberOfLines={1}>{streamKey}</Text>
-                        <TouchableOpacity 
-                            style={styles.copyBtn}
-                            onPress={() => copyToClipboard(streamKey, 'Stream Key')}
-                        >
-                            <Ionicons name="copy-outline" size={20} color={GREEN} />
-                            <Text style={styles.copyText}>Copy</Text>
-                        </TouchableOpacity>
-                    </View>
-                </View>
-                
-                <View style={{ height: 40 }} />
-            </ScrollView>
-
-            {/* ปุ่มจบไลฟ์ถาวร */}
-            <View style={styles.footer}>
-                <TouchableOpacity style={styles.endBtn} onPress={handleEndLive}>
-                    <Text style={styles.endBtnText}>STOP SESSION</Text>
-                </TouchableOpacity>
-            </View>
-        </SafeAreaView>
-    );
+        {/* Input */}
+        <View style={styles.inputRow}>
+          <TextInput
+            style={styles.input}
+            placeholder="พิมพ์ข้อความ..."
+            placeholderTextColor="#aaa"
+            value={msgInput}
+            onChangeText={setMsgInput}
+            returnKeyType="send"
+            onSubmitEditing={sendMessage}
+          />
+          <TouchableOpacity style={styles.sendBtn} onPress={sendMessage}>
+            <Ionicons name="send" size={20} color="#fff" />
+          </TouchableOpacity>
+        </View>
+      </KeyboardAvoidingView>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
-    safe: { flex: 1, backgroundColor: '#F8F9FA' },
-    header: {
-        flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-        padding: 16, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#EEE'
-    },
-    headerTitle: { fontSize: 18, fontWeight: 'bold' },
-    container: { flex: 1, padding: 16 },
-    statusCard: {
-        backgroundColor: '#fff', padding: 20, borderRadius: 16,
-        alignItems: 'center', marginBottom: 15, elevation: 2
-    },
-    sessionTitle: { fontSize: 20, fontWeight: 'bold', textAlign: 'center' },
-    hintText: { fontSize: 12, color: '#999', marginTop: 8 },
-    
-    // Monitor Styles
-    monitorSection: {
-        width: '100%',
-        height: 220,
-        backgroundColor: '#000',
-        borderRadius: 16,
-        overflow: 'hidden',
-        marginBottom: 16,
-        position: 'relative',
-    },
-    monitorVideo: { width: '100%', height: '100%' },
-    monitorBadge: {
-        position: 'absolute', top: 12, left: 12, backgroundColor: 'rgba(0,0,0,0.6)',
-        paddingHorizontal: 10, paddingVertical: 5, borderRadius: 4, flexDirection: 'row', alignItems: 'center',
-    },
-    dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#FF5252', marginRight: 6 },
-    monitorText: { color: '#fff', fontSize: 10, fontWeight: 'bold' },
+  safe: { flex: 1, backgroundColor: '#000' },
+  overlay: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10 },
+  topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, gap: 8 },
+  liveBadge: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FF3B30', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5 },
+  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#fff', marginRight: 5 },
+  liveText: { color: '#fff', fontWeight: '900', fontSize: 13 },
+  viewerBadge: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5, gap: 4 },
+  viewerText: { color: '#fff', fontSize: 13, fontWeight: '600' },
+  endBtn: { marginLeft: 'auto', backgroundColor: 'rgba(255,59,48,0.85)', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 6 },
+  endBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 },
+  sessionTitle: { color: '#fff', fontSize: 14, paddingHorizontal: 16, paddingBottom: 6, textShadowColor: 'rgba(0,0,0,0.8)', textShadowRadius: 4 },
 
-    // Chat Styles
-    liveDashboard: { backgroundColor: '#fff', borderRadius: 16, padding: 16, height: 320, marginBottom: 15 },
-    chatTitle: { fontSize: 16, fontWeight: 'bold', marginBottom: 10, color: '#333' },
-    chatArea: { flex: 1, backgroundColor: '#F9F9F9', borderRadius: 10, padding: 10 },
-    msgItem: { flexDirection: 'row', marginBottom: 8, flexWrap: 'wrap' },
-    msgUser: { fontWeight: 'bold', color: GREEN },
-    msgText: { color: '#444' },
-    emptyChat: { textAlign: 'center', color: '#AAA', marginTop: 20 },
+  bottomArea: { position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 10 },
+  chatList: { maxHeight: 200, paddingHorizontal: 12, marginBottom: 4 },
+  chatBubble: { flexDirection: 'row', flexWrap: 'wrap', backgroundColor: 'rgba(0,0,0,0.4)', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5, marginBottom: 4, alignSelf: 'flex-start' },
+  chatUser: { color: '#78cede', fontWeight: '700', fontSize: 13 },
+  chatMsg: { color: '#fff', fontSize: 13 },
 
-    configToggle: { padding: 15, alignItems: 'center' },
-    configToggleText: { color: '#888', textDecorationLine: 'underline', fontSize: 13 },
+  controlsRow: { flexDirection: 'row', justifyContent: 'center', gap: 16, marginBottom: 8, paddingHorizontal: 16 },
+  controlBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center' },
 
-    footer: { padding: 16, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#EEE' },
-    endBtn: { backgroundColor: '#FF5252', paddingVertical: 16, borderRadius: 12, alignItems: 'center' },
-    endBtnText: { color: '#fff', fontWeight: 'bold', fontSize: 16 },
-    configBox: { 
-        backgroundColor: '#fff', 
-        borderRadius: 16, 
-        padding: 16, 
-        marginBottom: 20,
-        borderWidth: 1,
-        borderColor: '#E8F5E9' // ตัดขอบสีเขียวอ่อนให้ดูเด่น
-    },
-    configLabel: { 
-        fontSize: 12, 
-        color: '#888', 
-        marginBottom: 8, 
-        fontWeight: '700',
-        textTransform: 'uppercase'
-    },
-    row: { 
-        flexDirection: 'row', 
-        justifyContent: 'space-between', 
-        alignItems: 'center' 
-    },
-    value: { 
-        fontSize: 14, 
-        color: '#333', 
-        flex: 1, 
-        marginRight: 10,
-        fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace' // ใช้ฟอนต์รหัสให้ก๊อปง่าย
-    },
-    copyBtn: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: '#F0F9F0',
-        paddingHorizontal: 10,
-        paddingVertical: 6,
-        borderRadius: 8
-    },
-    copyText: {
-        color: GREEN,
-        fontSize: 12,
-        fontWeight: 'bold',
-        marginLeft: 4
-    },
+  inputRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingBottom: 30, gap: 8 },
+  input: { flex: 1, backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 25, paddingHorizontal: 16, paddingVertical: 10, color: '#fff', fontSize: 14 },
+  sendBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#1e95d4', alignItems: 'center', justifyContent: 'center' },
 });

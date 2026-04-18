@@ -3,6 +3,7 @@ import {
   View, Text, TextInput, TouchableOpacity,
   StyleSheet, ScrollView, KeyboardAvoidingView, Platform, Alert, ActivityIndicator
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../../lib/supabase';
@@ -19,25 +20,49 @@ export default function LoginScreen({ navigation }) {
   const { setCurrentUser } = useUser();
 
   const handleSendCode = async () => {
-    if (!input.trim()) {
+    /*if (!input.trim()) {
       Alert.alert('แจ้งเตือน', 'กรุณากรอกอีเมลหรือเบอร์โทร');
       return;
     }
 
     setLoading(true);
-    const { data, error } = await supabase
-      .from('users')
-      .select('id, full_name, email, phone')
-      .or(`email.eq.${input.trim()},phone.eq.${input.trim()}`)
-      .single();
+    const isEmail = input.includes('@');
+
+    const { error } = await supabase.auth.signInWithOtp({
+      [isEmail ? 'email' : 'phone']: input.trim(),
+    });
+
     setLoading(false);
 
-    if (error || !data) {
-      Alert.alert('ไม่พบข้อมูล', 'ไม่พบอีเมลหรือเบอร์โทรนี้ในระบบ');
+    if (error) {
+      Alert.alert('ผิดพลาด', error.message);
     } else {
-      Alert.alert('พบข้อมูลแล้ว', `ยินดีต้อนรับ ${data.full_name} \n(ระบบ OTP จะเปิดใช้งานเร็วๆ นี้)`);
-    }
+      Alert.alert('สำเร็จ', 'รหัส OTP ถูกส่งไปแล้ว กรุณาตรวจสอบข้อความของคุณ');
+    }*/
   };
+
+  /*const handleLogin = async () => {
+    if (!input.trim()) {
+      Alert.alert('แจ้งเตือน', 'กรุณากรอกอีเมลหรือเบอร์โทร');
+      return;
+    }
+    setLoading(true);
+
+    const { data: profile } = await supabase
+      .from('users')
+      .select('*')
+      .or(`email.eq.${input.trim()},phone.eq.${input.trim()}`)
+      .single();
+
+    setLoading(false);
+
+    if (profile) {
+      setCurrentUser(profile);
+      navigation.navigate('BuyerHome');
+    } else {
+      Alert.alert('ไม่พบผู้ใช้', 'ไม่พบอีเมลหรือเบอร์โทรนี้ในระบบ');
+    }
+  };*/
 
   const handleLogin = async () => {
     if (!input.trim()) {
@@ -59,20 +84,25 @@ export default function LoginScreen({ navigation }) {
     }
 
     setCurrentUser(data);
-    navigation.navigate('BuyerHome', { currentUser: data });
+    if (data.active_role === 'seller') {
+      navigation.navigate('SellerHome', { currentUser: data });
+    } else {
+      navigation.navigate('BuyerHome', { currentUser: data });
+    }
   };
 
   return (
-    <KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <SafeAreaView style={styles.safe}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         {/* Header */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.welcome}>Welcome back,</Text>
-            <Text style={styles.title}>Login to Market</Text>
+            <Text style={styles.welcome}>ยินดีต้อนรับกลับ,</Text>
+            <Text style={styles.title}>เข้าสู่ระบบ V-Fresh</Text>
           </View>
           <View style={styles.avatarCircle}>
-            <Text style={{ fontSize: 28 }}>👤</Text>
+            <Ionicons name="person" size={28} color="#888" />
           </View>
         </View>
 
@@ -81,7 +111,7 @@ export default function LoginScreen({ navigation }) {
           <View style={styles.inputWrapper}>
             <TextInput
               style={styles.input}
-              placeholder="Email or phone number"
+              placeholder="อีเมลหรือเบอร์โทรศัพท์"
               placeholderTextColor={GRAY}
               value={input}
               onChangeText={setInput}
@@ -96,7 +126,7 @@ export default function LoginScreen({ navigation }) {
           <View style={styles.inputWrapper}>
             <TextInput
               style={styles.input}
-              placeholder="Enter Code (OTP)"
+              placeholder="กรอกรหัส OTP"
               placeholderTextColor={GRAY}
               value={code}
               onChangeText={setCode}
@@ -104,7 +134,7 @@ export default function LoginScreen({ navigation }) {
             />
           </View>
           <TouchableOpacity style={styles.sendCodeBtn} onPress={handleSendCode}>
-            <Text style={styles.sendCodeText}>Send Code</Text>
+            <Text style={styles.sendCodeText}>ส่งรหัส OTP</Text>
           </TouchableOpacity>
         </View>
 
@@ -112,29 +142,30 @@ export default function LoginScreen({ navigation }) {
         <TouchableOpacity style={styles.loginBtn} onPress={handleLogin} disabled={loading}>
           {loading
             ? <ActivityIndicator color="#fff" />
-            : <Text style={styles.loginBtnText}>Login Now  →</Text>
+            : <Text style={styles.loginBtnText}>เข้าสู่ระบบ →</Text>
           }
         </TouchableOpacity>
 
         {/* Create Account Card */}
         <TouchableOpacity style={styles.createCard} onPress={() => navigation.navigate('SignUp')}>
           <View style={styles.createIcon}>
-            <Ionicons name="person-add" size={42} color={GREEN}></Ionicons>  
+            <Ionicons name="person-add" size={42} color={GREEN}></Ionicons>
           </View>
-          <Text style={styles.newHere}>New here?</Text>
-          <Text style={styles.createAccount}>Create Account</Text>
+          <Text style={styles.newHere}>มาใหม่ใช่ไหม?</Text>
+          <Text style={styles.createAccount}>สมัครบัญชีผู้ใช้</Text>
         </TouchableOpacity>
 
         {/* Footer */}
-        <Text style={styles.support}>Need help? Call support at 1-800-FARM-HELP</Text>
+        <Text style={styles.support}>ต้องการความช่วยเหลือ? ติดต่อทีมสนับสนุน</Text>
       </ScrollView>
     </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#fff' },
-  scroll: { padding: 24, paddingTop: 44 },
+  scroll: { padding: 24 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 35, paddingTop: 35 },
   welcome: { fontSize: 16, color: GRAY },
   title: { fontSize: 32, fontWeight: 'bold', color: '#1A1A1A', lineHeight: 38 },

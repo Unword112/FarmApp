@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   Alert,
 } from "react-native";
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "../../lib/supabase";
 import { useUser } from "../../context/UserContext";
@@ -18,11 +19,13 @@ const GRAY = "#888";
 const BG = "#F9FAFB";
 
 export default function ReviewOrderScreen({ route, navigation }) {
-  const { cartItems, address, total } = route.params || {
-    cartItems: [],
-    address: null,
-    total: 0,
+  const { cartItems, address, subtotal = 0, shippingFee = 0, total = 0, shippingMethod = 'standard', paymentMethod = 'promptpay' } = route.params || {};
+
+  const PAYMENT_INFO = {
+    promptpay: { badge: 'Prompt Pay', sub: 'สแกน QR Code', icon: 'qr-code-outline', showQR: true },
+    card:      { badge: 'บัตรเครดิต/เดบิต', sub: 'Visa, Mastercard, JCB', icon: 'card-outline', showQR: false },
   };
+  const pm = PAYMENT_INFO[paymentMethod] || PAYMENT_INFO.promptpay;
   const { currentUser, setCart } = useUser();
   const [loading, setLoading] = useState(false);
 
@@ -48,6 +51,13 @@ export default function ReviewOrderScreen({ route, navigation }) {
         status: "pending",
         address_id: address?.id || null,
         group_id: groupId,
+        payment_method: paymentMethod,
+        shipping_fee: shippingFee,
+        // snapshot ข้อมูลสินค้า ณ เวลาที่ซื้อ
+        product_name:  item.name,
+        product_price: item.price,
+        product_image: item.image_url || null,
+        product_unit:  item.price_unit || null,
       }));
 
       const { data, error } = await supabase
@@ -69,7 +79,7 @@ export default function ReviewOrderScreen({ route, navigation }) {
   };
 
   return (
-    <View style={styles.safe}>
+    <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color="#1A1A1A" />
@@ -164,29 +174,39 @@ export default function ReviewOrderScreen({ route, navigation }) {
           </View>
           <View style={styles.paymentRow}>
             <View style={styles.ppBadge}>
-              <Text style={styles.ppText}>Prompt Pay</Text>
+              <Text style={styles.ppText}>{pm.badge}</Text>
             </View>
-            <Text style={styles.paymentTitle}>สแกน QR Code</Text>
+            <Text style={styles.paymentTitle}>{pm.sub}</Text>
             <Ionicons name="checkmark-circle" size={22} color={GREEN} />
           </View>
-          <View style={styles.qrBox}>
-            <View style={styles.qrPlaceholder}>
-              <Ionicons name="qr-code" size={60} color="#333" />
-              <Text style={styles.qrLabel}>
-                สแกนเพื่อชำระเงิน {total.toFixed(2)} ฿
-              </Text>
+          {pm.showQR && (
+            <View style={styles.qrBox}>
+              <View style={styles.qrPlaceholder}>
+                <Ionicons name="qr-code" size={60} color="#333" />
+                <Text style={styles.qrLabel}>สแกนเพื่อชำระเงิน {total.toFixed(2)} ฿</Text>
+              </View>
             </View>
-          </View>
+          )}
+          {!pm.showQR && (
+            <View style={styles.qrBox}>
+              <Ionicons name="card-outline" size={48} color="#6B7280" />
+              <Text style={styles.qrLabel}>ชำระผ่านบัตร {total.toFixed(2)} ฿</Text>
+            </View>
+          )}
         </View>
 
         <View style={styles.section}>
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>ราคารวม</Text>
-            <Text style={styles.summaryValue}>{total.toFixed(2)} ฿</Text>
+            <Text style={styles.summaryLabel}>ราคารวมสินค้า</Text>
+            <Text style={styles.summaryValue}>{subtotal.toFixed(2)} ฿</Text>
           </View>
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>ค่าจัดส่ง</Text>
-            <Text style={[styles.summaryValue, { color: GREEN }]}>ฟรี</Text>
+            <Text style={styles.summaryLabel}>
+              ค่าจัดส่ง{shippingMethod === 'preorder' ? ' (Pre-Order)' : ''}
+            </Text>
+            <Text style={[styles.summaryValue, { color: shippingFee === 0 ? GREEN : '#1A1A1A' }]}>
+              {shippingFee === 0 ? 'ฟรี' : `${shippingFee.toFixed(2)} ฿`}
+            </Text>
           </View>
           <View style={[styles.summaryRow, styles.totalRow]}>
             <Text style={styles.totalLabel}>ยอดชำระสุทธิ</Text>
@@ -209,7 +229,7 @@ export default function ReviewOrderScreen({ route, navigation }) {
           )}
         </TouchableOpacity>
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -220,7 +240,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 16,
-    paddingTop: 50,
     paddingBottom: 15,
     backgroundColor: "#fff",
     borderBottomWidth: 1,

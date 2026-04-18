@@ -3,6 +3,7 @@ import {
   View, Text, Image, TouchableOpacity, ScrollView,
   StyleSheet, ActivityIndicator, Alert, RefreshControl,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import SellerBottomNav from '../shared/SellerBottomNav';
 import Feather from '@expo/vector-icons/Feather';
 import Entypo from '@expo/vector-icons/Entypo';
@@ -13,7 +14,7 @@ import { supabase } from '../../lib/supabase';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 
-const GREEN = '#4CAF50';
+const GREEN = '#1e95d4';
 const GRAY = '#888';
 const BG = '#F5F5F5';
 
@@ -23,15 +24,15 @@ const TAB_LABELS = { pending: 'รอยืนยัน', to_ship: 'เตรี
 const STATUS_FLOW = {
   pending: { next: 'to_ship',   btnLabel: 'ยืนยันออเดอร์',    btnColor: '#2563EB' },
   to_ship: { next: 'shipped',   btnLabel: 'ยืนยันจัดส่งแล้ว', btnColor: GREEN },
-  shipped: { next: 'completed', btnLabel: 'จัดส่งสำเร็จ',     btnColor: '#059669' },
+  shipped: { next: 'completed', btnLabel: 'จัดส่งสำเร็จ',     btnColor: '#1478b0' },
 };
 
 const STATUS_BADGE = {
   pending:   { text: 'รอยืนยัน',     color: '#D97706', bg: '#FEF3C7' },
   to_ship:   { text: 'เตรียมจัดส่ง', color: '#2563EB', bg: '#DBEAFE' },
-  shipped:   { text: 'กำลังจัดส่ง',  color: '#166534', bg: '#DCFCE7' },
+  shipped:   { text: 'กำลังจัดส่ง',  color: '#0e6d9c', bg: '#ddf3fb' },
   returned:  { text: 'คืน/ยกเลิก',   color: '#DC2626', bg: '#FEE2E2' },
-  completed: { text: 'สำเร็จ',       color: '#059669', bg: '#D1FAE5' },
+  completed: { text: 'สำเร็จ',       color: '#1478b0', bg: '#ddf3fb' },
 };
 
 export default function DealManagementScreen({ navigation }) {
@@ -80,6 +81,7 @@ export default function DealManagementScreen({ navigation }) {
         .from('orders')
         .select(`
           id, quantity, total_price, status, created_at, group_id,
+          product_name, product_price, product_image, product_unit,
           products!fk_orders_product (name, image_url, price_unit),
           users!fk_orders_buyer (id, full_name, avatar_url)
         `)
@@ -91,7 +93,7 @@ export default function DealManagementScreen({ navigation }) {
 
       // จัดกลุ่มตาม group_id + buyer — ต่าง buyer ต้องแยกการ์ด
       const groupMap = new Map();
-      (data || []).filter(o => o.products).forEach(o => {
+      (data || []).forEach(o => {
         const buyerId = o.users?.id || 'unknown';
         const key = o.group_id ? `${o.group_id}_${buyerId}` : o.id;
 
@@ -109,9 +111,9 @@ export default function DealManagementScreen({ navigation }) {
         const g = groupMap.get(key);
         g.items.push({
           id: o.id,
-          name: o.products?.name || '-',
-          image_url: o.products?.image_url,
-          price_unit: o.products?.price_unit || '',
+          name: o.products?.name || o.product_name || '-',
+          image_url: o.products?.image_url || o.product_image,
+          price_unit: o.products?.price_unit || o.product_unit || '',
           quantity: o.quantity,
           total_price: parseFloat(o.total_price),
         });
@@ -182,7 +184,7 @@ export default function DealManagementScreen({ navigation }) {
 
     const html = `
       <html><body style="font-family:sans-serif;padding:24px;">
-        <h2 style="color:#4CAF50;">ใบสั่งซื้อ</h2>
+        <h2 style="color:#1e95d4;">ใบสั่งซื้อ</h2>
         <p><b>ผู้ซื้อ:</b> ${group.buyer?.full_name || '-'}</p>
         <p><b>วันที่:</b> ${new Date(group.createdAt).toLocaleDateString('th-TH')}</p>
         <p><b>สถานะ:</b> ${TAB_LABELS[group.status] || group.status}</p>
@@ -213,7 +215,7 @@ export default function DealManagementScreen({ navigation }) {
   };
 
   return (
-    <View style={styles.safe}>
+    <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>จัดการออเดอร์</Text>
         <TouchableOpacity onPress={() => fetchOrders()}>
@@ -338,11 +340,11 @@ export default function DealManagementScreen({ navigation }) {
             );
           })
         )}
-        <View style={{ height: 20 }} />
+        <View style={{ height: 100 }} />
       </ScrollView>
 
       <SellerBottomNav activeTab="DealManagement" navigation={navigation} />
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -350,7 +352,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: BG },
   header: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    paddingHorizontal: 16, paddingTop: 50, paddingBottom: 14,
+    paddingHorizontal: 16, paddingBottom: 14,
     backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#F3F4F6',
   },
   headerTitle: { fontSize: 20, fontWeight: '700', color: '#1A1A1A' },

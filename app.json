@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "app",
-    "slug": "app",
+    "name": "V-Fresh",
+    "slug": "V-Fresh",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -19,19 +19,24 @@
       "expo-video"
     ],
     "splash": {
-      "image": "./assets/splash-icon.png",
+      "image": "./assets/logo-vfresh.png",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.few-zzz.app"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/logo-vfresh.png",
         "backgroundColor": "#ffffff"
       },
-      "edgeToEdgeEnabled": true
+      "edgeToEdgeEnabled": true,
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ],
+      "package": "com.few_zzz.app"
     },
     "web": {
       "favicon": "./assets/favicon.png"

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, Image, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator, Alert } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import BuyerBottomNav from '../shared/BuyerBottomNav';
 import { supabase } from '../../lib/supabase';
@@ -63,6 +64,7 @@ export default function MyOrdersScreen({ navigation }) {
           created_at,
           group_id,
           is_group,
+          product_name, product_price, product_image, product_unit,
           products!fk_orders_product (
             id,
             name,
@@ -86,7 +88,6 @@ export default function MyOrdersScreen({ navigation }) {
         data.forEach(o => {
           const farmId = o.products?.farm_id || 'unknown';
           const key = o.group_id ? `${o.group_id}_${farmId}` : o.id;
-          // group order pending = รอสมาชิกร่วมกลุ่ม, ปกติ = รอยืนยัน
           const statusInfo = (o.is_group && o.status === 'pending')
             ? { text: 'รอสมาชิกร่วมกลุ่ม', color: '#D97706', bg: '#FEF3C7' }
             : getStatusInfo(o.status);
@@ -106,15 +107,14 @@ export default function MyOrdersScreen({ navigation }) {
               items: [],
             });
           }
-          // เพิ่ม item เข้า group
           const group = groupMap.get(key);
           group.items.push({
             id: o.id,
-            product: o.products?.name || 'สินค้าไม่มีชื่อ',
+            product: o.products?.name || o.product_name || 'สินค้าไม่มีชื่อ',
             subtitle: o.products?.description || '',
             qty: o.quantity,
             price: parseFloat(o.total_price).toFixed(2),
-            img: o.products?.image_url || 'https://via.placeholder.com/100',
+            img: o.products?.image_url || o.product_image || 'https://via.placeholder.com/100',
           });
           // รวมราคาทั้งหมดใน group
           if (o.id !== group.id) {
@@ -170,7 +170,7 @@ export default function MyOrdersScreen({ navigation }) {
   });
 
   return (
-    <View style={styles.safe}>
+    <SafeAreaView style={styles.safe}>
       {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>รายการสั่งซื้อของฉัน</Text>
@@ -267,14 +267,14 @@ export default function MyOrdersScreen({ navigation }) {
         </ScrollView>
       )}
 
-      <BuyerBottomNav navigation={navigation} activeTab="Orders" />
-    </View>
+      <BuyerBottomNav navigation={navigation} activeTab="MyOrders" />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: BG },
-  header: { paddingTop: 50, paddingBottom: 15, paddingHorizontal: 16, backgroundColor: '#fff', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
+  header: { paddingBottom: 15, paddingHorizontal: 16, backgroundColor: '#fff', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
   headerTitle: { fontSize: 18, fontWeight: '700', color: '#1A1A1A' },
   
   tabs: { flexDirection: 'row', backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },

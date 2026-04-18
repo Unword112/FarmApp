@@ -6,12 +6,15 @@ import {
   ScrollView,
   TextInput,
   TouchableOpacity,
+  FlatList,
+  ActivityIndicator,
 } from 'react-native';
 
 import { Image } from 'expo-image';
 import { Video, ResizeMode } from 'expo-av';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, FontAwesome6 } from '@expo/vector-icons';
+import { useUser } from '../../context/UserContext';
 
 import BottomNavBarBuyer from '../shared/BuyerBottomNav';
 
@@ -82,6 +85,41 @@ const PostItem = ({ post, navigation, handleToggleLike, scrollY }) => {
           </View>
         )}
 
+        {post.tag === 'Group Order' && post.productData && (
+          <View style={{
+            backgroundColor: '#F0FDF4',
+            borderRadius: 16,
+            padding: 12,
+            borderWidth: 1,
+            borderColor: '#DCFCE7',
+            marginVertical: 12,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12
+          }}>
+            <Image
+              source={{ uri: post.productData.image_url }}
+              style={{ width: 65, height: 65, borderRadius: 12 }}
+            />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontWeight: 'bold', color: '#166534', fontSize: 15 }}>{post.productData.name}</Text>
+              <Text style={{ fontSize: 13, color: '#15803D' }}>
+                ราคาหาร: <Text style={{fontWeight: 'bold'}}>{post.productData.price} ฿</Text> / {post.productData.price_unit}
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => {
+    navigation.navigate('GroupCheckout', { 
+      cartItems: [{ ...post.productData, selectedQuantity: 1 }]
+    });
+  }}
+              style={{ backgroundColor: '#1ECA5B', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20 }}
+            >
+              <Text style={{ color: '#fff', fontSize: 12, fontWeight: 'bold' }}>ร่วมหาร</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
         {/* Footer (Like/Comment/Order) */}
         <View style={styles.articleFooter}>
           <View style={styles.reactionGroup}>
@@ -122,7 +160,7 @@ const PostItem = ({ post, navigation, handleToggleLike, scrollY }) => {
               style={{ flexDirection: 'row', marginTop: 5 }}
             >
               <Text style={styles.groupOrderActionText}>
-                Order With Other</Text>
+                สั่งซื้อร่วมกัน</Text>
               <Ionicons name="arrow-forward" size={16} color="#17CF26" />
             </TouchableOpacity>}
         </View>
@@ -137,23 +175,26 @@ const DiscussionScreen = ({ route, navigation }) => {
   const [selectedTag, setSelectedTag] = useState('New!');
   const [scrollY, setScrollY] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
+  const [liveSessions, setLiveSessions] = useState([]);
+  const [liveLoading, setLiveLoading] = useState(false);
+  const { currentUser } = useUser();
 
   const parseTimeAgo = (createdAt) => {
-    if (!createdAt) return 'Just now';
+    if (!createdAt) return 'เมื่อกี้';
 
     const now = new Date();
     const postDate = new Date(createdAt);
     const diffInSeconds = Math.floor((now - postDate) / 1000);
 
-    if (diffInSeconds < 60) return 'Just now';
+    if (diffInSeconds < 60) return 'เมื่อกี้';
     const diffInMinutes = Math.floor(diffInSeconds / 60);
-    if (diffInMinutes < 60) return `${diffInMinutes} mins ago`;
+    if (diffInMinutes < 60) return `${diffInMinutes} นาทีที่แล้ว`;
     const diffInHours = Math.floor(diffInMinutes / 60);
-    if (diffInHours < 24) return `${diffInHours} hours ago`;
+    if (diffInHours < 24) return `${diffInHours} ชม.ที่แล้ว`;
     const diffInDays = Math.floor(diffInHours / 24);
-    if (diffInDays < 7) return `${diffInDays} days ago`;
+    if (diffInDays < 7) return `${diffInDays} วันที่แล้ว`;
 
-    return postDate.toLocaleDateString();
+    return postDate.toLocaleDateString('th-TH');
   };
 
   const filteredPosts = posts.filter(post => {
@@ -162,15 +203,31 @@ const DiscussionScreen = ({ route, navigation }) => {
   });
 
   const handleToggleLike = async (postId, currentLikes, isLiked) => {
-    const newLikes = isLiked ? currentLikes - 1 : currentLikes + 1;
+    if (!currentUser) return; // ถ้าไม่มี user ไม่ให้กด
 
-    const { error } = await supabase
-      .from('community_posts')
-      .update({ likes: newLikes })
-      .eq('id', postId);
+    const newLikes = isLiked ? Math.max(0, currentLikes - 1) : currentLikes + 1;
 
-    if (!error) {
-      setPosts(prev => prev.map(p => p.id === postId ? { ...p, likes: newLikes, isLiked: !isLiked } : p));
+    setPosts(prev => prev.map(p =>
+      p.id === postId ? { ...p, likes: newLikes, isLiked: !isLiked } : p
+    ));
+
+    try {
+      if (isLiked) {
+        // --- กรณี Unlike ---
+        await Promise.all([
+          supabase.from('post_likes').delete().match({ post_id: postId, user_id: currentUser.id }),
+          supabase.from('community_posts').update({ likes: newLikes }).eq('id', postId)
+        ]);
+      } else {
+        // --- กรณี Like ---
+        await Promise.all([
+          supabase.from('post_likes').insert([{ post_id: postId, user_id: currentUser.id }]),
+          supabase.from('community_posts').update({ likes: newLikes }).eq('id', postId)
+        ]);
+      }
+    } catch (err) {
+      console.error("Like error:", err);
+      fetchPosts();
     }
   };
 
@@ -181,7 +238,9 @@ const DiscussionScreen = ({ route, navigation }) => {
       .select(`
         *,
         users (full_name, avatar_url),
-        comments (id)
+        comments (id),
+        post_likes (user_id),
+        products (*)
       `)
       .order('created_at', { ascending: false });
 
@@ -200,13 +259,39 @@ const DiscussionScreen = ({ route, navigation }) => {
         mediaType: p.media_type,
         userName: p.users ? p.users.full_name : 'Unknown User',
         userImage: p.users ? p.users.avatar_url : `https://api.dicebear.com/7.x/avataaars/svg?seed=${p.user_id}`,
-        timeAgo: parseTimeAgo(p.created_at), // 
-        commentsCount: p.comments ? p.comments.length : 0
+        timeAgo: parseTimeAgo(p.created_at),
+        commentsCount: p.comments ? p.comments.length : 0,
+        isLiked: p.post_likes?.some(like => like.user_id === currentUser?.id),
+        productData: p.products,
       }));
       setPosts(formattedData);
     }
     setLoading(false);
   };
+
+  const groupOrderPostsCount = posts.filter(p => p.tag === 'Group Order').length;
+
+  const fetchLiveSessions = async () => {
+    setLiveLoading(true);
+    const { data } = await supabase
+      .from('live_sessions')
+      .select('id, title, channel_name, host_uid, viewer_count')
+      .eq('status', 'live')
+      .order('created_at', { ascending: false });
+    if (data) setLiveSessions(data);
+    setLiveLoading(false);
+  };
+
+  useEffect(() => {
+    if (selectedTag === 'Live') {
+      fetchLiveSessions();
+      const ch = supabase
+        .channel(`live_sessions_discussion:${Date.now()}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'live_sessions' }, fetchLiveSessions)
+        .subscribe();
+      return () => supabase.removeChannel(ch);
+    }
+  }, [selectedTag]);
 
   useEffect(() => {
     fetchPosts();
@@ -215,25 +300,14 @@ const DiscussionScreen = ({ route, navigation }) => {
 
     const communityChannel = supabase
       .channel('community-updates')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'community_posts' },
-        (payload) => {
-          console.log('Change detected!', payload);
-          fetchPosts();
-        }
-      )
-      .subscribe((status) => {
-        if (status === 'SUBSCRIBED') {
-          console.log('✅ Realtime connected!');
-        }
-      });
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'community_posts' }, () => fetchPosts())
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'community_posts' }, () => fetchPosts())
+      .subscribe();
 
     return () => {
       supabase.removeChannel(communityChannel);
     };
-
-  }, []);
+  }, [currentUser?.id]);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -246,7 +320,7 @@ const DiscussionScreen = ({ route, navigation }) => {
           <View style={styles.topRow}>
             <View style={styles.titleRow}>
 
-              <Text style={styles.titleText}>Farmer Community</Text>
+              <Text style={styles.titleText}>ชุมชนเกษตรกร</Text>
             </View>
             <TouchableOpacity style={styles.notificationButton}>
               <Ionicons name="notifications" size={24} color="#475569" />
@@ -254,17 +328,17 @@ const DiscussionScreen = ({ route, navigation }) => {
           </View>
 
           <View style={styles.searchRow}>
-            <Text style={styles.searchLabel}>SEARCH</Text>
+            <Text style={styles.searchLabel}>ค้นหา</Text>
             <TextInput
               style={styles.searchInput}
-              placeholder="Search tips, trends, or pests..."
+              placeholder="ค้นหาเคล็ดลับ เทรนด์ หรือศัตรูพืช..."
               placeholderTextColor="#94a3b8"
               value={searchQuery}
               onChangeText={(text) => {
                 setSearchQuery(text);
-                fetchPosts(text); // ค้นหาทันทีที่พิมพ์
+                fetchPosts(text);
               }}
-              returnKeyType="search" // เปลี่ยนปุ่มบนคีย์บอร์ดเป็นรูปแว่นขยาย
+              returnKeyType="search"
             />
           </View>
 
@@ -280,15 +354,15 @@ const DiscussionScreen = ({ route, navigation }) => {
                 style={[styles.frame, selectedTag === 'New!' && styles.activeFrame]}
                 onPress={() => setSelectedTag('New!')}
               >
-                <Text style={[styles.frameLabel, styles.newBadgeText, selectedTag === 'New!' && styles.activeText]}>New!</Text>
+                <Text style={[styles.frameLabel, styles.newBadgeText, selectedTag === 'New!' && styles.activeText]}>ใหม่!</Text>
               </TouchableOpacity>
 
               {/* Live */}
               <TouchableOpacity
                 style={[styles.frame, selectedTag === 'Live' && styles.activeFrame]}
-                onPress={() => navigation.navigate("LiveView")}
+                onPress={() => setSelectedTag('Live')}
               >
-                <Text style={styles.frameLabel}>Live</Text>
+                <Text style={[styles.frameLabel, selectedTag === 'Live' && styles.activeText]}>Live</Text>
                 <View style={styles.liveIndicator} />
               </TouchableOpacity>
 
@@ -297,10 +371,12 @@ const DiscussionScreen = ({ route, navigation }) => {
                 style={[styles.frame, selectedTag === 'Group Order' && styles.activeFrame]}
                 onPress={() => setSelectedTag('Group Order')}
               >
-                <Text style={[styles.frameLabel, selectedTag === 'Group Order' && styles.activeText]}>Group Order</Text>
-                <View style={styles.badgeCircle}>
-                  <Text style={styles.badgeText}>1</Text>
-                </View>
+                <Text style={[styles.frameLabel, selectedTag === 'Group Order' && styles.activeText]}>กลุ่มออเดอร์</Text>
+                {groupOrderPostsCount > 0 && (
+                  <View style={styles.badgeCircle}>
+                    <Text style={styles.badgeText}>{groupOrderPostsCount}</Text>
+                  </View>
+                )}
               </TouchableOpacity>
 
               {/* Tips */}
@@ -308,7 +384,7 @@ const DiscussionScreen = ({ route, navigation }) => {
                 style={[styles.frame, selectedTag === 'Tips' && styles.activeFrame]}
                 onPress={() => setSelectedTag('Tips')}
               >
-                <Text style={[styles.frameLabel, selectedTag === 'Tips' && styles.activeText]}>Tips</Text>
+                <Text style={[styles.frameLabel, selectedTag === 'Tips' && styles.activeText]}>เคล็ดลับ</Text>
               </TouchableOpacity>
 
               {/* Market Trends */}
@@ -316,7 +392,7 @@ const DiscussionScreen = ({ route, navigation }) => {
                 style={[styles.frame, selectedTag === 'Market Trends' && styles.activeFrame]}
                 onPress={() => setSelectedTag('Market Trends')}
               >
-                <Text style={[styles.frameLabel, selectedTag === 'Market Trends' && styles.activeText]}>Market Trends</Text>
+                <Text style={[styles.frameLabel, selectedTag === 'Market Trends' && styles.activeText]}>เทรนด์ตลาด</Text>
               </TouchableOpacity>
 
               {/* Pest Control */}
@@ -324,7 +400,7 @@ const DiscussionScreen = ({ route, navigation }) => {
                 style={[styles.frame, selectedTag === 'Pest Control' && styles.activeFrame]}
                 onPress={() => setSelectedTag('Pest Control')}
               >
-                <Text style={[styles.frameLabel, selectedTag === 'Pest Control' && styles.activeText]}>Pest Control</Text>
+                <Text style={[styles.frameLabel, selectedTag === 'Pest Control' && styles.activeText]}>ศัตรูพืช</Text>
               </TouchableOpacity>
             </View>
           </ScrollView>
@@ -332,7 +408,41 @@ const DiscussionScreen = ({ route, navigation }) => {
 
         {/* --- Main Feed Section --- */}
         <View style={styles.mainSubsection}>
-          {loading ? (
+          {selectedTag === 'Live' ? (
+            liveLoading ? (
+              <ActivityIndicator size="large" color="#FF3B30" style={{ marginTop: 40 }} />
+            ) : liveSessions.length === 0 ? (
+              <View style={styles.emptyLive}>
+                <Ionicons name="radio-outline" size={56} color="#E5E7EB" />
+                <Text style={styles.emptyLiveText}>ยังไม่มี Live ในขณะนี้</Text>
+              </View>
+            ) : (
+              liveSessions.map((session) => (
+                <TouchableOpacity
+                  key={session.id}
+                  style={styles.liveCard}
+                  onPress={() => navigation.navigate('LiveView', { session })}
+                >
+                  <View style={styles.liveCardThumb}>
+                    <Ionicons name="radio" size={32} color="#fff" />
+                    <View style={styles.liveBadgeCard}>
+                      <Text style={styles.liveBadgeText}>● LIVE</Text>
+                    </View>
+                  </View>
+                  <View style={styles.liveCardInfo}>
+                    <Text style={styles.liveCardTitle} numberOfLines={2}>{session.title}</Text>
+                    <View style={styles.liveCardMeta}>
+                      <Ionicons name="eye-outline" size={14} color="#888" />
+                      <Text style={styles.liveCardViewers}>{session.viewer_count || 0} คนกำลังดู</Text>
+                    </View>
+                  </View>
+                  <View style={styles.liveWatchBtn}>
+                    <Text style={styles.liveWatchText}>เข้าชม</Text>
+                  </View>
+                </TouchableOpacity>
+              ))
+            )
+          ) : loading ? (
             [1, 2, 3].map(i => <PostSkeleton key={i} />)
           ) : (
             filteredPosts.map((post) => (
@@ -444,6 +554,20 @@ const styles = StyleSheet.create({
   statsText: { paddingLeft: 5 },
   iconButton: { width: 36, height: 36, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
   moreIconButton: { padding: 4 },
+
+  // --- Live Section ---
+  emptyLive: { alignItems: 'center', marginTop: 60, marginBottom: 20 },
+  emptyLiveText: { color: '#9CA3AF', fontSize: 15, marginTop: 12 },
+  liveCard: { flexDirection: 'row', backgroundColor: '#fff', borderRadius: 16, marginBottom: 12, overflow: 'hidden', elevation: 2, alignItems: 'center' },
+  liveCardThumb: { width: 90, height: 90, backgroundColor: '#1A1A1A', alignItems: 'center', justifyContent: 'center' },
+  liveBadgeCard: { position: 'absolute', top: 6, left: 6, backgroundColor: '#FF3B30', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+  liveBadgeText: { color: '#fff', fontSize: 9, fontWeight: '800' },
+  liveCardInfo: { flex: 1, paddingHorizontal: 12 },
+  liveCardTitle: { fontSize: 14, fontWeight: '700', color: '#1A1A1A', marginBottom: 6 },
+  liveCardMeta: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  liveCardViewers: { fontSize: 12, color: '#888' },
+  liveWatchBtn: { backgroundColor: '#FF3B30', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, marginRight: 12 },
+  liveWatchText: { color: '#fff', fontWeight: '700', fontSize: 13 },
 
   // --- Floating Button ---
   fab: {

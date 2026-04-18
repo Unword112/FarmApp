@@ -3,11 +3,11 @@ import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 const NAV_ITEMS = [
-  { label: 'Home', iconName: 'home-outline', activeIcon: 'home', route: 'BuyerHome' },
-  { label: 'Discussion', iconName: 'people-outline', activeIcon: 'people', route: 'Discussion' },
-  { label: 'Marketplace', iconName: 'storefront-outline', activeIcon: 'storefront', route: 'Marketplaceket', isCenter: true },
-  { label: 'Orders', iconName: 'cart-outline', activeIcon: 'cart', route: 'MyOrders' },
-  { label: 'Profile', iconName: 'person-outline', activeIcon: 'person', route: 'BuyerProfile' },
+  { label: 'หน้าหลัก', iconName: 'home-outline', activeIcon: 'home', route: 'BuyerHome' },
+  { label: 'ชุมชน', iconName: 'people-outline', activeIcon: 'people', route: 'Discussion' },
+  { label: 'ตลาด', iconName: 'storefront-outline', activeIcon: 'storefront', route: 'Marketplaceket', isCenter: true },
+  { label: 'ออเดอร์', iconName: 'cart-outline', activeIcon: 'cart', route: 'MyOrders' },
+  { label: 'โปรไฟล์', iconName: 'person-outline', activeIcon: 'person', route: 'BuyerProfile' },
 ];
 
 export default function BuyerBottomNav({ navigation, activeTab, currentUser }) {
@@ -16,7 +16,7 @@ export default function BuyerBottomNav({ navigation, activeTab, currentUser }) {
       <View style={styles.bar}>
         {NAV_ITEMS.map((item) => {
           if (item.isCenter) return <View key={item.label} style={{ width: 75 }} />;
-          const isActive = activeTab === item.label;
+          const isActive = activeTab === item.route;
           return (
             <TouchableOpacity key={item.label} style={styles.navItem} onPress={() => navigation.navigate(item.route, { currentUser })}>
               <Ionicons name={isActive ? item.activeIcon : item.iconName} size={24} color={isActive ? '#17cf26' : '#94a3b8'} />
@@ -30,7 +30,7 @@ export default function BuyerBottomNav({ navigation, activeTab, currentUser }) {
         <View style={[styles.marketCircle, activeTab === 'Marketplace' && styles.marketCircleActive]}>
           <Ionicons name="storefront" size={30} color="#fff" />
         </View>
-        <Text style={[styles.marketLabel, activeTab === 'Marketplace' && styles.activeLabel]}>Market</Text>
+        <Text style={[styles.marketLabel, activeTab === 'Marketplace' && styles.activeLabel]}>ตลาด</Text>
       </TouchableOpacity>
     </View>
   );

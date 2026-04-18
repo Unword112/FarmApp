@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, Image, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, Image, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator, Alert } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import SellerBottomNav from '../shared/SellerBottomNav';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
@@ -9,7 +10,7 @@ import AntDesign from '@expo/vector-icons/AntDesign';
 import { useUser } from '../../context/UserContext';
 import { supabase } from '../../lib/supabase';
 
-const GREEN = '#4CAF50';
+const GREEN = '#1e95d4';
 const GRAY = '#888';
 const BG = '#F5F5F5';
 const BORDER = '#E0E0E0';
@@ -27,11 +28,12 @@ function SectionCard({ icon, title, children }) {
 }
 
 export default function SellerProfileScreen({ navigation, route }) {
-  const { currentUser } = useUser();
+  const { currentUser, setCurrentUser } = useUser();
   const [user, setUser] = useState(currentUser || route.params?.currentUser || null);
   const [farm, setFarm] = useState(null);
   const [sellerProfile, setSellerProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [switching, setSwitching] = useState(false);
 
   useEffect(() => {
     if (currentUser?.id) {
@@ -50,6 +52,21 @@ export default function SellerProfileScreen({ navigation, route }) {
       .single();
     if (!error && data) setUser(data);
     setLoading(false);
+  };
+
+  const switchToBuyer = async () => {
+    if (switching) return;
+    setSwitching(true);
+    const { error } = await supabase
+      .from('users')
+      .update({ active_role: 'buyer' })
+      .eq('id', user.id);
+    if (!error) {
+      const updated = { ...currentUser, active_role: 'buyer' };
+      setCurrentUser(updated);
+      navigation.navigate('BuyerHome', { currentUser: updated });
+    }
+    setSwitching(false);
   };
 
   const fetchFarm = async (id) => {
@@ -80,22 +97,22 @@ export default function SellerProfileScreen({ navigation, route }) {
   }
 
   return (
-    <View style={styles.safe}>
+    <SafeAreaView style={styles.safe}>
       <ScrollView style={styles.scroll} contentContainerStyle={{ paddingBottom: 100 }} showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>My Profile</Text>
-          <TouchableOpacity><Text style={styles.helpText}>Help</Text></TouchableOpacity>
+          <Text style={styles.headerTitle}>โปรไฟล์ของฉัน</Text>
+          <TouchableOpacity onPress={() => Alert.alert('ช่วยเหลือ', 'หากพบปัญหาการใช้งาน\nติดต่อได้ที่ support@farmapp.com\nหรือโทร 02-xxx-xxxx')}><Text style={styles.helpText}>ช่วยเหลือ</Text></TouchableOpacity>
         </View>
 
         {/* Toggle */}
         <View style={styles.toggleWrapper}>
           <View style={styles.toggleContainer}>
-            <TouchableOpacity onPress={() => navigation.navigate('BuyerProfile', { currentUser: user })}>
-              <Text style={styles.toggleUnselected}>Buyer</Text>
+            <TouchableOpacity onPress={switchToBuyer} disabled={switching}>
+              <Text style={styles.toggleUnselected}>{switching ? '...' : 'ผู้ซื้อ'}</Text>
             </TouchableOpacity>
             <View style={styles.toggleSelected}>
-              <Text style={styles.toggleSelectedText}>Seller</Text>
+              <Text style={styles.toggleSelectedText}>เกษตรกร</Text>
             </View>
           </View>
         </View>
@@ -106,67 +123,67 @@ export default function SellerProfileScreen({ navigation, route }) {
           <Text style={styles.name}>{user?.full_name || '-'}</Text>
           <Text style={styles.phone}>{user?.phone || '-'}</Text>
           <View style={styles.verifiedBadge}>
-            <Text style={styles.verifiedText}>Verified Farmer ✓</Text>
+            <Text style={styles.verifiedText}>เกษตรกรที่ยืนยันแล้ว ✓</Text>
           </View>
-          <TouchableOpacity style={styles.editBtn}>
+          <TouchableOpacity style={styles.editBtn} onPress={() => Alert.alert('เร็วๆ นี้', 'ฟีเจอร์แก้ไขโปรไฟล์กำลังพัฒนา')}>
             <EvilIcons name="pencil" size={24} color="white" />
-            <Text style={styles.editBtnText}>Edit Profile</Text>
+            <Text style={styles.editBtnText}>แก้ไขโปรไฟล์</Text>
           </TouchableOpacity>
         </View>
 
         {/* Farm Details */}
-        <SectionCard icon={<MaterialCommunityIcons name="bicycle-cargo" size={24} color="#17cf26" />} title="Farm Details">
-          <Text style={styles.label}>Farm Name</Text>
+        <SectionCard icon={<MaterialCommunityIcons name="bicycle-cargo" size={24} color="#1e95d4" />} title="ข้อมูลฟาร์ม">
+          <Text style={styles.label}>ชื่อฟาร์ม</Text>
           <Text style={styles.value}>{farm?.name || '-'}</Text>
-          <Text style={styles.label}>Location</Text>
+          <Text style={styles.label}>สถานที่</Text>
           <Text style={styles.value}>{farm?.location || '-'}</Text>
-          <Text style={styles.label}>Description</Text>
+          <Text style={styles.label}>รายละเอียด</Text>
           <Text style={styles.value}>{farm?.description || '-'}</Text>
-          <Text style={styles.label}>Contact Phone</Text>
+          <Text style={styles.label}>เบอร์ติดต่อฟาร์ม</Text>
           <Text style={styles.value}>{farm?.contact_phone || '-'}</Text>
-          <Text style={styles.label}>Land Size</Text>
+          <Text style={styles.label}>ขนาดพื้นที่</Text>
           <Text style={styles.value}>{sellerProfile?.farm_size || '-'}</Text>
         </SectionCard>
 
         {/* Payment Info */}
-        <SectionCard icon={<FontAwesome name="bank" size={24} color="#17cf26" />} title="Payment Info">
-          <Text style={styles.label}>Bank Account</Text>
+        <SectionCard icon={<FontAwesome name="bank" size={24} color="#1e95d4" />} title="ข้อมูลการชำระเงิน">
+          <Text style={styles.label}>บัญชีธนาคาร</Text>
           <View style={styles.bankRow}>
             <AntDesign name="lock" size={24} color="black" />
             <Text style={styles.value}>{sellerProfile?.bank_name && sellerProfile?.bank_account ? `${sellerProfile.bank_name} •••• ${sellerProfile.bank_account.slice(-4)}` : '-'}</Text>
           </View>
           <Text style={styles.label}>วิธีชำระเงิน</Text>
           <Text style={styles.value}>{sellerProfile?.preferred_payment || '-'}</Text>
-          <TouchableOpacity style={styles.outlineBtn}>
-            <Text style={styles.outlineBtnText}>Manage Payments</Text>
+          <TouchableOpacity style={styles.outlineBtn} onPress={() => Alert.alert('เร็วๆ นี้', 'ฟีเจอร์จัดการการชำระเงินกำลังพัฒนา')}>
+            <Text style={styles.outlineBtnText}>จัดการการชำระเงิน</Text>
           </TouchableOpacity>
         </SectionCard>
 
         {/* Settings */}
         <TouchableOpacity style={[styles.card, styles.settingsRow]} onPress={() => navigation.navigate('SellerSettings')}>
           <View style={styles.rowCenter}>
-            <View style={styles.cardIconWrapper}><MaterialIcons name="settings" size={24} color="#17cf26" /></View>
-            <Text style={styles.cardTitle}>Settings</Text>
+            <View style={styles.cardIconWrapper}><MaterialIcons name="settings" size={24} color="#1e95d4" /></View>
+            <Text style={styles.cardTitle}>ตั้งค่า</Text>
           </View>
           <Text style={styles.chevron}>›</Text>
         </TouchableOpacity>
 
         {/* Log Out */}
         <TouchableOpacity style={styles.logoutBtn} onPress={() => navigation.navigate('Login')}>
-          <Text style={styles.logoutText}>Log Out  ↪</Text>
+          <Text style={styles.logoutText}>ออกจากระบบ  ↪</Text>
         </TouchableOpacity>
 
-        <Text style={styles.version}>App Version 1.0.0</Text>
+        <Text style={styles.version}>เวอร์ชัน 1.0.0</Text>
       </ScrollView>
       <SellerBottomNav activeTab="SellerProfile" navigation={navigation} />
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: BG },
   scroll: { flex: 1, paddingHorizontal: 16 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 44, paddingBottom: 8 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 8 },
   headerTitle: { fontSize: 20, fontWeight: 'bold', color: '#1A1A1A' },
   helpText: { fontSize: 15, color: GREEN, fontWeight: '600' },
   toggleWrapper: { alignItems: 'center', marginVertical: 12 },
@@ -178,13 +195,13 @@ const styles = StyleSheet.create({
   avatar: { width: 100, height: 100, borderRadius: 50, borderWidth: 3, borderColor: '#fff' },
   name: { fontSize: 20, fontWeight: 'bold', marginTop: 10, color: '#1A1A1A' },
   phone: { color: GRAY, fontSize: 14, marginTop: 4 },
-  verifiedBadge: { backgroundColor: '#E8F5E9', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 5, marginTop: 8, flexDirection: 'row', alignItems: 'center' },
+  verifiedBadge: { backgroundColor: '#b1e4e7', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 5, marginTop: 8, flexDirection: 'row', alignItems: 'center' },
   verifiedText: { color: GREEN, fontWeight: '600', fontSize: 13 },
   editBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: GREEN, borderRadius: 30, paddingVertical: 12, paddingHorizontal: 40, marginTop: 14 },
   editBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
   card: { backgroundColor: '#fff', borderRadius: 16, padding: 16, marginVertical: 8, elevation: 2, shadowColor: '#000', shadowOpacity: 0.05 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
-  cardIconWrapper: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#e6faea', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  cardIconWrapper: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#e0f3fb', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   cardTitle: { fontSize: 17, fontWeight: '700', color: '#1A1A1A' },
   label: { fontSize: 12, color: GRAY, marginTop: 10 },
   value: { fontSize: 18, fontWeight: '600', color: '#1A1A1A', marginTop: 2 },

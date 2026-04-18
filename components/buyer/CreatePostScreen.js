@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   StyleSheet,
   Text,
@@ -17,18 +17,20 @@ import { Video, ResizeMode } from 'expo-av';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../../lib/supabase';
 
-// ✅ 1. Import useUser เข้ามาเพื่อดึงข้อมูลคนล็อกอิน
-import { useUser } from '../../context/UserContext'; 
+import { useUser } from '../../context/UserContext';
 
 const TAG_OPTIONS = ['Tips', 'Market Trends', 'Pest Control', 'Group Order'];
 
 const CreatePostScreen = ({ route, navigation }) => {
-  // ✅ 2. ดึง currentUser ออกมาจาก Context
-  const { currentUser } = useUser(); 
+  const { currentUser } = useUser();
 
   const [postText, setPostText] = useState("");
   const [mediaUri, setMediaUri] = useState(null);
   const [mediaType, setMediaType] = useState(null);
+  const [mediaAsset, setMediaAsset] = useState(null);
+  const [products, setProducts] = useState([]);
+  const [selectedProductId, setSelectedProductId] = useState(null);
+  const [isLoadingProducts, setIsLoadingProducts] = useState(false);
   const [selectedTag, setSelectedTag] = useState(TAG_OPTIONS[0]);
   const [isPosting, setIsPosting] = useState(false);
 
@@ -50,40 +52,57 @@ const CreatePostScreen = ({ route, navigation }) => {
     let result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: type === 'video' ? ImagePicker.MediaTypeOptions.Videos : ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
-      quality: 0.7, 
+      quality: 0.7,
     });
-    
+
     if (!result.canceled) {
-      setMediaUri(result.assets[0].uri);
-      setMediaType(result.assets[0].type);
+      const selectedAsset = result.assets[0];
+      setMediaUri(selectedAsset.uri);
+      setMediaType(selectedAsset.type);
+      setMediaAsset(selectedAsset);
     }
   };
 
   const handlePost = async () => {
     if (postText.trim() === "" && !mediaUri) return;
-    
-    // ✅ 3. เช็คก่อนว่ามีข้อมูลผู้ใช้ที่ล็อกอินอยู่ไหม
+
+    if (selectedTag === 'Group Order' && !selectedProductId) {
+      Alert.alert('แจ้งเตือน', 'กรุณาเลือกสินค้าที่ต้องการเปิดกลุ่มออเดอร์');
+      return;
+    }
+
     if (!currentUser || !currentUser.id) {
       Alert.alert('แจ้งเตือน', 'กรุณาเข้าสู่ระบบก่อนทำการโพสต์');
       return;
     }
 
-    setIsPosting(true); 
+    setIsPosting(true);
     let publicMediaUrl = null;
 
     if (mediaUri) {
       try {
         const response = await fetch(mediaUri);
-        const blob = await response.blob();
+        const arrayBuffer = await response.arrayBuffer();
 
-        const fileExt = mediaUri.split('.').pop() || (mediaType === 'video' ? 'mp4' : 'jpg');
-        const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
-        const fileContentType = mediaType === 'video' ? 'video/mp4' : 'image/jpeg';
+        const assetFileName = mediaAsset?.fileName || mediaUri.split('/').pop() || '';
+        const matchedExt = assetFileName.match(/\.([a-zA-Z0-9]+)(?:\?|$)/);
+        const fileExt = matchedExt?.[1]?.toLowerCase() || (mediaType === 'video' ? 'mp4' : 'jpg');
+        const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 10)}.${fileExt}`;
+        const fileContentType =
+          mediaAsset?.mimeType ||
+          (mediaType === 'video'
+            ? fileExt === 'mov'
+              ? 'video/quicktime'
+              : 'video/mp4'
+            : fileExt === 'png'
+              ? 'image/png'
+              : 'image/jpeg');
 
         const { error: uploadError } = await supabase.storage
           .from('post-media')
-          .upload(fileName, blob, {
+          .upload(fileName, arrayBuffer, {
             contentType: fileContentType,
+            upsert: false,
           });
 
         if (uploadError) {
@@ -98,7 +117,6 @@ const CreatePostScreen = ({ route, navigation }) => {
           .getPublicUrl(fileName);
 
         publicMediaUrl = publicUrlData.publicUrl;
-
       } catch (error) {
         console.error("Processing Error:", error);
         Alert.alert('เกิดข้อผิดพลาด', 'ไม่สามารถเตรียมไฟล์เพื่ออัปโหลดได้');
@@ -107,21 +125,21 @@ const CreatePostScreen = ({ route, navigation }) => {
       }
     }
 
-    // ✅ 4. ใช้ ID ของผู้ใช้จริงจาก Context
+    const payload = {
+      content: postText,
+      tag: selectedTag,
+      media_url: publicMediaUrl,
+      media_type: mediaUri ? mediaType : null,
+      user_id: currentUser.id,
+      likes: 0,
+      product_id: selectedProductId,
+    };
+
     const { error: insertError } = await supabase
       .from('community_posts')
-      .insert([
-        {
-          content: postText,
-          tag: selectedTag,
-          media_url: publicMediaUrl, 
-          media_type: mediaType || 'image',
-          user_id: currentUser.id, // 👈 ดึง id มาใช้ตรงๆ เลย
-          likes: 0
-        }
-      ]);
+      .insert([payload]);
 
-    setIsPosting(false); 
+    setIsPosting(false);
 
     if (!insertError) {
       navigation.navigate('Discussion');
@@ -131,6 +149,28 @@ const CreatePostScreen = ({ route, navigation }) => {
     }
   };
 
+  const fetchGroupProducts = async () => {
+    setIsLoadingProducts(true);
+    const { data, error } = await supabase
+      .from('products')
+      .select('id, name, price, price_unit')
+      .eq('is_group_order', true)
+      .eq('is_active', true);
+
+    if (!error && data) {
+      setProducts(data);
+    }
+    setIsLoadingProducts(false);
+  };
+
+  useEffect(() => {
+    if (selectedTag === 'Group Order') {
+      fetchGroupProducts();
+    } else {
+      setSelectedProductId(null);
+    }
+  }, [selectedTag]);
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
@@ -138,11 +178,11 @@ const CreatePostScreen = ({ route, navigation }) => {
           <Ionicons name="close" size={28} color="#64748b" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Create Post</Text>
-        
-        <TouchableOpacity 
-          style={[styles.postButton, isPosting && { backgroundColor: '#94a3b8' }]} 
+
+        <TouchableOpacity
+          style={[styles.postButton, isPosting && { backgroundColor: '#94a3b8' }]}
           onPress={handlePost}
-          disabled={isPosting} 
+          disabled={isPosting}
         >
           {isPosting ? (
             <ActivityIndicator size="small" color="#ffffff" />
@@ -160,7 +200,7 @@ const CreatePostScreen = ({ route, navigation }) => {
             multiline
             value={postText}
             onChangeText={setPostText}
-            editable={!isPosting} 
+            editable={!isPosting}
           />
           {mediaUri && (
             <View style={styles.previewContainer}>
@@ -173,13 +213,20 @@ const CreatePostScreen = ({ route, navigation }) => {
                   isLooping
                 />
               ) : (
-                <Image 
-                  source={{ uri: mediaUri }} 
-                  style={styles.previewMedia} 
+                <Image
+                  source={{ uri: mediaUri }}
+                  style={styles.previewMedia}
                 />
               )}
               {!isPosting && (
-                <TouchableOpacity style={styles.removeBtn} onPress={() => setMediaUri(null)}>
+                <TouchableOpacity
+                  style={styles.removeBtn}
+                  onPress={() => {
+                    setMediaUri(null);
+                    setMediaType(null);
+                    setMediaAsset(null);
+                  }}
+                >
                   <Text style={{ color: '#fff' }}>✕</Text>
                 </TouchableOpacity>
               )}
@@ -196,7 +243,7 @@ const CreatePostScreen = ({ route, navigation }) => {
             </TouchableOpacity>
           </View>
         </View>
-        
+
         <View style={styles.tagSection}>
           <View style={styles.tagHeaderRow}>
             <Ionicons name="pricetag" size={18} color="#11d432" />
@@ -215,6 +262,42 @@ const CreatePostScreen = ({ route, navigation }) => {
               </TouchableOpacity>
             ))}
           </ScrollView>
+
+          {selectedTag === 'Group Order' && (
+            <View style={styles.productPickerSection}>
+              <View style={styles.tagHeaderRow}>
+                <Ionicons name="cart" size={18} color="#11d432" />
+                <Text style={styles.sectionTitle}>Select Group Product</Text>
+              </View>
+
+              {isLoadingProducts ? (
+                <ActivityIndicator size="small" color="#11d432" />
+              ) : (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tagScroll}>
+                  {products.map((item) => (
+                    <TouchableOpacity
+                      key={item.id}
+                      style={[
+                        styles.productItem,
+                        selectedProductId === item.id && styles.productItemActive
+                      ]}
+                      onPress={() => setSelectedProductId(item.id)}
+                      disabled={isPosting}
+                    >
+                      <Text style={[styles.productItemText, selectedProductId === item.id && styles.productItemTextActive]}>
+                        {item.name} ({item.price} ฿)
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                  {products.length === 0 && (
+                    <Text style={{ color: '#94a3b8', fontSize: 13, paddingLeft: 4 }}>
+                      No products available for group order.
+                    </Text>
+                  )}
+                </ScrollView>
+              )}
+            </View>
+          )}
         </View>
 
         <View style={styles.infoBox}>
@@ -258,6 +341,34 @@ const styles = StyleSheet.create({
   infoTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
   infoTitle: { fontSize: 14, fontWeight: '700', color: '#1e293b' },
   infoDesc: { fontSize: 13, color: '#475569', lineHeight: 20, paddingLeft: 28 },
+  productPickerSection: {
+    marginTop: 20,
+    paddingTop: 15,
+    borderTopWidth: 1,
+    borderTopColor: '#e2e8f0',
+  },
+  productItem: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    marginRight: 8,
+  },
+  productItemActive: {
+    borderColor: '#11d432',
+    backgroundColor: '#f0fdf4',
+  },
+  productItemText: {
+    fontSize: 14,
+    color: '#475569',
+    fontWeight: '500',
+  },
+  productItemTextActive: {
+    color: '#11d432',
+    fontWeight: '700',
+  },
 });
 
 export default CreatePostScreen;

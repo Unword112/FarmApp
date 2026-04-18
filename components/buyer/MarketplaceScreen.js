@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
+import { useFocusEffect } from "@react-navigation/native";
 import {
   View,
   Text,
@@ -10,6 +11,7 @@ import {
   Pressable,
   TextInput,
 } from "react-native";
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import BuyerBottomNav from "../shared/BuyerBottomNav";
@@ -29,66 +31,68 @@ const CATEGORIES = [
   "Processed goods",
 ];
 
-const MOCK_NOTIFICATIONS = [
-  {
-    id: "1",
-    title: "📢 เปิดหารค่าส่ง!",
-    desc: "อ้อยคั้นน้ำสุพรรณบุรี50 ขาดอีก 50 kg ด่วน!",
-    time: "10 นาทีที่แล้ว",
-    isRead: false,
-  },
-  {
-    id: "2",
-    title: "📦 ออเดอร์กำลังจัดส่ง",
-    desc: "ออเดอร์ #OD1234 ของคุณกำลังเดินทาง",
-    time: "2 ชั่วโมงที่แล้ว",
-    isRead: true,
-  },
-  {
-    id: "3",
-    title: "🔴 Live สดเริ่มแล้ว",
-    desc: "ฟาร์มลุงปรีดี เริ่มไลฟ์สดแล้ว แวะไปดูเลย!",
-    time: "1 วันที่แล้ว",
-    isRead: true,
-  },
-];
+const CATEGORY_LABELS = {
+  "All": "ทั้งหมด",
+  "Vegetables": "ผัก",
+  "Fruits": "ผลไม้",
+  "Beverages": "เครื่องดื่ม",
+  "Processed goods": "แปรรูป",
+};
 
-export default function MarketplaceScreen({ navigation }) {
-  const { cart, setCart } = useUser();
+export default function MarketplaceScreen({ route, navigation }) {
+  const { cart, setCart, unreadCount } = useUser();
+  const insets = useSafeAreaInsets();
+  const selectedFarmId = route?.params?.farmId || null;
+  const selectedFarmName = route?.params?.farmName || "";
 
   const [activeCategory, setActiveCategory] = useState("All");
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(route?.params?.searchQuery || "");
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [isProductModalVisible, setIsProductModalVisible] = useState(false);
   const [modalQuantity, setModalQuantity] = useState(1);
-  const [isNotifVisible, setIsNotifVisible] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      let isCancelled = { value: false };
+      fetchProducts(isCancelled);
+      return () => { isCancelled.value = true; };
+    }, [fetchProducts])
+  );
 
   useEffect(() => {
     fetchProducts();
-  }, [activeCategory]);
+  }, [activeCategory, selectedFarmId]);
 
-  const fetchProducts = async () => {
+  const fetchProducts = useCallback(async (isCancelled = { value: false }) => {
     setLoading(true);
     try {
       let query = supabase
         .from("products")
-        .select("*, farms!products_farm_id_fkey(name)");
+        .select("*, farms!products_farm_id_fkey(id, name)")
+        .eq("is_active", true);
 
       if (activeCategory !== "All") {
         query = query.eq("category", activeCategory);
       }
+
+      if (selectedFarmId) {
+        query = query.eq("farm_id", selectedFarmId);
+      }
+
       const { data, error } = await query;
+      if (isCancelled.value) return;
       if (error) throw error;
-      if (data) setProducts(data);
+      setProducts(data || []);
     } catch (error) {
       console.error("Error fetching products:", error);
+      setProducts([]);
     } finally {
-      setLoading(false);
+      if (!isCancelled.value) setLoading(false);
     }
-  };
+  }, [activeCategory, selectedFarmId]);
 
   const openProductDetail = (product) => {
     setSelectedProduct(product);
@@ -100,6 +104,13 @@ export default function MarketplaceScreen({ navigation }) {
     const cartItem = { ...product, selectedQuantity: quantity };
     setCart((prevCart) => [...prevCart, cartItem]);
     setIsProductModalVisible(false);
+  };
+
+  const clearFarmFilter = () => {
+    navigation.setParams({
+      farmId: undefined,
+      farmName: undefined,
+    });
   };
 
   const displayProducts = products.filter((p) => {
@@ -114,6 +125,24 @@ export default function MarketplaceScreen({ navigation }) {
   return (
     <View style={styles.safe}>
       <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
+        {selectedFarmId && (
+          <View style={styles.filterBanner}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.filterBannerLabel}>แสดงสินค้าจาก</Text>
+              <Text style={styles.filterBannerName}>
+                {selectedFarmName || "ฟาร์มที่เลือก"}
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={styles.clearFilterBtn}
+              onPress={clearFarmFilter}
+            >
+              <Ionicons name="close" size={16} color={GREEN} />
+              <Text style={styles.clearFilterText}>ล้าง</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
         <View style={styles.categoryRow}>
           {CATEGORIES.map((cat) => (
             <TouchableOpacity
@@ -130,7 +159,7 @@ export default function MarketplaceScreen({ navigation }) {
                   activeCategory === cat && styles.catTextActive,
                 ]}
               >
-                {cat}
+                {CATEGORY_LABELS[cat] || cat}
               </Text>
             </TouchableOpacity>
           ))}
@@ -165,7 +194,6 @@ export default function MarketplaceScreen({ navigation }) {
                     {p.name}
                   </Text>
 
-                  {/* แสดงชื่อฟาร์มที่ดึงมาจาก Database */}
                   <View style={styles.farmRow}>
                     <Ionicons name="storefront" size={12} color={GREEN} />
                     <Text style={styles.farmText} numberOfLines={1}>
@@ -181,7 +209,7 @@ export default function MarketplaceScreen({ navigation }) {
                     <View style={styles.priceBlock}>
                       <Text style={styles.productPrice}>{p.price}</Text>
                       <Text style={styles.productUnit}>
-                        baht/{p.price_unit}
+                        ฿/{p.price_unit}
                       </Text>
                     </View>
 
@@ -219,7 +247,9 @@ export default function MarketplaceScreen({ navigation }) {
                   color: GRAY,
                 }}
               >
-                ไม่พบสินค้าที่ค้นหา
+                {selectedFarmId
+                  ? `ไม่พบสินค้าของฟาร์ม ${selectedFarmName || ""}`
+                  : "ไม่พบสินค้าที่ค้นหา"}
               </Text>
             )}
           </View>
@@ -305,58 +335,32 @@ export default function MarketplaceScreen({ navigation }) {
         </Pressable>
       </Modal>
 
-      <Modal
-        animationType="fade"
-        transparent={true}
-        visible={isNotifVisible}
-        onRequestClose={() => setIsNotifVisible(false)}
-      >
-        <Pressable
-          style={styles.notifOverlay}
-          onPress={() => setIsNotifVisible(false)}
-        >
-          <Pressable style={styles.notifBox}>
-            <Text style={styles.notifHeader}>การแจ้งเตือน</Text>
-            {MOCK_NOTIFICATIONS.map((notif) => (
-              <View
-                key={notif.id}
-                style={[styles.notifItem, !notif.isRead && styles.notifUnread]}
-              >
-                <View style={styles.notifIconCircle}>
-                  <Ionicons
-                    name={
-                      notif.isRead ? "notifications-outline" : "notifications"
-                    }
-                    size={20}
-                    color={GREEN}
-                  />
-                </View>
-                <View style={styles.notifTextContent}>
-                  <Text style={styles.notifTitle}>{notif.title}</Text>
-                  <Text style={styles.notifDesc} numberOfLines={2}>
-                    {notif.desc}
-                  </Text>
-                  <Text style={styles.notifTime}>{notif.time}</Text>
-                </View>
-                {!notif.isRead && <View style={styles.unreadDot} />}
-              </View>
-            ))}
-          </Pressable>
-        </Pressable>
-      </Modal>
-
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Marketplace</Text>
+      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
+        <Text style={styles.headerTitle}>
+          {selectedFarmId && selectedFarmName
+            ? selectedFarmName
+            : "ตลาด"}
+        </Text>
         <View style={styles.headerIcons}>
           <TouchableOpacity
             style={styles.iconBtn}
-            onPress={() => setIsNotifVisible(true)}
+            onPress={() => navigation.navigate("Conversations")}
+          >
+            <Ionicons name="chatbubble-ellipses" size={24} color="#374151" />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.iconBtn}
+            onPress={() => navigation.navigate("Notifications")}
           >
             <View>
               <Ionicons name="notifications" size={24} color="#374151" />
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>1</Text>
-              </View>
+              {unreadCount > 0 && (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </Text>
+                </View>
+              )}
             </View>
           </TouchableOpacity>
           <TouchableOpacity
@@ -375,7 +379,7 @@ export default function MarketplaceScreen({ navigation }) {
         </View>
       </View>
 
-      <View style={styles.searchBar}>
+      <View style={[styles.searchBar, { top: insets.top + 65 }]}>
         <Ionicons
           name="search"
           size={20}
@@ -384,14 +388,14 @@ export default function MarketplaceScreen({ navigation }) {
         />
         <TextInput
           style={styles.searchInput}
-          placeholder="Search seeds, tools, or fertilizers..."
+          placeholder="ค้นหาสินค้า อุปกรณ์ หรือวัสดุเกษตร..."
           placeholderTextColor={GRAY}
           value={searchQuery}
           onChangeText={setSearchQuery}
         />
       </View>
 
-      <BuyerBottomNav navigation={navigation} activeTab="Market" />
+      <BuyerBottomNav navigation={navigation} activeTab="Marketplace" />
     </View>
   );
 }
@@ -407,12 +411,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 16,
-    paddingTop: 50,
     paddingBottom: 8,
     backgroundColor: "#fff",
     zIndex: 10,
   },
-  headerTitle: { fontSize: 24, fontWeight: "800", color: "#1F2937" },
+  headerTitle: { fontSize: 24, fontWeight: "800", color: "#1F2937", flex: 1 },
   headerIcons: { flexDirection: "row", gap: 4 },
   iconBtn: { padding: 8 },
   badge: {
@@ -431,7 +434,6 @@ const styles = StyleSheet.create({
 
   searchBar: {
     position: "absolute",
-    top: 96,
     left: 16,
     right: 16,
     backgroundColor: "#F3F4F6",
@@ -442,9 +444,47 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
-  searchInput: { flex: 1, fontSize: 14, color: "#1F2937", height: 24 },
+  searchInput: { flex: 1, fontSize: 14, color: "#1F2937" },
 
   scroll: { flex: 1, marginTop: 155 },
+  filterBanner: {
+    marginHorizontal: 16,
+    marginTop: 12,
+    marginBottom: 4,
+    padding: 12,
+    borderRadius: 14,
+    backgroundColor: "#ECFDF3",
+    borderWidth: 1,
+    borderColor: "#CDEED8",
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  filterBannerLabel: {
+    fontSize: 12,
+    color: "#4B5563",
+    marginBottom: 2,
+  },
+  filterBannerName: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: GREEN,
+  },
+  clearFilterBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    backgroundColor: "#fff",
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "#D1FAE5",
+  },
+  clearFilterText: {
+    color: GREEN,
+    fontWeight: "700",
+    marginLeft: 4,
+    fontSize: 12,
+  },
   categoryRow: {
     flexDirection: "row",
     paddingHorizontal: 16,
@@ -580,60 +620,4 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   modalAddBtnText: { color: "#fff", fontSize: 17, fontWeight: "bold" },
-
-  notifOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.3)",
-    paddingTop: 90,
-    alignItems: "center",
-  },
-  notifBox: {
-    width: "90%",
-    backgroundColor: "#fff",
-    borderRadius: 16,
-    padding: 16,
-    shadowColor: "#000",
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
-    elevation: 5,
-  },
-  notifHeader: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: "#111827",
-    marginBottom: 12,
-  },
-  notifItem: {
-    flexDirection: "row",
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderColor: "#F3F4F6",
-    alignItems: "center",
-  },
-  notifUnread: {
-    backgroundColor: "#F0FDF4",
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    marginHorizontal: -8,
-  },
-  notifIconCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "#E8F5E9",
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 12,
-  },
-  notifTextContent: { flex: 1 },
-  notifTitle: { fontSize: 14, fontWeight: "700", color: "#111827" },
-  notifDesc: { fontSize: 12, color: GRAY, marginTop: 2 },
-  notifTime: { fontSize: 10, color: "#9CA3AF", marginTop: 4 },
-  unreadDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: GREEN,
-    marginLeft: 8,
-  },
 });

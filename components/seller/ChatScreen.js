@@ -1,149 +1,250 @@
-import React, { useState } from 'react';
-import { View, Text, Image, TouchableOpacity, ScrollView, TextInput, StyleSheet } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  View, Text, Image, TouchableOpacity, ScrollView,
+  TextInput, StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { supabase } from '../../lib/supabase';
+import { useUser } from '../../context/UserContext';
 
-const GREEN = '#4CAF50';
-const DARK_GREEN = '#1B5E20';
+const GREEN = '#1e95d4';
 const GRAY = '#888';
 
-const messages = [
-  { id: 1, sent: false, text: 'สวัสดีครับ มันฝรั่ง 100 กิโล ลดราคาได้อีกนิดไหมครับ? ผมจะรับไปขายต่อที่ตลาดครับ', time: '10:30 น.' },
-  {
-    id: 2, sent: true,
-    text: 'สวัสดีค่ะ ถ้าคุณสมชายรับครบ 100 กิโล ลดให้เหลือกิโลละ 23 บาท รวมเป็น 2,300 บาท สนใจไหมคะ?',
-    offer: { product: 'กะหล่ำปลี 100 กก.', price: '2,300', label: 'ราคาร้านเสนอ' },
-    time: '10:32 น.', read: true,
-  },
-  { id: 3, sent: false, text: 'ตกลงครับ', time: '10:35 น.' },
-];
-
-export default function SellerChatScreen({ navigation }) {
+export default function SellerChatScreen({ route, navigation }) {
+  const { conversationId, buyerInfo: buyerInfoParam, product: productParam } = route?.params || {};
+  const { currentUser } = useUser();
   const [msg, setMsg] = useState('');
+  const [messages, setMessages] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [buyerInfo, setBuyerInfo] = useState(buyerInfoParam || null);
+  const [product, setProduct] = useState(productParam || null);
+  const scrollRef = useRef(null);
+
+  useEffect(() => {
+    if (!conversationId) { setLoading(false); return; }
+    fetchConvDetails();
+    fetchMessages();
+
+    const channel = supabase
+      .channel(`seller-messages:${conversationId}:${Date.now()}`)
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'messages',
+        filter: `conversation_id=eq.${conversationId}`,
+      }, (payload) => {
+        setMessages((prev) => {
+          const filtered = prev.filter(
+            (m) => !(m.id?.startsWith('temp_') && m.sender_id === payload.new.sender_id && m.content === payload.new.content)
+          );
+          if (filtered.some((m) => m.id === payload.new.id)) return filtered;
+          return [...filtered, payload.new];
+        });
+        setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
+      })
+      .subscribe();
+
+    return () => supabase.removeChannel(channel);
+  }, [conversationId]);
+
+  const fetchConvDetails = async () => {
+    if (buyerInfoParam && productParam) return;
+    const { data } = await supabase
+      .from('conversations')
+      .select(`
+        products(name, image_url, price, price_unit),
+        buyer:users!conversations_buyer_id_fkey(id, full_name, avatar_url)
+      `)
+      .eq('id', conversationId)
+      .single();
+    if (data) {
+      if (!buyerInfo) setBuyerInfo(data.buyer);
+      if (!product) setProduct(data.products);
+    }
+  };
+
+  const fetchMessages = async () => {
+    const { data } = await supabase
+      .from('messages')
+      .select('id, sender_id, content, media_url, created_at')
+      .eq('conversation_id', conversationId)
+      .order('created_at', { ascending: true });
+    if (data) {
+      setMessages(data);
+      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: false }), 100);
+    }
+    setLoading(false);
+  };
+
+  const handleSend = async () => {
+    const text = msg.trim();
+    if (!text) return;
+
+    const tempId = `temp_${Date.now()}`;
+    const tempMsg = {
+      id: tempId,
+      sender_id: currentUser.id,
+      content: text,
+      media_url: null,
+      created_at: new Date().toISOString(),
+    };
+    setMessages((prev) => [...prev, tempMsg]);
+    setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
+    setMsg('');
+
+    try {
+      const { error } = await supabase.from('messages').insert({
+        conversation_id: conversationId,
+        sender_id: currentUser.id,
+        content: text,
+      });
+      if (error) throw error;
+    } catch (err) {
+      console.error('Error sending:', err);
+      setMessages((prev) => prev.filter((m) => m.id !== tempId));
+      setMsg(text);
+    }
+  };
+
+  const formatTime = (dateStr) =>
+    new Date(dateStr).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+
+  if (loading) {
+    return (
+      <View style={[styles.safe, { justifyContent: 'center', alignItems: 'center' }]}>
+        <ActivityIndicator size="large" color={GREEN} />
+      </View>
+    );
+  }
 
   return (
-    <View style={styles.safe}>
-      {/* Header */}
+    <SafeAreaView style={styles.safe}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.navigate('DealManagement')}>
-          <Text style={styles.back}>←</Text>
+        <TouchableOpacity onPress={() => navigation.goBack()}>
+          <Ionicons name="arrow-back" size={24} color="#1A1A1A" />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
-          <Text style={styles.headerName}>คุณสมชาย (ผู้ซื้อ)</Text>
-          <Text style={styles.headerStatus}>กำลังออนไลน์</Text>
+          <Text style={styles.headerName}>{buyerInfo?.full_name || 'ผู้ซื้อ'}</Text>
+          <Text style={styles.headerStatus}>ผู้ซื้อ</Text>
         </View>
-        <TouchableOpacity style={styles.callBtn}>
-          <Text style={{ fontSize: 22 }}>📞</Text>
-        </TouchableOpacity>
+        <View style={{ width: 40 }} />
       </View>
 
-      {/* Product Interest Card */}
-      <View style={styles.productCard}>
-        <Image source={{ uri: 'https://images.unsplash.com/photo-1558818498-28c1e002b655?w=100' }} style={styles.productImg} />
-        <View style={styles.productInfo}>
-          <Text style={styles.productLabel}>สินค้าที่สนใจ</Text>
-          <Text style={styles.productName}>กะหล่ำปลี 100 กก.</Text>
-          <View style={styles.priceRow}>
-            <Text style={styles.productPrice}>3050</Text>
-            <View style={styles.priceBadge}><Text style={styles.priceBadgeText}>ราคาเสนอ</Text></View>
+      {product && (
+        <View style={styles.productCard}>
+          <Image source={{ uri: product.image_url }} style={styles.productImg} />
+          <View style={styles.productInfo}>
+            <Text style={styles.productLabel}>สินค้าที่สนใจ</Text>
+            <Text style={styles.productName} numberOfLines={1}>{product.name}</Text>
+            <Text style={styles.productPrice}>
+              {product.price}{' '}
+              <Text style={{ fontSize: 12, color: GRAY }}>บาท/{product.price_unit}</Text>
+            </Text>
           </View>
         </View>
-      </View>
+      )}
 
-      <ScrollView style={styles.chatArea} showsVerticalScrollIndicator={false}>
-        <View style={styles.dateLabelRow}>
-          <Text style={styles.dateLabel}>วันนี้</Text>
-        </View>
-
-        {messages.map((m) => (
-          <View key={m.id}>
-            <View style={[styles.messageRow, m.sent && styles.sentRow]}>
-              {!m.sent && <View style={styles.receiverAvatar}><Text style={{ fontSize: 14 }}>👤</Text></View>}
-              <View style={[styles.bubble, m.sent ? styles.sentBubble : styles.receivedBubble]}>
-                <Text style={[styles.bubbleText, m.sent && styles.sentText]}>{m.text}</Text>
-                {m.offer && (
-                  <View style={styles.offerCard}>
-                    <Text style={styles.offerLabel}>เสนอราคาพิเศษ</Text>
-                    <View style={styles.offerRow}>
-                      <View>
-                        <Text style={styles.offerProduct}>{m.offer.product}</Text>
-                        <View style={styles.offerPriceRow}>
-                          <Text style={styles.offerPrice}>{m.offer.price}</Text>
-                          <View style={styles.offerBadge}><Text style={styles.offerBadgeText}>{m.offer.label}</Text></View>
-                        </View>
-                      </View>
-                      <TouchableOpacity style={styles.acceptBtn}><Text style={styles.acceptText}>รับ</Text></TouchableOpacity>
+      <ScrollView ref={scrollRef} style={styles.chatArea} showsVerticalScrollIndicator={false}>
+        {messages.length === 0 ? (
+          <View style={{ alignItems: 'center', marginTop: 40 }}>
+            <Ionicons name="chatbubbles-outline" size={48} color="#E5E7EB" />
+            <Text style={{ color: GRAY, marginTop: 10 }}>ยังไม่มีข้อความ</Text>
+          </View>
+        ) : (
+          messages.map((m) => {
+            const isSelf = m.sender_id === currentUser?.id;
+            return (
+              <View key={m.id}>
+                <View style={[styles.messageRow, isSelf && styles.sentRow]}>
+                  {!isSelf && (
+                    <View style={styles.receiverAvatar}>
+                      <Ionicons name="person" size={18} color={GRAY} />
                     </View>
+                  )}
+                  <View style={[styles.bubble, isSelf ? styles.sentBubble : styles.receivedBubble]}>
+                    <Text style={[styles.bubbleText, isSelf && styles.sentText]}>{m.content}</Text>
                   </View>
-                )}
+                </View>
+                <View style={[styles.timeRow, isSelf && styles.sentTimeRow]}>
+                  <Text style={styles.timeText}>{formatTime(m.created_at)}</Text>
+                </View>
               </View>
-              {m.sent && (
-                <View style={styles.senderAvatar}><Text style={{ fontSize: 14 }}>🚜</Text></View>
-              )}
-            </View>
-            <View style={[styles.timeRow, m.sent && styles.sentTimeRow]}>
-              {m.read && !m.sent && <Text style={styles.readLabel}>อ่านแล้ว </Text>}
-              <Text style={styles.timeText}>{m.time}</Text>
-            </View>
-          </View>
-        ))}
-        <View style={{ height: 20 }} />
+            );
+          })
+        )}
+        <View style={{ height: 10 }} />
       </ScrollView>
 
-      {/* Input */}
       <View style={styles.inputArea}>
-        <TouchableOpacity style={styles.attachBtn}><Text style={{ fontSize: 22 }}>🖼</Text></TouchableOpacity>
-        <TextInput style={styles.textInput} placeholder="พิมพ์ข้อความที่นี่..." placeholderTextColor={GRAY} value={msg} onChangeText={setMsg} />
-        <TouchableOpacity style={styles.sendBtn}><Text style={styles.sendText}>ส่ง</Text></TouchableOpacity>
+        <TextInput
+          style={styles.textInput}
+          placeholder="พิมพ์ข้อความที่นี่..."
+          placeholderTextColor="#9CA3AF"
+          value={msg}
+          onChangeText={setMsg}
+          onSubmitEditing={handleSend}
+        />
+        <TouchableOpacity
+          style={[styles.sendBtn, !msg.trim() && { opacity: 0.5 }]}
+          onPress={handleSend}
+          disabled={!msg.trim()}
+        >
+          <Ionicons name="send" size={18} color="#fff" />
+        </TouchableOpacity>
       </View>
-    </View>
+    </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#fff' },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 44, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: '#E0E0E0' },
-  back: { fontSize: 24, marginRight: 10 },
+  header: {
+    flexDirection: 'row', alignItems: 'center',
+    paddingHorizontal: 16, paddingBottom: 12,
+    borderBottomWidth: 1, borderBottomColor: '#F3F4F6',
+  },
   headerCenter: { flex: 1, alignItems: 'center' },
-  headerName: { fontSize: 16, fontWeight: '700', color: DARK_GREEN },
-  headerStatus: { fontSize: 12, color: '#66BB6A' },
-  callBtn: { padding: 8 },
-  productCard: { flexDirection: 'row', alignItems: 'center', margin: 12, backgroundColor: '#F5F5F5', borderRadius: 12, padding: 12 },
+  headerName: { fontSize: 16, fontWeight: '700' },
+  headerStatus: { fontSize: 12, color: GRAY },
+  productCard: {
+    flexDirection: 'row', alignItems: 'center',
+    margin: 12, backgroundColor: '#F9FAFB',
+    borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#E5E7EB',
+  },
   productImg: { width: 64, height: 64, borderRadius: 10, marginRight: 12 },
   productInfo: { flex: 1 },
   productLabel: { fontSize: 12, color: GRAY },
-  productName: { fontSize: 16, fontWeight: '700', color: '#1A1A1A' },
-  priceRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
-  productPrice: { fontSize: 18, fontWeight: '800', color: '#1A1A1A' },
-  priceBadge: { backgroundColor: '#E8F5E9', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 3 },
-  priceBadgeText: { color: GREEN, fontSize: 12, fontWeight: '600' },
+  productName: { fontSize: 16, fontWeight: '700' },
+  productPrice: { fontSize: 18, fontWeight: '800', color: GREEN },
   chatArea: { flex: 1, paddingHorizontal: 12 },
-  dateLabelRow: { alignItems: 'center', marginVertical: 12 },
-  dateLabel: { backgroundColor: '#EEEEEE', borderRadius: 20, paddingHorizontal: 16, paddingVertical: 4, fontSize: 12, color: GRAY },
-  messageRow: { flexDirection: 'row', alignItems: 'flex-end', marginBottom: 4 },
+  messageRow: { flexDirection: 'row', alignItems: 'flex-end', marginBottom: 4, marginTop: 10 },
   sentRow: { flexDirection: 'row-reverse' },
-  receiverAvatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F5F5F5', alignItems: 'center', justifyContent: 'center', marginRight: 8 },
-  senderAvatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#E8F5E9', alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
+  receiverAvatar: {
+    width: 36, height: 36, borderRadius: 18,
+    backgroundColor: '#F3F4F6', alignItems: 'center', justifyContent: 'center', marginRight: 8,
+  },
   bubble: { maxWidth: '75%', padding: 12, borderRadius: 18 },
   sentBubble: { backgroundColor: GREEN, borderBottomRightRadius: 4 },
-  receivedBubble: { backgroundColor: '#F5F5F5', borderBottomLeftRadius: 4 },
-  bubbleText: { fontSize: 15, color: '#1A1A1A', lineHeight: 21 },
+  receivedBubble: { backgroundColor: '#F3F4F6', borderBottomLeftRadius: 4 },
+  bubbleText: { fontSize: 15, lineHeight: 21 },
   sentText: { color: '#fff' },
-  offerCard: { backgroundColor: '#fff', borderRadius: 10, padding: 10, marginTop: 8 },
-  offerLabel: { fontSize: 11, color: GRAY, marginBottom: 6 },
-  offerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  offerProduct: { fontSize: 14, fontWeight: '700', color: '#1A1A1A' },
-  offerPriceRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
-  offerPrice: { fontSize: 18, fontWeight: '800', color: '#1A1A1A' },
-  offerBadge: { backgroundColor: '#E8F5E9', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
-  offerBadgeText: { color: GREEN, fontSize: 11, fontWeight: '600' },
-  acceptBtn: { backgroundColor: GREEN, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8 },
-  acceptText: { color: '#fff', fontWeight: '700', fontSize: 14 },
-  timeRow: { flexDirection: 'row', paddingLeft: 52, marginBottom: 12 },
-  sentTimeRow: { flexDirection: 'row-reverse', paddingLeft: 0, paddingRight: 52 },
-  readLabel: { fontSize: 11, color: GRAY },
+  timeRow: { flexDirection: 'row', marginBottom: 10 },
+  sentTimeRow: { flexDirection: 'row-reverse', paddingRight: 4 },
   timeText: { fontSize: 11, color: GRAY },
-  inputArea: { flexDirection: 'row', alignItems: 'center', padding: 12, borderTopWidth: 1, borderTopColor: '#E0E0E0', backgroundColor: '#fff' },
-  attachBtn: { marginRight: 8 },
-  textInput: { flex: 1, backgroundColor: '#F5F5F5', borderRadius: 30, paddingHorizontal: 16, paddingVertical: 10, fontSize: 15 },
-  sendBtn: { backgroundColor: GREEN, borderRadius: 20, paddingHorizontal: 18, paddingVertical: 10, marginLeft: 8 },
-  sendText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  inputArea: {
+    flexDirection: 'row', alignItems: 'center',
+    padding: 12, paddingBottom: Platform.OS === 'ios' ? 8 : 12,
+    borderTopWidth: 1, borderTopColor: '#F3F4F6', backgroundColor: '#fff',
+  },
+  textInput: {
+    flex: 1, backgroundColor: '#F9FAFB',
+    borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10,
+  },
+  sendBtn: {
+    backgroundColor: GREEN, width: 40, height: 40,
+    borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginLeft: 10,
+  },
 });
