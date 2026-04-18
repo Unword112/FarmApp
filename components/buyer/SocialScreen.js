@@ -31,6 +31,26 @@ const SocialScreen = ({ route, navigation }) => {
   const [localIsLiked, setLocalIsLiked] = useState(post.isLiked || false);
   const [localLikes, setLocalLikes] = useState(post.likes || 0);
 
+  const fetchLikeState = async () => {
+    if (!post?.id || !currentUser?.id) {
+      setLocalIsLiked(false);
+      return;
+    }
+
+    const { data, error } = await supabase
+      .from('post_likes')
+      .select('id')
+      .match({ post_id: post.id, user_id: currentUser.id })
+      .maybeSingle();
+
+    if (error) {
+      console.error('Fetch Like State Error:', error);
+      return;
+    }
+
+    setLocalIsLiked(!!data);
+  };
+
   const fetchComments = async () => {
     const { data, error } = await supabase
       .from('comments')
@@ -39,7 +59,7 @@ const SocialScreen = ({ route, navigation }) => {
         users (full_name, avatar_url)
       `)
       .eq('post_id', post.id)
-      .order('created_at', { ascending: true }); // เรียงจากเก่าไปใหม่ตามลำดับการคุย
+      .order('created_at', { ascending: true });
 
     if (error) {
       console.error("Fetch Comments Error:", error);
@@ -57,17 +77,20 @@ const SocialScreen = ({ route, navigation }) => {
   };
 
   useEffect(() => {
+    setLocalIsLiked(post?.isLiked || false);
+    setLocalLikes(post?.likes || 0);
     fetchComments();
+    fetchLikeState();
 
     const commentSubscription = supabase
       .channel(`comments-${post.id}`)
       .on(
         'postgres_changes',
-        { 
-          event: 'INSERT', 
-          schema: 'public', 
-          table: 'comments', 
-          filter: `post_id=eq.${post.id}` 
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'comments',
+          filter: `post_id=eq.${post.id}`
         },
         () => {
           fetchComments();
@@ -78,7 +101,7 @@ const SocialScreen = ({ route, navigation }) => {
     return () => {
       supabase.removeChannel(commentSubscription);
     };
-  }, [post.id]);
+  }, [post.id, post.isLiked, post.likes, currentUser?.id]);
 
  const handleSendComment = async () => {
     if (commentText.trim() === '' || isSending) return;
@@ -110,22 +133,55 @@ const SocialScreen = ({ route, navigation }) => {
   };
 
   const handleLikePress = async () => {
-    const newLikedState = !localIsLiked;
-    const newLikesCount = newLikedState ? localLikes + 1 : localLikes - 1;
+    if (!currentUser?.id) {
+      Alert.alert('แจ้งเตือน', 'กรุณาเข้าสู่ระบบก่อนกดไลก์');
+      return;
+    }
+
+    const previousLikedState = localIsLiked;
+    const previousLikesCount = localLikes;
+    const newLikedState = !previousLikedState;
+    const newLikesCount = newLikedState
+      ? previousLikesCount + 1
+      : Math.max(0, previousLikesCount - 1);
 
     setLocalIsLiked(newLikedState);
     setLocalLikes(newLikesCount);
 
-    const { error } = await supabase
-      .from('community_posts')
-      .update({ likes: newLikesCount })
-      .eq('id', post.id);
+    try {
+      if (newLikedState) {
+        const { error: insertError } = await supabase
+          .from('post_likes')
+          .insert([{ post_id: post.id, user_id: currentUser.id }]);
 
-    if (error) {
-      setLocalIsLiked(!newLikedState);
-      setLocalLikes(localLikes);
-    } else if (onLikeUpdate) {
-      onLikeUpdate(post.id, newLikesCount, newLikedState);
+        if (insertError) throw insertError;
+      } else {
+        const { error: deleteError } = await supabase
+          .from('post_likes')
+          .delete()
+          .match({ post_id: post.id, user_id: currentUser.id });
+
+        if (deleteError) throw deleteError;
+      }
+
+      const { error: updateError } = await supabase
+        .from('community_posts')
+        .update({ likes: newLikesCount })
+        .eq('id', post.id);
+
+      if (updateError) throw updateError;
+
+      if (onLikeUpdate) {
+        onLikeUpdate(post.id, previousLikesCount, previousLikedState, {
+          nextLikes: newLikesCount,
+          nextIsLiked: newLikedState,
+        });
+      }
+    } catch (error) {
+      console.error('Like error from post detail:', error);
+      setLocalIsLiked(previousLikedState);
+      setLocalLikes(previousLikesCount);
+      Alert.alert('ผิดพลาด', 'ไม่สามารถอัปเดตการกดถูกใจได้');
     }
   };
 

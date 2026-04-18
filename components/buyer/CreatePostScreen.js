@@ -153,7 +153,7 @@ const CreatePostScreen = ({ route, navigation }) => {
     setIsLoadingProducts(true);
     const { data, error } = await supabase
       .from('products')
-      .select('id, name, price, price_unit')
+      .select('id, name, price, price_unit, image_url')
       .eq('is_group_order', true)
       .eq('is_active', true);
 
@@ -273,20 +273,35 @@ const CreatePostScreen = ({ route, navigation }) => {
               {isLoadingProducts ? (
                 <ActivityIndicator size="small" color="#11d432" />
               ) : (
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tagScroll}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.productScroll}>
                   {products.map((item) => (
                     <TouchableOpacity
                       key={item.id}
                       style={[
-                        styles.productItem,
-                        selectedProductId === item.id && styles.productItemActive
+                        styles.productCard, // ✅ ใช้ Style ใหม่ที่เป็นแบบ Card
+                        selectedProductId === item.id && styles.productCardActive
                       ]}
                       onPress={() => setSelectedProductId(item.id)}
                       disabled={isPosting}
                     >
-                      <Text style={[styles.productItemText, selectedProductId === item.id && styles.productItemTextActive]}>
-                        {item.name} ({item.price} ฿)
-                      </Text>
+                      <Image
+                        source={{ uri: item.image_url || 'https://via.placeholder.com/150' }}
+                        style={styles.productCardImage}
+                      />
+                      <View style={styles.productCardInfo}>
+                        <Text style={[styles.productItemText, selectedProductId === item.id && styles.productItemTextActive]} numberOfLines={1}>
+                          {item.name}
+                        </Text>
+                        <Text style={[styles.productPriceText, selectedProductId === item.id && styles.productPriceTextActive]}>
+                          {item.price} ฿ / {item.price_unit}
+                        </Text>
+                      </View>
+
+                      {selectedProductId === item.id && (
+                        <View style={styles.checkBadge}>
+                          <Ionicons name="checkmark-circle" size={20} color="#11d432" />
+                        </View>
+                      )}
                     </TouchableOpacity>
                   ))}
                   {products.length === 0 && (
@@ -368,6 +383,60 @@ const styles = StyleSheet.create({
   productItemTextActive: {
     color: '#11d432',
     fontWeight: '700',
+  },
+  productScroll: {
+    paddingBottom: 10,
+    paddingHorizontal: 4,
+    gap: 12,
+  },
+  productCard: {
+    width: 140,
+    backgroundColor: '#fff',
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    overflow: 'hidden',
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
+    position: 'relative',
+  },
+  productCardActive: {
+    borderColor: '#11d432',
+    backgroundColor: '#f0fdf4',
+  },
+  productCardImage: {
+    width: '100%',
+    height: 90,
+    backgroundColor: '#f8fafc',
+  },
+  productCardInfo: {
+    padding: 8,
+  },
+  productItemText: {
+    fontSize: 13,
+    color: '#475569',
+    fontWeight: '600',
+  },
+  productItemTextActive: {
+    color: '#11d432',
+  },
+  productPriceText: {
+    fontSize: 12,
+    color: '#64748b',
+    marginTop: 2,
+  },
+  productPriceTextActive: {
+    color: '#15803d',
+    fontWeight: '700',
+  },
+  checkBadge: {
+    position: 'absolute',
+    top: 5,
+    right: 5,
+    backgroundColor: '#fff',
+    borderRadius: 10,
   },
 });
 
