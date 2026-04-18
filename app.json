@@ -25,7 +25,11 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.few-zzz.app"
+      "bundleIdentifier": "com.few-zzz.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "ขออนุญาตเข้าถึงกล้องเพื่อใช้ในการไลฟ์สดขายสินค้า",
+        "NSMicrophoneUsageDescription": "ขออนุญาตเข้าถึงไมโครโฟนเพื่อใช้ในการพูดคุยขณะไลฟ์สด"
+      }
     },
     "android": {
       "adaptiveIcon": {

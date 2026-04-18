@@ -202,26 +202,37 @@ const DiscussionScreen = ({ route, navigation }) => {
     return post.tag === selectedTag;
   });
 
-  const handleToggleLike = async (postId, currentLikes, isLiked) => {
-    if (!currentUser) return; // ถ้าไม่มี user ไม่ให้กด
+  const handleToggleLike = async (postId, currentLikes, isLiked, options = {}) => {
+    if (!currentUser) return;
 
-    const newLikes = isLiked ? Math.max(0, currentLikes - 1) : currentLikes + 1;
+    const hasForcedState =
+      typeof options.nextLikes === 'number' && typeof options.nextIsLiked === 'boolean';
+
+    const newLikes = hasForcedState
+      ? options.nextLikes
+      : isLiked
+        ? Math.max(0, currentLikes - 1)
+        : currentLikes + 1;
+
+    const nextIsLiked = hasForcedState ? options.nextIsLiked : !isLiked;
 
     setPosts(prev => prev.map(p =>
-      p.id === postId ? { ...p, likes: newLikes, isLiked: !isLiked } : p
+      p.id === postId ? { ...p, likes: newLikes, isLiked: nextIsLiked } : p
     ));
 
+    if (hasForcedState) {
+      return;
+    }
+
     try {
-      if (isLiked) {
-        // --- กรณี Unlike ---
+      if (nextIsLiked) {
         await Promise.all([
-          supabase.from('post_likes').delete().match({ post_id: postId, user_id: currentUser.id }),
+          supabase.from('post_likes').insert([{ post_id: postId, user_id: currentUser.id }]),
           supabase.from('community_posts').update({ likes: newLikes }).eq('id', postId)
         ]);
       } else {
-        // --- กรณี Like ---
         await Promise.all([
-          supabase.from('post_likes').insert([{ post_id: postId, user_id: currentUser.id }]),
+          supabase.from('post_likes').delete().match({ post_id: postId, user_id: currentUser.id }),
           supabase.from('community_posts').update({ likes: newLikes }).eq('id', postId)
         ]);
       }
@@ -296,18 +307,23 @@ const DiscussionScreen = ({ route, navigation }) => {
   useEffect(() => {
     fetchPosts();
 
+    const unsubscribeFocus = navigation.addListener('focus', () => {
+      fetchPosts(searchQuery);
+    });
+
     supabase.removeChannel(supabase.channel('community-updates'));
 
     const communityChannel = supabase
       .channel('community-updates')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'community_posts' }, () => fetchPosts())
-      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'community_posts' }, () => fetchPosts())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'community_posts' }, () => fetchPosts(searchQuery))
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'community_posts' }, () => fetchPosts(searchQuery))
       .subscribe();
 
     return () => {
+      unsubscribeFocus();
       supabase.removeChannel(communityChannel);
     };
-  }, [currentUser?.id]);
+  }, [currentUser?.id, navigation, searchQuery]);
 
   return (
     <SafeAreaView style={styles.container}>
