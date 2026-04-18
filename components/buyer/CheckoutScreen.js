@@ -13,7 +13,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "../../lib/supabase";
 
-// นำเข้า useUser แทน UserContext
 import { useUser } from "../../context/UserContext";
 
 const GREEN = "#1ECA5B";
@@ -26,9 +25,8 @@ export default function CheckoutScreen({ route, navigation }) {
   const { currentUser, setCart } = useUser();
 
   const [payment, setPayment] = useState("promptpay");
-  // เพิ่ม State สำหรับจัดการรูปแบบการจัดส่ง (ค่าเริ่มต้นคือ จัดส่งมาตรฐาน)
   const [shippingMethod, setShippingMethod] = useState("standard");
-  
+
   const [items, setItems] = useState(cartItems);
 
   const [userData, setUserData] = useState(null);
@@ -104,7 +102,6 @@ export default function CheckoutScreen({ route, navigation }) {
       </View>
 
       <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
-        {/* Order Summary */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>สรุปรายการสั่งซื้อ</Text>
@@ -149,7 +146,6 @@ export default function CheckoutScreen({ route, navigation }) {
           )}
         </View>
 
-        {/* Group Order Promotion Card */}
         <View style={[styles.section, styles.groupCard]}>
           <Text style={styles.groupNeighbors}>
             พบเพื่อนบ้าน 3 คนในละแวกนี้สนใจสินค้าเดียวกับคุณ!
@@ -184,7 +180,6 @@ export default function CheckoutScreen({ route, navigation }) {
           </Text>
         </View>
 
-        {/* Delivery Address */}
         <View style={styles.section}>
           <View style={styles.addrHeaderRow}>
             <Ionicons
@@ -250,7 +245,6 @@ export default function CheckoutScreen({ route, navigation }) {
           </View>
         </View>
 
-        {/* รูปแบบการจัดส่ง (Shipping Method) */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>รูปแบบการจัดส่ง</Text>
           <View style={{ marginTop: 12 }}>
@@ -306,7 +300,6 @@ export default function CheckoutScreen({ route, navigation }) {
           </View>
         </View>
 
-        {/* Payment Method */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>วิธีการชำระเงิน</Text>
           <View style={{ marginTop: 12 }}>
@@ -362,7 +355,6 @@ export default function CheckoutScreen({ route, navigation }) {
           </View>
         </View>
 
-        {/* Summary Details */}
         <View style={styles.section}>
           <View style={styles.summaryRow}>
             <Text style={styles.summaryLabel}>รวมราคาสินค้า</Text>
@@ -392,7 +384,6 @@ export default function CheckoutScreen({ route, navigation }) {
         <View style={{ height: 100 }} />
       </ScrollView>
 
-      {/* Confirm Button */}
       <View style={styles.footer}>
         <TouchableOpacity
           style={[
@@ -401,7 +392,6 @@ export default function CheckoutScreen({ route, navigation }) {
           ]}
           onPress={() => {
             if (items.length > 0) {
-              // ส่งข้อมูลทั้งหมดรวมถึงรูปแบบการจัดส่งไปยังหน้า ReviewOrder
               navigation.navigate("ReviewOrder", {
                 cartItems: items,
                 address: address,
@@ -533,7 +523,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   addAddressBtnText: { color: "#fff", fontWeight: "bold", fontSize: 14 },
-  
+
   optionCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -547,7 +537,7 @@ const styles = StyleSheet.create({
   optionInfo: { flex: 1 },
   optionTitle: { fontSize: 15, fontWeight: "700", color: "#1A1A1A" },
   optionSub: { fontSize: 12, color: GRAY, marginTop: 2 },
-  
+
   radio: {
     width: 22,
     height: 22,
@@ -559,7 +549,7 @@ const styles = StyleSheet.create({
   },
   radioActive: { borderColor: GREEN },
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: GREEN },
-  
+
   summaryRow: {
     flexDirection: "row",
     justifyContent: "space-between",

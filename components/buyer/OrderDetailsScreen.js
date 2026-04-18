@@ -153,7 +153,6 @@ export default function OrderDetailsScreen({ route, navigation }) {
           </View>
         </View>
 
-        {/* Items */}
         <Text style={styles.sectionLabel}>สินค้าที่สั่ง</Text>
         <View style={styles.section}>
           <View style={styles.itemRow}>
@@ -170,7 +169,6 @@ export default function OrderDetailsScreen({ route, navigation }) {
           </View>
         </View>
 
-        {/* Payment Summary */}
         <Text style={styles.sectionLabel}>สรุปการชำระเงิน</Text>
         <View style={styles.section}>
           <View style={styles.summaryRow}>
@@ -189,7 +187,6 @@ export default function OrderDetailsScreen({ route, navigation }) {
           </View>
         </View>
 
-        {/* Payment Method */}
         <Text style={styles.sectionLabel}>วิธีการชำระเงิน</Text>
         <View style={styles.section}>
           <View style={styles.payRow}>

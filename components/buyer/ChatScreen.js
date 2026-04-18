@@ -34,7 +34,6 @@ export default function ChatScreen({ route, navigation }) {
   const scrollRef = useRef(null);
 
   useEffect(() => {
-    // If conversationId passed directly (from inbox), skip initConversation
     if (route?.params?.conversationId) {
       setLoading(false);
       return;
@@ -59,11 +58,9 @@ export default function ChatScreen({ route, navigation }) {
         filter: `conversation_id=eq.${conversationId}`,
       }, (payload) => {
         setMessages((prev) => {
-          // ลบ temp message ของตัวเองที่ content ตรงกัน แล้วใส่ของจริงแทน
           const filtered = prev.filter(
             (m) => !(m.id?.startsWith('temp_') && m.sender_id === payload.new.sender_id && m.content === payload.new.content)
           );
-          // ถ้ามีอยู่แล้ว (จาก fetchMessages) ไม่เพิ่มซ้ำ
           if (filtered.some((m) => m.id === payload.new.id)) return filtered;
           return [...filtered, payload.new];
         });
@@ -77,7 +74,6 @@ export default function ChatScreen({ route, navigation }) {
   const initConversation = async () => {
     setLoading(true);
     try {
-      // ดึงข้อมูล farm + seller
       const { data: farm, error: farmErr } = await supabase
         .from('farms')
         .select('seller_id, name')
@@ -99,7 +95,6 @@ export default function ChatScreen({ route, navigation }) {
         avatar_url: seller?.avatar_url || null,
       });
 
-      // หา/สร้าง conversation ด้วย upsert เพื่อป้องกัน duplicate key error
       const { data: conv, error: convErr } = await supabase
         .from('conversations')
         .upsert(
@@ -112,7 +107,6 @@ export default function ChatScreen({ route, navigation }) {
       if (convErr) throw new Error(`สร้างแชทไม่สำเร็จ: ${convErr.message}`);
 
       if (conv?.id) {
-        // แสดง welcome message ทันที (local) เฉพาะถ้าเพิ่งสร้างใหม่
         setMessages([{
           id: 'welcome',
           sender_id: farm.seller_id,
@@ -138,7 +132,6 @@ export default function ChatScreen({ route, navigation }) {
       .order('created_at', { ascending: true });
 
     if (!error && data) {
-      // ถ้า DB มีข้อความจริงให้ใช้ DB, ถ้ายังว่างให้คง welcome ไว้
       if (data.length > 0) {
         setMessages(data);
         setTimeout(() => scrollRef.current?.scrollToEnd({ animated: false }), 100);
@@ -208,7 +201,6 @@ export default function ChatScreen({ route, navigation }) {
     const text = msg.trim();
     if (!text || !conversationId || sending) return;
 
-    // optimistic UI — แสดงทันทีไม่รอ server
     const tempId = `temp_${Date.now()}`;
     const tempMsg = {
       id: tempId,
@@ -231,7 +223,6 @@ export default function ChatScreen({ route, navigation }) {
         });
 
       if (error) throw error;
-      // Realtime จะส่งข้อความจริงมา แล้วลบ temp ออก
     } catch (err) {
       console.error('Error sending:', err);
       setMessages((prev) => prev.filter((m) => m.id !== tempId));
@@ -258,97 +249,93 @@ export default function ChatScreen({ route, navigation }) {
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
       >
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={24} color="#1A1A1A" />
-        </TouchableOpacity>
-        <View style={styles.headerCenter}>
-          <Text style={styles.headerName}>
-            {sellerInfo?.farmName || sellerInfo?.full_name || 'เจ้าของฟาร์ม'}
-          </Text>
-          <Text style={styles.headerStatus}>ผู้ขาย</Text>
-        </View>
-        <TouchableOpacity style={styles.callBtn}>
-          <Ionicons name="call" size={22} color={GREEN} />
-        </TouchableOpacity>
-      </View>
-
-      {/* Product Card */}
-      <View style={styles.productCard}>
-        <Image source={{ uri: product.image_url }} style={styles.productImg} />
-        <View style={styles.productInfo}>
-          <Text style={styles.productLabel}>สินค้าที่สนใจ</Text>
-          <Text style={styles.productName} numberOfLines={1}>{product.name}</Text>
-          <Text style={styles.productPrice}>
-            {product.price}{' '}
-            <Text style={{ fontSize: 12, color: GRAY }}>บาท/{product.price_unit}</Text>
-          </Text>
-        </View>
-      </View>
-
-      {/* Messages */}
-      <ScrollView ref={scrollRef} style={styles.chatArea} showsVerticalScrollIndicator={false}>
-        {messages.length === 0 ? (
-          <View style={{ alignItems: 'center', marginTop: 40 }}>
-            <Ionicons name="chatbubbles-outline" size={48} color="#E5E7EB" />
-            <Text style={{ color: GRAY, marginTop: 10 }}>เริ่มสนทนากับผู้ขายได้เลย</Text>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()}>
+            <Ionicons name="arrow-back" size={24} color="#1A1A1A" />
+          </TouchableOpacity>
+          <View style={styles.headerCenter}>
+            <Text style={styles.headerName}>
+              {sellerInfo?.farmName || sellerInfo?.full_name || 'เจ้าของฟาร์ม'}
+            </Text>
+            <Text style={styles.headerStatus}>ผู้ขาย</Text>
           </View>
-        ) : (
-          messages.map((m) => {
-            const isSelf = m.sender_id === currentUser?.id;
-            return (
-              <View key={m.id}>
-                <View style={[styles.messageRow, isSelf && styles.sentRow]}>
-                  {!isSelf && (
-                    <View style={styles.receiverAvatar}>
-                      <Ionicons name="storefront" size={18} color={GREEN} />
-                    </View>
-                  )}
-                  <View style={[styles.bubble, isSelf ? styles.sentBubble : styles.receivedBubble]}>
-                    {m.media_url ? (
-                      <Image source={{ uri: m.media_url }} style={styles.chatImage} />
-                    ) : (
-                      <Text style={[styles.bubbleText, isSelf && styles.sentText]}>{m.content}</Text>
+          <TouchableOpacity style={styles.callBtn}>
+            <Ionicons name="call" size={22} color={GREEN} />
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.productCard}>
+          <Image source={{ uri: product.image_url }} style={styles.productImg} />
+          <View style={styles.productInfo}>
+            <Text style={styles.productLabel}>สินค้าที่สนใจ</Text>
+            <Text style={styles.productName} numberOfLines={1}>{product.name}</Text>
+            <Text style={styles.productPrice}>
+              {product.price}{' '}
+              <Text style={{ fontSize: 12, color: GRAY }}>บาท/{product.price_unit}</Text>
+            </Text>
+          </View>
+        </View>
+
+        <ScrollView ref={scrollRef} style={styles.chatArea} showsVerticalScrollIndicator={false}>
+          {messages.length === 0 ? (
+            <View style={{ alignItems: 'center', marginTop: 40 }}>
+              <Ionicons name="chatbubbles-outline" size={48} color="#E5E7EB" />
+              <Text style={{ color: GRAY, marginTop: 10 }}>เริ่มสนทนากับผู้ขายได้เลย</Text>
+            </View>
+          ) : (
+            messages.map((m) => {
+              const isSelf = m.sender_id === currentUser?.id;
+              return (
+                <View key={m.id}>
+                  <View style={[styles.messageRow, isSelf && styles.sentRow]}>
+                    {!isSelf && (
+                      <View style={styles.receiverAvatar}>
+                        <Ionicons name="storefront" size={18} color={GREEN} />
+                      </View>
                     )}
+                    <View style={[styles.bubble, isSelf ? styles.sentBubble : styles.receivedBubble]}>
+                      {m.media_url ? (
+                        <Image source={{ uri: m.media_url }} style={styles.chatImage} />
+                      ) : (
+                        <Text style={[styles.bubbleText, isSelf && styles.sentText]}>{m.content}</Text>
+                      )}
+                    </View>
+                  </View>
+                  <View style={[styles.timeRow, isSelf && styles.sentTimeRow]}>
+                    <Text style={styles.timeText}>{formatTime(m.created_at)}</Text>
                   </View>
                 </View>
-                <View style={[styles.timeRow, isSelf && styles.sentTimeRow]}>
-                  <Text style={styles.timeText}>{formatTime(m.created_at)}</Text>
-                </View>
-              </View>
-            );
-          })
-        )}
-        <View style={{ height: 10 }} />
-      </ScrollView>
-
-      {/* Input Area */}
-      <View style={styles.inputArea}>
-        <TouchableOpacity style={styles.attachBtn} onPress={pickImage} disabled={sending}>
-          <Ionicons name="image-outline" size={26} color={GRAY} />
-        </TouchableOpacity>
-        <TextInput
-          style={styles.textInput}
-          placeholder="พิมพ์ข้อความที่นี่..."
-          placeholderTextColor="#9CA3AF"
-          value={msg}
-          onChangeText={setMsg}
-          onSubmitEditing={handleSend}
-        />
-        <TouchableOpacity
-          style={[styles.sendBtn, (!msg.trim() || sending) && { opacity: 0.5 }]}
-          onPress={handleSend}
-          disabled={!msg.trim() || sending}
-        >
-          {sending ? (
-            <ActivityIndicator size="small" color="#fff" />
-          ) : (
-            <Ionicons name="send" size={18} color="#fff" />
+              );
+            })
           )}
-        </TouchableOpacity>
-      </View>
-    </KeyboardAvoidingView>
+          <View style={{ height: 10 }} />
+        </ScrollView>
+
+        <View style={styles.inputArea}>
+          <TouchableOpacity style={styles.attachBtn} onPress={pickImage} disabled={sending}>
+            <Ionicons name="image-outline" size={26} color={GRAY} />
+          </TouchableOpacity>
+          <TextInput
+            style={styles.textInput}
+            placeholder="พิมพ์ข้อความที่นี่..."
+            placeholderTextColor="#9CA3AF"
+            value={msg}
+            onChangeText={setMsg}
+            onSubmitEditing={handleSend}
+          />
+          <TouchableOpacity
+            style={[styles.sendBtn, (!msg.trim() || sending) && { opacity: 0.5 }]}
+            onPress={handleSend}
+            disabled={!msg.trim() || sending}
+          >
+            {sending ? (
+              <ActivityIndicator size="small" color="#fff" />
+            ) : (
+              <Ionicons name="send" size={18} color="#fff" />
+            )}
+          </TouchableOpacity>
+        </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

@@ -42,7 +42,7 @@ export default function ReviewOrderScreen({ route, navigation }) {
     }
     setLoading(true);
     try {
-      const groupId = generateGroupId(); // UUID เดียวสำหรับ order ทั้งหมดใน session นี้
+      const groupId = generateGroupId(); 
       const insertRows = cartItems.map((item) => ({
         buyer_id: currentUser.id,
         product_id: item.id,
@@ -67,7 +67,7 @@ export default function ReviewOrderScreen({ route, navigation }) {
 
       if (error) throw error;
 
-      setCart([]); // ล้างตะกร้าหลังสั่งซื้อสำเร็จ
+      setCart([]);
       const firstOrderId = data?.[0]?.id || null;
       navigation.navigate("OrderStatus", { total, orderId: firstOrderId });
     } catch (err) {

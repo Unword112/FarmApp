@@ -34,10 +34,10 @@ export default function GroupCheckoutScreen({ route, navigation }) {
   cartItems.forEach(item => {
     const qty = item.selectedQuantity || 1;
     const itemPrice = parseFloat(item.price) || 0;
-    const itemDiscountPercent = parseFloat(item.discount_percent) || 0; // ดึงจาก Database ถ้าไม่มีให้เป็น 0
+    const itemDiscountPercent = parseFloat(item.discount_percent) || 0; 
 
     const itemSubtotal = itemPrice * qty;
-    const itemDiscount = itemSubtotal * (itemDiscountPercent / 100); // คำนวณส่วนลดของชิ้นนี้
+    const itemDiscount = itemSubtotal * (itemDiscountPercent / 100); 
 
     subtotal += itemSubtotal;
     discountAmount += itemDiscount;
@@ -61,7 +61,6 @@ export default function GroupCheckoutScreen({ route, navigation }) {
         status: 'pending',
         group_id: finalGroupId,
         is_group: true,
-        // snapshot ข้อมูลสินค้า ณ เวลาที่ซื้อ
         product_name: item.name,
         product_price: item.price,
         product_image: item.image_url || null,
@@ -191,7 +190,6 @@ export default function GroupCheckoutScreen({ route, navigation }) {
           ))}
         </View>
 
-        {/* Total */}
         <View style={styles.totalSection}>
           <Text style={styles.totalLabel}>ยอดรวมที่ต้องชำระ</Text>
           <View style={styles.totalRow}>

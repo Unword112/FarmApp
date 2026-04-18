@@ -83,7 +83,6 @@ export default function MyOrdersScreen({ navigation }) {
       if (error) throw error;
 
       if (data) {
-        // จัดกลุ่ม order ด้วย group_id + farm_id (ต่างฟาร์มแยกการ์ด)
         const groupMap = new Map();
         data.forEach(o => {
           const farmId = o.products?.farm_id || 'unknown';
@@ -171,12 +170,10 @@ export default function MyOrdersScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.safe}>
-      {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>รายการสั่งซื้อของฉัน</Text>
       </View>
 
-      {/* Tabs */}
       <View style={styles.tabs}>
         {TABS.map((tab) => (
           <TouchableOpacity key={tab} style={styles.tabItem} onPress={() => setActiveTab(tab)}>
@@ -186,7 +183,6 @@ export default function MyOrdersScreen({ navigation }) {
         ))}
       </View>
 
-      {/* Content */}
       {loading ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={GREEN} />
@@ -201,7 +197,6 @@ export default function MyOrdersScreen({ navigation }) {
                 activeOpacity={0.9}
                 onPress={() => navigation.navigate('OrderDetails', { orderId: order.id })}
               >
-                {/* Card Header — ชื่อฟาร์ม + สถานะ */}
                 <View style={styles.orderHeader}>
                   <Ionicons name="storefront-outline" size={16} color={GRAY} style={styles.farmIcon} />
                   <Text style={styles.farmName}>{order.farm}</Text>
@@ -210,7 +205,6 @@ export default function MyOrdersScreen({ navigation }) {
                   </View>
                 </View>
 
-                {/* รายการสินค้าในกลุ่มนี้ */}
                 {order.items.map((item, idx) => (
                   <View key={item.id} style={[styles.productRow, idx < order.items.length - 1 && styles.productRowDivider]}>
                     <Image source={{ uri: item.img }} style={styles.productImg} />
@@ -226,7 +220,6 @@ export default function MyOrdersScreen({ navigation }) {
                   </View>
                 ))}
 
-                {/* ราคารวมทั้งหมด */}
                 <View style={styles.totalRow}>
                   <Text style={styles.totalLabel}>
                     รวม {order.items.length} รายการ
@@ -234,7 +227,6 @@ export default function MyOrdersScreen({ navigation }) {
                   <Text style={styles.orderPrice}>{order.totalPrice.toFixed(2)} ฿</Text>
                 </View>
 
-                {/* ปุ่ม Action */}
                 <View style={styles.actionsRow}>
                   {order.actions.map((action, i) => (
                     <TouchableOpacity

@@ -3,14 +3,13 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
-const GREEN = '#1ECA5B'; // ปรับเป็นสีเขียว V-Fresh
+const GREEN = '#1ECA5B'; 
 const GRAY = '#888';
 const BG = '#F9FAFB';
 
 export default function OrderStatusScreen({ route, navigation }) {
   const { total, orderId } = route?.params || { total: 0, orderId: null };
 
-  // แสดง UUID แบบย่อ 8 ตัวแรก หรือ fallback
   const orderNumber = orderId
     ? `#${orderId.substring(0, 8).toUpperCase()}`
     : `#FF-${Math.floor(100000 + Math.random() * 900000)}`;
@@ -22,7 +21,6 @@ export default function OrderStatusScreen({ route, navigation }) {
       </View>
 
       <View style={styles.content}>
-        {/* Check icon */}
         <View style={styles.iconWrapper}>
           <View style={styles.outerCircle}>
             <View style={styles.innerCircle}>
@@ -49,7 +47,6 @@ export default function OrderStatusScreen({ route, navigation }) {
           </View>
         </View>
 
-        {/* Buttons */}
         <TouchableOpacity 
           style={styles.primaryBtn} 
           onPress={() => navigation.navigate('BuyerHome')}
