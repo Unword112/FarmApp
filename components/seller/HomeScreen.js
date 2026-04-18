@@ -180,18 +180,27 @@ export default function SellerHomeScreen({ navigation }) {
             <Text style={styles.chartSub}>7 วันที่ผ่านมา</Text>
           </View>
           <View style={styles.chart}>
-            {days.map((day, i) => (
-              <View key={i} style={styles.barWrapper}>
-                <View style={[
-                  styles.bar,
-                  {
-                    height: Math.max((weeklyBars[i] / maxBar) * 100, 4),
-                    backgroundColor: i === todayIdx ? GREEN : '#78cede',
-                  }
-                ]} />
-                <Text style={[styles.barLabel, i === todayIdx && { fontWeight: '700', color: '#1A1A1A' }]}>{day}</Text>
-              </View>
-            ))}
+            {days.map((day, i) => {
+              const val = weeklyBars[i];
+              const label = val >= 1000
+                ? `${(val / 1000).toFixed(1)}K`
+                : val > 0 ? val.toFixed(0) : '';
+              return (
+                <View key={i} style={styles.barWrapper}>
+                  <Text style={[styles.barValue, i === todayIdx && { color: GREEN, fontWeight: '700' }]}>
+                    {label}
+                  </Text>
+                  <View style={[
+                    styles.bar,
+                    {
+                      height: Math.max((val / maxBar) * 100, 4),
+                      backgroundColor: i === todayIdx ? GREEN : '#78cede',
+                    }
+                  ]} />
+                  <Text style={[styles.barLabel, i === todayIdx && { fontWeight: '700', color: '#1A1A1A' }]}>{day}</Text>
+                </View>
+              );
+            })}
           </View>
         </View>
 
@@ -275,8 +284,9 @@ const styles = StyleSheet.create({
   chartHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
   chartTitle: { fontSize: 17, fontWeight: '700', color: '#1A1A1A' },
   chartSub: { fontSize: 13, color: GREEN, fontWeight: '600' },
-  chart: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-around', height: 120 },
+  chart: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-around', height: 140 },
   barWrapper: { alignItems: 'center' },
+  barValue: { fontSize: 10, color: GRAY, marginBottom: 4, minHeight: 14 },
   bar: { width: 24, borderRadius: 6, marginBottom: 6 },
   barLabel: { fontSize: 12, color: GRAY },
 

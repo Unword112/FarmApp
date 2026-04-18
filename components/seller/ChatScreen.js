@@ -17,7 +17,6 @@ export default function SellerChatScreen({ route, navigation }) {
   const [msg, setMsg] = useState('');
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [sending, setSending] = useState(false);
   const [buyerInfo, setBuyerInfo] = useState(buyerInfoParam || null);
   const [product, setProduct] = useState(productParam || null);
   const scrollRef = useRef(null);
@@ -35,7 +34,13 @@ export default function SellerChatScreen({ route, navigation }) {
         table: 'messages',
         filter: `conversation_id=eq.${conversationId}`,
       }, (payload) => {
-        setMessages((prev) => [...prev, payload.new]);
+        setMessages((prev) => {
+          const filtered = prev.filter(
+            (m) => !(m.id?.startsWith('temp_') && m.sender_id === payload.new.sender_id && m.content === payload.new.content)
+          );
+          if (filtered.some((m) => m.id === payload.new.id)) return filtered;
+          return [...filtered, payload.new];
+        });
         setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
       })
       .subscribe();
@@ -62,7 +67,7 @@ export default function SellerChatScreen({ route, navigation }) {
   const fetchMessages = async () => {
     const { data } = await supabase
       .from('messages')
-      .select('id, sender_id, content, created_at')
+      .select('id, sender_id, content, media_url, created_at')
       .eq('conversation_id', conversationId)
       .order('created_at', { ascending: true });
     if (data) {
@@ -74,9 +79,20 @@ export default function SellerChatScreen({ route, navigation }) {
 
   const handleSend = async () => {
     const text = msg.trim();
-    if (!text || sending) return;
-    setSending(true);
+    if (!text) return;
+
+    const tempId = `temp_${Date.now()}`;
+    const tempMsg = {
+      id: tempId,
+      sender_id: currentUser.id,
+      content: text,
+      media_url: null,
+      created_at: new Date().toISOString(),
+    };
+    setMessages((prev) => [...prev, tempMsg]);
+    setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
     setMsg('');
+
     try {
       const { error } = await supabase.from('messages').insert({
         conversation_id: conversationId,
@@ -86,9 +102,8 @@ export default function SellerChatScreen({ route, navigation }) {
       if (error) throw error;
     } catch (err) {
       console.error('Error sending:', err);
+      setMessages((prev) => prev.filter((m) => m.id !== tempId));
       setMsg(text);
-    } finally {
-      setSending(false);
     }
   };
 
@@ -105,7 +120,7 @@ export default function SellerChatScreen({ route, navigation }) {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color="#1A1A1A" />
@@ -166,18 +181,17 @@ export default function SellerChatScreen({ route, navigation }) {
         <TextInput
           style={styles.textInput}
           placeholder="พิมพ์ข้อความที่นี่..."
+          placeholderTextColor="#9CA3AF"
           value={msg}
           onChangeText={setMsg}
           onSubmitEditing={handleSend}
         />
         <TouchableOpacity
-          style={[styles.sendBtn, (!msg.trim() || sending) && { opacity: 0.5 }]}
+          style={[styles.sendBtn, !msg.trim() && { opacity: 0.5 }]}
           onPress={handleSend}
-          disabled={!msg.trim() || sending}
+          disabled={!msg.trim()}
         >
-          {sending
-            ? <ActivityIndicator size="small" color="#fff" />
-            : <Ionicons name="send" size={18} color="#fff" />}
+          <Ionicons name="send" size={18} color="#fff" />
         </TouchableOpacity>
       </View>
     </KeyboardAvoidingView>
@@ -222,8 +236,8 @@ const styles = StyleSheet.create({
   timeText: { fontSize: 11, color: GRAY },
   inputArea: {
     flexDirection: 'row', alignItems: 'center',
-    padding: 12, paddingBottom: 30,
-    borderTopWidth: 1, borderTopColor: '#F3F4F6',
+    padding: 12, paddingBottom: Platform.OS === 'ios' ? 8 : 12,
+    borderTopWidth: 1, borderTopColor: '#F3F4F6', backgroundColor: '#fff',
   },
   textInput: {
     flex: 1, backgroundColor: '#F9FAFB',

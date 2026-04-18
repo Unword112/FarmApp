@@ -58,7 +58,15 @@ export default function ChatScreen({ route, navigation }) {
         table: 'messages',
         filter: `conversation_id=eq.${conversationId}`,
       }, (payload) => {
-        setMessages((prev) => [...prev, payload.new]);
+        setMessages((prev) => {
+          // ลบ temp message ของตัวเองที่ content ตรงกัน แล้วใส่ของจริงแทน
+          const filtered = prev.filter(
+            (m) => !(m.id?.startsWith('temp_') && m.sender_id === payload.new.sender_id && m.content === payload.new.content)
+          );
+          // ถ้ามีอยู่แล้ว (จาก fetchMessages) ไม่เพิ่มซ้ำ
+          if (filtered.some((m) => m.id === payload.new.id)) return filtered;
+          return [...filtered, payload.new];
+        });
         setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
       })
       .subscribe();
@@ -200,8 +208,19 @@ export default function ChatScreen({ route, navigation }) {
     const text = msg.trim();
     if (!text || !conversationId || sending) return;
 
-    setSending(true);
+    // optimistic UI — แสดงทันทีไม่รอ server
+    const tempId = `temp_${Date.now()}`;
+    const tempMsg = {
+      id: tempId,
+      sender_id: currentUser.id,
+      content: text,
+      media_url: null,
+      created_at: new Date().toISOString(),
+    };
+    setMessages((prev) => [...prev, tempMsg]);
+    setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
     setMsg('');
+
     try {
       const { error } = await supabase
         .from('messages')
@@ -212,13 +231,12 @@ export default function ChatScreen({ route, navigation }) {
         });
 
       if (error) throw error;
-      // Realtime จัดการ UI แล้ว ไม่ต้องเพิ่มซ้ำ
+      // Realtime จะส่งข้อความจริงมา แล้วลบ temp ออก
     } catch (err) {
       console.error('Error sending:', err);
-      Alert.alert('ส่งไม่สำเร็จ', err.message);
+      setMessages((prev) => prev.filter((m) => m.id !== tempId));
       setMsg(text);
-    } finally {
-      setSending(false);
+      Alert.alert('ส่งไม่สำเร็จ', err.message);
     }
   };
 
@@ -235,7 +253,11 @@ export default function ChatScreen({ route, navigation }) {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
+      >
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
@@ -357,7 +379,7 @@ const styles = StyleSheet.create({
   timeRow: { flexDirection: 'row', marginBottom: 10 },
   sentTimeRow: { flexDirection: 'row-reverse', paddingRight: 4 },
   timeText: { fontSize: 11, color: GRAY },
-  inputArea: { flexDirection: 'row', alignItems: 'center', padding: 12, paddingBottom: 30, borderTopWidth: 1, borderTopColor: '#F3F4F6' },
+  inputArea: { flexDirection: 'row', alignItems: 'center', padding: 12, paddingBottom: Platform.OS === 'ios' ? 8 : 12, borderTopWidth: 1, borderTopColor: '#F3F4F6', backgroundColor: '#fff' },
   attachBtn: { marginRight: 10 },
   textInput: { flex: 1, backgroundColor: '#F9FAFB', borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10 },
   sendBtn: { backgroundColor: GREEN, width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginLeft: 10 },
