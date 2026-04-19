@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
   marketCircle: {
     width: 60, height: 60, borderRadius: 30, backgroundColor: GREEN,
     justifyContent: 'center', alignItems: 'center',
-    elevation: 8, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 8,
+
   },
   marketCircleActive: { backgroundColor: '#1478b0' },
   marketLabel: { fontSize: 11, fontWeight: '700', color: '#94a3b8', marginTop: 4 },
@@ -145,10 +145,10 @@ const styles = StyleSheet.create({
   subBtn: {
     width: 52, height: 52, borderRadius: 26,
     alignItems: 'center', justifyContent: 'center',
-    elevation: 6, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 6,
+
   },
   subLabel: {
     fontSize: 10, fontWeight: '700', color: '#1A1A1A',
-    marginTop: 4, textShadowColor: '#fff', textShadowRadius: 4,
+    marginTop: 4,
   },
 });

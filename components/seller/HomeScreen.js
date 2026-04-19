@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
   bellBadge: { position: 'absolute', top: -2, right: -2, backgroundColor: '#FF3B30', borderRadius: 10, minWidth: 18, height: 18, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 4 },
   bellBadgeText: { color: '#fff', fontSize: 10, fontWeight: 'bold' },
 
-  summaryCard: { backgroundColor: '#fff', margin: 12, borderRadius: 16, padding: 16, elevation: 2 },
+  summaryCard: { backgroundColor: '#fff', margin: 12, borderRadius: 16, padding: 16 },
   summaryTitle: { fontSize: 14, color: GRAY, marginBottom: 10, textAlign: 'center' },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14 },
   revenueRow: { flexDirection: 'row', alignItems: 'flex-end' },
@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
   actionPrimaryText: { color: '#fff', fontWeight: '700', fontSize: 15, marginTop: 4 },
   actionSecondaryText: { color: GREEN, fontWeight: '700', fontSize: 15, marginTop: 4 },
 
-  chartCard: { backgroundColor: '#fff', margin: 12, borderRadius: 16, padding: 16, elevation: 1 },
+  chartCard: { backgroundColor: '#fff', margin: 12, borderRadius: 16, padding: 16 },
   chartHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
   chartTitle: { fontSize: 17, fontWeight: '700', color: '#1A1A1A' },
   chartSub: { fontSize: 13, color: GREEN, fontWeight: '600' },
@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
   newBadge: { backgroundColor: '#FFF3E0', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 4 },
   newBadgeText: { color: '#E65100', fontWeight: '700', fontSize: 13 },
 
-  shipmentCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', marginHorizontal: 12, marginBottom: 8, borderRadius: 14, padding: 12, elevation: 1 },
+  shipmentCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', marginHorizontal: 12, marginBottom: 8, borderRadius: 14, padding: 12 },
   shipmentImg: { width: 64, height: 64, borderRadius: 10, marginRight: 12, backgroundColor: '#F3F4F6' },
   shipmentInfo: { flex: 1 },
   shipmentName: { fontSize: 15, fontWeight: '700', color: '#1A1A1A' },

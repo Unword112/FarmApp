@@ -304,7 +304,7 @@ const styles = StyleSheet.create({
   statsText: { fontSize: 12, paddingLeft: 5, marginRight: 20, color: '#64748b', fontWeight: '500' },
   commentSection: { padding: 20 },
   sectionLabel: { fontSize: 18, fontWeight: 'bold', marginBottom: 15 },
-  commentCard: { backgroundColor: '#fff', padding: 15, borderRadius: 12, marginBottom: 12, elevation: 2 },
+  commentCard: { backgroundColor: '#fff', padding: 15, borderRadius: 12, marginBottom: 12 },
   commentHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
   commentAvatar: { width: 35, height: 35, borderRadius: 17.5, marginRight: 10 },
   commentAuthor: { fontWeight: 'bold', fontSize: 14 },

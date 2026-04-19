@@ -199,7 +199,7 @@ const styles = StyleSheet.create({
   verifiedText: { color: GREEN, fontWeight: '600', fontSize: 13 },
   editBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: GREEN, borderRadius: 30, paddingVertical: 12, paddingHorizontal: 40, marginTop: 14 },
   editBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
-  card: { backgroundColor: '#fff', borderRadius: 16, padding: 16, marginVertical: 8, elevation: 2, shadowColor: '#000', shadowOpacity: 0.05 },
+  card: { backgroundColor: '#fff', borderRadius: 16, padding: 16, marginVertical: 8 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
   cardIconWrapper: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#e0f3fb', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   cardTitle: { fontSize: 17, fontWeight: '700', color: '#1A1A1A' },

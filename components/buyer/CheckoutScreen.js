@@ -433,10 +433,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
     borderRadius: 20,
     padding: 16,
-    shadowColor: "#000",
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 2,
+
   },
   sectionHeader: {
     flexDirection: "row",
@@ -573,10 +570,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     paddingVertical: 18,
     alignItems: "center",
-    shadowColor: GREEN,
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    elevation: 5,
+
   },
   confirmBtnText: { color: "#fff", fontWeight: "800", fontSize: 16 },
 });

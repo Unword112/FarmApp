@@ -271,7 +271,7 @@ const styles = StyleSheet.create({
   viewerText: { color: '#fff', fontSize: 13, fontWeight: '600' },
   endBtn: { marginLeft: 'auto', backgroundColor: 'rgba(255,59,48,0.85)', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 6 },
   endBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 },
-  sessionTitle: { color: '#fff', fontSize: 14, paddingHorizontal: 16, paddingBottom: 6, textShadowColor: 'rgba(0,0,0,0.8)', textShadowRadius: 4 },
+  sessionTitle: { color: '#fff', fontSize: 14, paddingHorizontal: 16, paddingBottom: 6 },
 
   bottomArea: { position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 10 },
   chatList: { maxHeight: 200, paddingHorizontal: 12, marginBottom: 4 },

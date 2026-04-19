@@ -253,7 +253,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
     borderRadius: 16,
     padding: 16,
-    elevation: 1,
+
   },
   sectionHeader: {
     flexDirection: "row",

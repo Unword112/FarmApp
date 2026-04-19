@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
   },
   previewHint: { color: '#888', marginTop: 12, fontSize: 14 },
 
-  controlsCard: { backgroundColor: '#fff', borderRadius: 16, padding: 16, marginBottom: 20, elevation: 1 },
+  controlsCard: { backgroundColor: '#fff', borderRadius: 16, padding: 16, marginBottom: 20 },
   controlsTitle: { fontSize: 14, fontWeight: '700', color: '#1A1A1A', marginBottom: 14 },
   controlRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6 },
   controlIcon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginRight: 14 },

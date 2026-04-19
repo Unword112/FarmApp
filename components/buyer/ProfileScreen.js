@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
   phone: { color: GRAY, fontSize: 14, marginTop: 4 },
   editBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: GREEN, borderRadius: 30, paddingVertical: 12, paddingHorizontal: 40, marginTop: 14 },
   editBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
-  card: { backgroundColor: '#fff', borderRadius: 16, padding: 16, marginVertical: 8, elevation: 2, shadowColor: '#000', shadowOpacity: 0.05 },
+  card: { backgroundColor: '#fff', borderRadius: 16, padding: 16, marginVertical: 8 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
   cardIcon: { fontSize: 22, marginRight: 8 },
   cardIconWrapper: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#e6faea', alignItems: 'center', justifyContent: 'center', marginRight: 12 },

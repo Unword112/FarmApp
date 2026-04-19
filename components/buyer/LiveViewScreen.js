@@ -275,7 +275,7 @@ const styles = StyleSheet.create({
   liveBadge: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FF3B30', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 4 },
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#fff', marginRight: 4 },
   liveText: { color: '#fff', fontWeight: '900', fontSize: 12 },
-  titleText: { flex: 1, color: '#fff', fontWeight: '700', fontSize: 14, textShadowColor: 'rgba(0,0,0,0.8)', textShadowRadius: 4 },
+  titleText: { flex: 1, color: '#fff', fontWeight: '700', fontSize: 14 },
   closeBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center' },
 
   bottomArea: { position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 10 },

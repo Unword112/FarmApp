@@ -82,7 +82,7 @@ const styles = StyleSheet.create({
   checkIcon: { fontSize: 44, color: '#fff', fontWeight: '800' },
   title: { fontSize: 28, fontWeight: '800', color: '#1A1A1A', marginBottom: 8 },
   subtitle: { fontSize: 15, color: GRAY, textAlign: 'center', lineHeight: 22, marginBottom: 20 },
-  detailCard: { backgroundColor: '#fff', borderRadius: 16, padding: 16, width: '100%', marginBottom: 20, borderWidth: 1, borderColor: '#E0E0E0', elevation: 1 },
+  detailCard: { backgroundColor: '#fff', borderRadius: 16, padding: 16, width: '100%', marginBottom: 20, borderWidth: 1, borderColor: '#E0E0E0' },
   detailSectionLabel: { fontSize: 13, color: GRAY, marginBottom: 8 },
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 },
   itemImg: { width: 64, height: 64, borderRadius: 10 },

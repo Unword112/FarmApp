@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 15, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
   headerTitle: { fontSize: 18, fontWeight: '700', color: '#1A1A1A' },
   scroll: { flex: 1 },
-  section: { backgroundColor: '#fff', marginHorizontal: 16, marginTop: 16, borderRadius: 20, padding: 16, elevation: 1, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 10 },
+  section: { backgroundColor: '#fff', marginHorizontal: 16, marginTop: 16, borderRadius: 20, padding: 16 },
   sectionTitle: { fontSize: 16, fontWeight: '700', color: '#1A1A1A', marginBottom: 12 },
   sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 15 },
 
@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
   radioActive: { borderColor: GREEN },
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: GREEN },
 
-  totalSection: { backgroundColor: '#fff', marginHorizontal: 16, marginTop: 16, borderRadius: 20, padding: 20, elevation: 2, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 10 },
+  totalSection: { backgroundColor: '#fff', marginHorizontal: 16, marginTop: 16, borderRadius: 20, padding: 20 },
   totalLabel: { fontSize: 14, color: GRAY, marginBottom: 6 },
   totalRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   totalAmount: { fontSize: 26, fontWeight: '800', color: '#1A1A1A' },
@@ -278,6 +278,6 @@ const styles = StyleSheet.create({
   savedBadgeText: { color: '#166534', fontWeight: '700', fontSize: 13 },
 
   footer: { padding: 20, paddingBottom: 35, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#F3F4F6' },
-  confirmBtn: { flexDirection: 'row', justifyContent: 'center', backgroundColor: GREEN, borderRadius: 16, paddingVertical: 18, alignItems: 'center', shadowColor: GREEN, shadowOpacity: 0.3, shadowRadius: 10, elevation: 5 },
+  confirmBtn: { flexDirection: 'row', justifyContent: 'center', backgroundColor: GREEN, borderRadius: 16, paddingVertical: 18, alignItems: 'center' },
   confirmBtnText: { color: '#fff', fontWeight: '800', fontSize: 16 },
 });

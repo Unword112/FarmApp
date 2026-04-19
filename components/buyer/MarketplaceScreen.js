@@ -515,10 +515,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     borderRadius: 16,
     overflow: "hidden",
-    elevation: 1,
-    shadowColor: "#000",
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
+
   },
   productImg: { width: "100%", height: 150, backgroundColor: "#E5E7EB" },
   productInfo: { padding: 12 },

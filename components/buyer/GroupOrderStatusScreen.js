@@ -85,12 +85,12 @@ const styles = StyleSheet.create({
 
   iconWrapper: { marginBottom: 32 },
   outerCircle: { width: 130, height: 130, borderRadius: 65, backgroundColor: '#FEF3C7', alignItems: 'center', justifyContent: 'center' },
-  innerCircle: { width: 90, height: 90, borderRadius: 45, backgroundColor: '#F59E0B', alignItems: 'center', justifyContent: 'center', shadowColor: '#F59E0B', shadowOpacity: 0.4, shadowRadius: 10, elevation: 5 },
+  innerCircle: { width: 90, height: 90, borderRadius: 45, backgroundColor: '#F59E0B', alignItems: 'center', justifyContent: 'center' },
 
   title: { fontSize: 26, fontWeight: '800', color: '#1A1A1A', textAlign: 'center', marginBottom: 12, lineHeight: 36 },
   subtitle: { fontSize: 14, color: GRAY, textAlign: 'center', lineHeight: 22, marginBottom: 32 },
 
-  infoCard: { backgroundColor: '#fff', borderRadius: 16, padding: 20, width: '100%', marginBottom: 32, elevation: 1, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 10 },
+  infoCard: { backgroundColor: '#fff', borderRadius: 16, padding: 20, width: '100%', marginBottom: 32 },
   infoRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10, alignItems: 'center' },
   infoLabel: { fontSize: 14, color: GRAY },
   infoValue: { fontSize: 16, fontWeight: '700', color: GREEN },

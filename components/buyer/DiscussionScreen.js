@@ -497,7 +497,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#f6f8f6',
     padding: 24,
     margin: 16,
-    elevation: 5,
   },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
@@ -548,7 +547,6 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     padding: 24,
     borderColor: '#e2e8f0',
-    elevation: 3,
   },
   groupOrderActionText: {
     color: '#17CF26',
@@ -574,7 +572,7 @@ const styles = StyleSheet.create({
   // --- Live Section ---
   emptyLive: { alignItems: 'center', marginTop: 60, marginBottom: 20 },
   emptyLiveText: { color: '#9CA3AF', fontSize: 15, marginTop: 12 },
-  liveCard: { flexDirection: 'row', backgroundColor: '#fff', borderRadius: 16, marginBottom: 12, overflow: 'hidden', elevation: 2, alignItems: 'center' },
+  liveCard: { flexDirection: 'row', backgroundColor: '#fff', borderRadius: 16, marginBottom: 12, overflow: 'hidden', alignItems: 'center' },
   liveCardThumb: { width: 90, height: 90, backgroundColor: '#1A1A1A', alignItems: 'center', justifyContent: 'center' },
   liveBadgeCard: { position: 'absolute', top: 6, left: 6, backgroundColor: '#FF3B30', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
   liveBadgeText: { color: '#fff', fontSize: 9, fontWeight: '800' },
@@ -596,11 +594,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
     justifyContent: 'center',
     alignItems: 'center',
-    elevation: 8,
-    shadowColor: '#17CF26',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 5,
   },
   fabText: { fontSize: 24 },
 });

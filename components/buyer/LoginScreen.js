@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff', borderRadius: 16,
     borderWidth: 1, borderColor: '#E0E0E0',
     padding: 32, alignItems: 'center', marginBottom: 24,
-    shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 4, elevation: 1,
+    elevation: 1,
   },
   createIcon: { justifyContent: 'center', alignItems: 'center', backgroundColor: '#e6fce8', borderRadius: 50, width: 70, height: 70, marginBottom: 20 },
   newHere: { fontSize: 20, fontWeight: 'bold', color: '#1A1A1A' },

@@ -223,8 +223,7 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: 'row', alignItems: 'center',
     backgroundColor: '#fff', borderRadius: 16, padding: 12,
-    marginBottom: 12, elevation: 1,
-    shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 6,
+    marginBottom: 12,
   },
   productImg: {
     width: 72, height: 72, borderRadius: 12,

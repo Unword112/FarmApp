@@ -366,8 +366,7 @@ const styles = StyleSheet.create({
   emptyText: { color: GRAY, marginTop: 12, fontSize: 14 },
   orderCard: {
     backgroundColor: '#fff', marginHorizontal: 12, marginTop: 12,
-    borderRadius: 16, padding: 14, elevation: 1,
-    shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 8,
+    borderRadius: 16, padding: 14,
   },
   orderHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
   orderAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#F5F5F5', marginRight: 10 },
